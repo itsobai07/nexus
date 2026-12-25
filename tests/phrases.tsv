@@ -1,0 +1,1284 @@
+# sentence <TAB> result <TAB> details <TAB> note. Recorded with test_phrases.py. Names are invented.
+# apps
+open chrome	do:launch	Chrome
+opne chrome	say	Did you mean "open chrome"?
+open chrom	do:launch	Google Chrome
+open crome plz	say	I heard "crome". Which app should I open?
+can u open chrome	do:launch	Chrome
+can u pls open chrome for me	do:launch	Chrome
+pls open notepad	do:launch	Notepad
+please open the notepad	do:launch	Notepad
+open google	do:web	Chrome/https://www.google.com
+open up chrome please	do:launch	Chrome
+open the chrome browser	do:launch	Chrome
+i want you to open chrome	do:launch	Chrome
+i want to open chrome	do:launch	Chrome
+i need chrome	chat	tools
+can you open to me chrome	do:launch	Chrome
+open chrome now	do:launch	Chrome
+open chrome fast	do:launch	Chrome
+hey nyx open chrome	do:launch	Chrome
+nyx open spotify	do:launch	Spotify
+open spotify plz	do:launch	Spotify
+open spotfy	say	Did you mean "open spotify"?
+open the spotify app	do:launch	Spotify
+launch whatsapp	do:launch	WhatsApp
+open whatsapp for me pls	do:launch	WhatsApp
+open vs code	do:launch	Visual Studio Code
+open vscode	do:launch	Visual Studio Code
+start visual studio code	do:launch	Visual Studio Code
+run discord	do:launch	Discord
+open calculater	say	Did you mean "open calculator"?
+open calculator	do:launch	Calculator
+open calc	do:launch	Calculator
+open word	do:launch	Word
+open file explorer	do:launch	Files
+open my downloads	do:launch	Downloads
+open downloads folder	do:launch	Downloads
+open the downloads folder please	do:launch	Downloads
+open settings	do:launch	Settings
+open windows settings	do:launch	Settings
+open task manager	do:launch	Task Manager
+open cmd	do:launch	Terminal
+open terminal	do:launch	Terminal
+open kali	do:launch	Kali
+open a new notepad	do:launch	Notepad
+open new window chrome	do:launch	Chrome
+open new chrome window	do:launch	Chrome
+open another chrome	do:launch	Chrome
+open chrome again	do:launch	Chrome
+close and open chrome	say	I could not safely separate those steps. Nothing was run. Please split the request.
+open chrome and notepad	do:task	Chrome is open. Notepad is open.
+open chrome and spotify	do:task	Chrome is open. Spotify is open.
+open chrome, notepad, and spotify	do:task	Chrome is open. Notepad is open. Spotify is open.
+open chrome then open spotify then set volume to 20	do:task	Chrome is open. Spotify is open. Volume 20%.
+open microsoft edge	do:launch	Edge
+could you open edge for me please?	do:launch	Edge
+would you mind opening chrome	do:launch	Chrome
+start chrome!!	do:launch	Chrome
+open chrome. then open notepad.	do:task	Chrome is open. Notepad is open.
+Open Chrome. Open Notepad.	chat	tools
+hi can you open chrome	do:launch	Chrome
+yo open chrome	do:launch	Chrome
+ok open chrome	do:launch	Chrome
+okay now open chrome	do:launch	Chrome
+now open chrome	do:launch	Chrome
+and open chrome	do:launch	Chrome
+just open chrome	do:launch	Chrome
+open  chrome	do:launch	Chrome
+OPEN CHROME	do:launch	Chrome
+chrome	chat	tools
+chrome please	chat	tools
+the chrome	chat	tools
+# websites
+open youtube	do:web	Chrome/https://www.youtube.com
+open youtube.com	do:web	Chrome/https://youtube.com
+go to youtube	do:web	Chrome/https://www.youtube.com
+go to youtube.com	do:web	Chrome/https://youtube.com
+go to youtube.com in chrome	do:web	Chrome/https://youtube.com
+open youtube in chrome	do:web	Chrome/https://www.youtube.com
+open youtube in edge	do:web	Edge/https://www.youtube.com
+open gmail	do:web	Chrome/https://mail.google.com
+open gmail in chrome	do:web	Chrome/https://mail.google.com
+open the website github.com	do:web	Chrome/https://github.com
+open website github.com	do:web	Chrome/https://github.com
+open website https://github.com	do:web	Chrome/https://github.com
+open https://github.com	do:web	Chrome/https://github.com
+go to https://github.com	do:web	Chrome/https://github.com
+navigate to github.com	chat	tools
+visit github.com	do:web	Chrome/https://github.com
+take me to youtube	do:web	Chrome/https://www.youtube.com
+open chrome and go to youtube	do:web	Chrome/https://www.youtube.com
+open chrome and go to youtube.com	do:web	Chrome/https://youtube.com
+open chrome and search for cats	do:web	Chrome/https://www.google.com/search?q=cats
+open chrome and look up the weather	do:web	Chrome/https://www.google.com/search?q=the+weather
+open chatgpt	say	I heard "chatgpt". Which app should I open?
+open netflix	say	I heard "netflix". Which app should I open?
+open google.com	do:web	Chrome/https://google.com
+open facebook website	chat	tools
+write youtube.com in the address bar	say	No matching empty field in chrome. It may already have text, and I only fill empty fields.
+type youtube.com in the address bar	say	No matching empty field in chrome. It may already have text, and I only fill empty fields.
+type youtube.com in the search bar and press enter	chat	tools
+# tabs
+open a new tab	card:interaction	Click "New Tab" in chrome?
+open new tab	card:interaction	Click "New Tab" in chrome?
+new tab	card:interaction	Click "New Tab" in chrome?
+open new tab in chrome	card:interaction	Click "New Tab" in chrome?
+open a new tab in chrome	card:interaction	Click "New Tab" in chrome?
+new tab please	card:interaction	Click "New Tab" in chrome?
+can you open a new tab	card:interaction	Click "New Tab" in chrome?
+close this tab	card:keys	Close the tab in front?
+close the tab	card:keys	Close the tab in front?
+close tab	card:keys	Close the tab in front?
+switch to the inbox tab	card:interaction	Click "Inbox" in chrome?
+go to the promotions tab	chat	tools
+go back	card:interaction	Click "Back" in chrome?
+go back to the previous page	chat	tools
+refresh the page	card:interaction	Click "Reload" in chrome?
+reload	card:interaction	Click "Reload" in chrome?
+scroll down	do:press	down/Inbox - Gmail - Google Chrome
+next tab	chat	tools
+press ctrl t	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+# click
+click next	card:interaction	Click "Next" in chrome?
+click on next	card:interaction	Click "Next" in chrome?
+click on the next button	card:interaction	Click "Next" in chrome?
+click next button please	card:interaction	Click "Next" in chrome?
+can you click next	card:interaction	Click "Next" in chrome?
+can you click on next for me	card:interaction	Click "Next" in chrome?
+could u click next	card:interaction	Click "Next" in chrome?
+pls click next	card:interaction	Click "Next" in chrome?
+click nxt	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+clik next	say	Did you mean "click next"?
+press next	card:interaction	Click "Next" in chrome?
+press the next button	card:interaction	Click "Next" in chrome?
+press on next	card:interaction	Click "Next" in chrome?
+tap next	card:interaction	Click "Next" in chrome?
+hit next	card:interaction	Click "Next" in chrome?
+select next	card:interaction	Click "Next" in chrome?
+select inbox	card:interaction	Click "Inbox" in chrome?
+click inbox tab	card:interaction	Click "Inbox" in chrome?
+click the inbox tab	card:interaction	Click "Inbox" in chrome?
+open the inbox tab	card:interaction	Click "Inbox" in chrome?
+click on inbox	card:interaction	Click "Inbox" in chrome?
+click settings	card:interaction	Click "Settings" in chrome?
+click on compose	card:interaction	Click "Compose" in chrome?
+click compose button	card:interaction	Click "Compose" in chrome?
+click on compos	say	Did you mean one of these? Say a number to review it.
+click gmail	card:interaction	Click "Gmail" in chrome?
+click the gmail link	card:interaction	Click "Gmail" in chrome?
+click images link	card:interaction	Click "Images" in chrome?
+click the button next	card:interaction	Click "Next" in chrome?
+click sign in	card:interaction	Click "Sign in" in chrome?
+click on sign in button	say	No accessible, restored window matched. Use its title or restore it first.
+click on the settings icon	say	Did you mean one of these? Say a number to review it.
+click on the button in the bottom right	card:interaction	Click "Next" in chrome?
+click the bottom right button	card:interaction	Click "Next" in chrome?
+click bottom right	card:interaction	Click "Next" in chrome?
+click the top right one	say	Which one? Say its number or position.
+click the button on the top right	say	Which one? Say its number or position.
+click the second one	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click number 2	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click 2	say	Which app? Open or focus it, or name it in your request.
+2	chat	tools
+click the first button	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click the first link	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click the last one	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click it	say	Which app? Open or focus it, or name it in your request.
+click that	say	Which app? Open or focus it, or name it in your request.
+click on the send	card:interaction	Click "Send" in chrome?
+click send	card:interaction	Click "Send" in chrome?
+click close	card:interaction	Click "Close" in chrome?
+click delete	card:interaction	Click "Delete" in chrome?
+click the x	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click new tab	card:interaction	Click "New Tab" in chrome?
+click on new tab button	card:interaction	Click "New Tab" in chrome?
+click next in chrome	card:interaction	Activate control in chrome?
+click on play in spotify	card:interaction	Activate control in Spotify?
+press play in spotify	card:interaction	Activate control in Spotify?
+click pause in spotify	card:interaction	Activate control in Spotify?
+play music in spotify	chat	tools
+click next in spotify	card:interaction	Activate control in Spotify?
+click next and then back	say	Choose one button at a time. Nothing clicked.
+click next then click back	card:interaction	Click "Next" in chrome?
+click next, click back	card:interaction	Click "Next" in chrome?
+click next twice	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+double click next	chat	tools
+right click next	chat	tools
+please click on the button next now	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+i want you to click next	card:interaction	Click "Next" in chrome?
+i want you to press the compose	card:interaction	Click "Compose" in chrome?
+ok click next	card:interaction	Click "Next" in chrome?
+now click next	card:interaction	Click "Next" in chrome?
+then click next	card:interaction	Click "Next" in chrome?
+click next plz	card:interaction	Click "Next" in chrome?
+clicknext	chat	tools
+click on "Next"	card:interaction	Click "Next" in chrome?
+click 'Next'	card:interaction	Click "Next" in chrome?
+click on the button that says next	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click the button called next	card:interaction	Click "Next" in chrome?
+click the button named next	card:interaction	Click "Next" in chrome?
+click on where it says next	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click in the search mail	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click on the search box	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click on search mail	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click the subject field	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+click on google	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+# fill
+fill subject with hello	card:interaction	Fill "Subject" in chrome? | hello
+fill the subject with hello there	card:interaction	Fill "Subject" in chrome? | hello there
+fill the subject field with hello	card:interaction	Fill "Subject" in chrome? | hello
+fill in the subject with hello	card:interaction	Fill "Subject" in chrome? | hello
+fill in subject hello	say	Name the window and control, or inspect the window first.
+type hello in the subject	card:interaction	Fill "Subject" in chrome? | hello
+type hello in subject	card:interaction	Fill "Subject" in chrome? | hello
+type "hello" in the subject	card:interaction	Fill "Subject" in chrome? | hello
+type "hello" in subject	card:interaction	Fill "Subject" in chrome? | hello
+write hello in the subject	card:interaction	Fill "Subject" in chrome? | hello
+write "hello" in the message	card:interaction	Fill "Message Body" in chrome? | hello
+put hello in the subject	card:interaction	Fill "Subject" in chrome? | hello
+type hello in the message	card:interaction	Fill "Message Body" in chrome? | hello
+type hello in the message body	card:interaction	Fill "Message Body" in chrome? | hello
+in the search box fill it with cats	card:interaction	Fill "Search mail" in chrome? | cats
+in the search box type cats	card:interaction	Fill "Search mail" in chrome? | cats
+in the subject type hello	card:interaction	Fill "Subject" in chrome? | hello
+in the subject field write hello	card:interaction	Fill "Subject" in chrome? | hello
+in the message body, type hi how are you	card:interaction	Fill "Message Body" in chrome? | hi how are you
+fill the selected field with hello	say	Which one? Say its number or position.
+fill this field with hello	say	Which one? Say its number or position.
+fill it with hello	say	Which one? Say its number or position.
+type hello	chat	tools
+type "hello"	chat	tools
+write hello world	chat	tools
+fill the search box with cats	card:interaction	Fill "Search mail" in chrome? | cats
+fill the search with cats	card:interaction	Fill "Search mail" in chrome? | cats
+fill search mail with cats	card:interaction	Fill "Search mail" in chrome? | cats
+search for cats in the page	card:interaction	Fill "Search mail" in chrome? | cats
+search for cats in the search box	card:interaction	Fill "Search mail" in chrome? | cats
+search cats	do:web	Chrome/https://www.google.com/search?q=cats
+search for cats	do:web	Chrome/https://www.google.com/search?q=cats
+search in the page for cats	chat	tools
+search in gmail for invoices	chat	tools
+find cats in this page	chat	tools
+search the web for cats	do:web	Chrome/https://www.google.com/search?q=cats
+google cats	do:web	Chrome/https://www.google.com/search?q=cats
+google how to cook rice	do:web	Chrome/https://www.google.com/search?q=how+to+cook+rice
+look up cats	do:web	Chrome/https://www.google.com/search?q=cats
+play some lofi on youtube	do:web	Chrome/https://www.youtube.com/results?search_query=some+lofi
+open youtube and play the interstellar theme	do:web	Chrome/https://www.youtube.com/results?search_query=the+interstellar+theme
+put on some jazz from youtube	do:web	Chrome/https://www.youtube.com/results?search_query=some+jazz
+search youtube for lofi music	do:web	Chrome/https://www.youtube.com/results?search_query=lofi+music
+search on youtube for lofi music	do:web	Chrome/https://www.youtube.com/results?search_query=lofi+music
+search lofi music on youtube	do:web	Chrome/https://www.youtube.com/results?search_query=lofi+music
+search for lofi music on youtube	do:web	Chrome/https://www.youtube.com/results?search_query=lofi+music
+search lofi on youtube	do:web	Chrome/https://www.youtube.com/results?search_query=lofi
+fill the to with sample@example.test	card:interaction	Fill "To recipients" in chrome? | sample@example.test
+fill to with sample@example.test	card:interaction	Fill "To recipients" in chrome? | sample@example.test
+send to sample@example.test	chat	tools
+fill the recipient with sample@example.test	card:interaction	Fill "To recipients" in chrome? | sample@example.test
+fill message body with hi, how are you? i will come at 5	card:interaction	Fill "Message Body" in chrome? | hi, how are you? i will come at 5
+fill the message with hi	card:interaction	Fill "Message Body" in chrome? | hi
+fill the body with hi	card:interaction	Fill "Message Body" in chrome? | hi
+fill to with sample@example.test and subject with hello	card:interaction	Fill 2 fields in chrome? | To recipients sample@example.test Subject hello
+fill the subject with hello and click send	card:interaction	Fill "Subject" in chrome? | hello
+type hello in the message in whatsapp	chat	tools
+fill type a message in whatsapp with hello	card:interaction	Insert text in WhatsApp? | hello
+type into subject: hello	card:interaction	Fill "Subject" in chrome? | hello
+type into the subject: hello	card:interaction	Fill "Subject" in chrome? | hello
+type into message body in chrome: hello	card:interaction	Insert text in chrome? | hello
+clear the subject	say	I can't clear a field yet. I only replace a text I wrote myself, for example "change the subject to Hello".
+delete the text in the subject	say	I can't clear a field yet. I only replace a text I wrote myself, for example "change the subject to Hello".
+press enter	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+hit enter	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+submit	chat	tools
+send it	card:interaction	Click "Send" in chrome?
+send the email	card:interaction	Click "Send" in chrome?
+fill subject with "hello"	card:interaction	Fill "Subject" in chrome? | hello
+fill subject with 'hello'	card:interaction	Fill "Subject" in chrome? | hello
+fill subject with hello.	card:interaction	Fill "Subject" in chrome? | hello.
+fill subject with hello!	card:interaction	Fill "Subject" in chrome? | hello!
+Fill the Subject with Hello World And Click Send Please	card:interaction	Fill "Subject" in chrome? | Hello World
+fill the subject with my password is 1234	say	Use ordinary text or code without credentials.
+fill subject with meeting about the pin board	card:interaction	Fill "Subject" in chrome? | meeting about the pin board
+fill message body with the token economy	card:interaction	Fill "Message Body" in chrome? | the token economy
+# windows
+close chrome	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+close the notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+close notepad please	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+can you close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+can u close notepad for me	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+pls close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+close whatsapp	card:close	Request close for WhatsApp (PID 106)? Unsaved edits may be lost.
+close spotify	card:close	Request close for Spotify Premium (PID 103)? Unsaved edits may be lost.
+close vs code	card:close	Request close for app.py - Visual Studio Code (PID 105)? Unsaved edits may be lost.
+close the window	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+close this window	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+close it	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+close that	chat	tools
+close all windows	card:closeall	Close these 6 windows?
+close everything	card:closeall	Close these 6 windows?
+close all	card:closeall	Close these 6 windows?
+close the downloads folder	card:close	Request close for Downloads - File Explorer (PID 104)? Unsaved edits may be lost.
+close downloads	card:close	Request close for Downloads - File Explorer (PID 104)? Unsaved edits may be lost.
+exit chrome	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+quit chrome	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+kill chrome	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+minimize chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+minimise chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+minimize the window	do:window	minimize/Inbox - Gmail - Google Chrome
+minimize it	do:window	minimize/Inbox - Gmail - Google Chrome
+minimize everything	do:window	minimize/Inbox - Gmail - Google Chrome + minimize/notes.txt - Notepad + minimize/Spotify Premium + minimize/Downloads - File Explorer + minimize/app.p
+minimize all windows	do:window	minimize/Inbox - Gmail - Google Chrome + minimize/notes.txt - Notepad + minimize/Spotify Premium + minimize/Downloads - File Explorer + minimize/app.p
+maximize notepad	do:window	maximize/notes.txt - Notepad
+make chrome bigger	chat	tools
+make chrome full screen	chat	tools
+maximise spotify	do:window	maximize/Spotify Premium
+restore notepad	do:window	restore/notes.txt - Notepad
+restore it	do:window	restore/Inbox - Gmail - Google Chrome
+switch to spotify	do:window	focus/Spotify Premium
+switch to notepad please	do:window	focus/notes.txt - Notepad
+go to spotify	do:window	focus/Spotify Premium
+go to chrome	do:window	focus/Inbox - Gmail - Google Chrome
+bring notepad to front	do:window	focus/notes.txt - Notepad
+bring up notepad	do:launch	Notepad
+show me notepad	do:window	focus/notes.txt - Notepad
+show notepad	do:window	focus/notes.txt - Notepad
+focus spotify	do:window	focus/Spotify Premium
+focus on spotify	do:window	focus/Spotify Premium
+put chrome and notepad side by side	do:task	Chrome is open. Notepad is open. Verified 2 of 2 windows.
+arrange chrome and notepad	do:place	Inbox - Gmail - Google Chrome + notes.txt - Notepad
+arrange chrome and notepad side by side	do:place	Inbox - Gmail - Google Chrome + notes.txt - Notepad
+tile chrome and notepad	do:place	Inbox - Gmail - Google Chrome + notes.txt - Notepad
+tile my windows	do:place	Inbox - Gmail - Google Chrome + notes.txt - Notepad + Spotify Premium + Downloads - File Explorer + app.py - Visual Studio Code + WhatsApp
+split screen chrome and notepad	chat	tools
+move chrome to monitor 2	do:place	Inbox - Gmail - Google Chrome
+move chrome to the second screen	chat	tools
+move chrome to screen 2	do:place	Inbox - Gmail - Google Chrome
+save workspace study	say	Saved study. [workspaces]
+save my workspace as study	say	Saved study. [workspaces]
+restore workspace study	say	Unknown workspace. Check saved groups. [workspaces]
+open windows	say	I heard "windows". Which app should I open?
+what windows are open	say	Showing open windows. [windows]
+which apps are open	say	Showing open windows. [windows]
+show open windows	say	Showing open windows. [windows]
+# files
+find report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+find my report	do:task	Found 1 matching file. ~/Documents/report.pdf
+find the file report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+find file report	do:task	Found 1 matching file. ~/Documents/report.pdf
+find a file named report	do:task	Found 1 matching file. ~/Documents/report.pdf
+where is report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+where is my report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+search for report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+search my files for report	do:task	Found 1 matching file. ~/Documents/report.pdf
+look for the report pdf	chat	tools
+find the receipts folder	do:task	Found the folder at ~/Desktop/Receipts
+find receipts folder	do:task	Found the folder at ~/Desktop/Receipts
+open receipts folder	do:open	~/Desktop/Receipts
+open the receipts folder on my desktop	do:open	~/Desktop/Receipts
+open the folder receipts	do:open	~/Desktop/Receipts
+open report.pdf	do:open	~/Documents/report.pdf
+open the file report.pdf	do:open	~/Documents/report.pdf
+delete report.pdf	card:plan	Move this file to NYX Trash? | 1. ~/Documents/report.pdf -> ~/Documents/NYX Trash/report.pdf
+delete the file report.pdf	card:plan	Move this file to NYX Trash? | 1. ~/Documents/report.pdf -> ~/Documents/NYX Trash/report.pdf
+pls delete report.pdf	card:plan	Move this file to NYX Trash? | 1. ~/Documents/report.pdf -> ~/Documents/NYX Trash/report.pdf
+remove report.pdf from documents	card:plan	Move this file to NYX Trash? | 1. ~/Documents/report.pdf -> ~/Documents/NYX Trash/report.pdf
+delete all files	say	Which file should I move to NYX Trash? Paste its full path or filename.
+delete everything in downloads	say	I could not verify that exact file at ~/Downloads/everything. Nothing changed.
+delete my downloads	say	Which file should I move to NYX Trash? Paste its full path or filename.
+delete it	say	I need one exact file. Paste its full path, including the filename. Nothing removed.
+trash report.pdf	card:plan	Move this file to NYX Trash? | 1. ~/Documents/report.pdf -> ~/Documents/NYX Trash/report.pdf
+undo delete	say	There is no recent removal to undo. For a window, say its name, for example "restore chrome".
+undo	say	There is nothing to undo.
+rename report.pdf to report2.pdf	chat	tools
+move report.pdf to desktop	chat	tools
+copy report.pdf to desktop	chat	tools
+create file notes.txt	do:task	Created ~/Documents/NEXUS/notes.txt
+create a file named notes.txt	do:task	Created ~/Documents/NEXUS/notes.txt
+make a new file notes.txt	do:task	Created ~/Documents/NEXUS/notes.txt
+create a new folder	chat	tools
+organize my downloads	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+organize downloads	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+sort my downloads	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+clean my downloads	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+tidy up my downloads	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+orgnize my downloads	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+organize the receipts folder	card:plan	Move 1 file in Receipts? | Inspected 1 top-level entries in ~/Desktop/Receipts. Proposed 1 moves. Left 0 outside the filter, uncertain, protected or i
+organize the receipts folder on desktop	card:plan	Move 1 file in Receipts? | Inspected 1 top-level entries in ~/Desktop/Receipts. Proposed 1 moves. Left 0 outside the filter, uncertain, protected or i
+organize my downloads by type	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+organize only photos in downloads	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+organize my downloads and leave the videos alone	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+organise my desktop	say	Which folder? Give its name or paste the full path. No files moved.
+what is in my downloads	say	I found no files in Downloads.
+report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+# volume
+volume 50	do:volume	50
+set volume to 50	do:volume	50
+set the volume to 50	do:volume	50
+set volume 50%	do:volume	50
+volume to 50	do:volume	50
+turn volume to 50	do:volume	50
+turn up the volume	do:volume	40
+turn down the volume	do:volume	20
+volume up	do:volume	40
+volume down	do:volume	20
+make it louder	do:volume	40
+mute	do:mute	True
+mute the sound	do:mute	True
+unmute	say	The sound is already on.
+increase volume by 10	do:volume	40
+increase the volume to 60	do:volume	60
+raise the volume to 60	do:volume	60
+lower the volume to 20	do:volume	20
+put the volume on 50	do:volume	50
+put volume 50	do:volume	50
+volume max	do:volume	100
+set volume to 500	say	Volume must be between 0 and 100.
+set volume to fifty	do:volume	50
+sound 50	do:volume	50
+pls set volume to 30	do:volume	30
+set volume to 30 pls	do:volume	30
+set volume to 30 please	do:volume	30
+can u set the volume to 30	do:volume	30
+volum 50	say	Did you mean "volume 50"?
+# system
+lock my pc	chat	tools
+lock my laptop	card:lock	Lock your Windows session? Sign in again to resume.
+lock the screen	card:lock	Lock your Windows session? Sign in again to resume.
+lock screen please	card:lock	Lock your Windows session? Sign in again to resume.
+disconnect wifi	card:disconnect	Disconnect Wi-Fi? Online tasks may stop. The radio stays on.
+turn off wifi	card:disconnect	Disconnect Wi-Fi? Online tasks may stop. The radio stays on.
+disconnect the wifi please	card:disconnect	Disconnect Wi-Fi? Online tasks may stop. The radio stays on.
+shutdown	card:power	Shut down this PC?
+shut down my pc	card:power	Shut down this PC?
+restart my laptop	card:power	Restart this PC?
+memory usage	say	Top processes by working set: fixture 100 MB
+what is using the most ram	say	Top processes by working set: fixture 100 MB
+how much ram do i have	chat	tools
+check ram	say	Top processes by working set: fixture 100 MB
+show processes	say	Process list unavailable. [processes]
+show me the processes	say	Process list unavailable. [processes]
+whats using my cpu	chat	tools
+system health	say	System health / 1 entries. [diagnostics]
+battery	say	Battery 82%, not plugged in. About 2 hours 10 minutes left.
+what time is it	say	It is <time>.
+whats the time	say	It is <time>.
+what time is it now	say	It is <time>.
+what is the date today	say	It’s <date>.
+# tasks
+open chrome and then open notepad	do:task	Chrome is open. Notepad is open.
+open notepad and type hello	card:interaction	Fill "Text editor" in notepad? | hello
+open notepad and write hello world	card:interaction	Fill "Text editor" in notepad? | hello world
+open a new notepad and type in it hello world	card:draft	Start a blank Notepad document and insert this draft? | hello world
+open notepad then type hello in it	card:interaction	Fill "Text editor" in notepad? | hello
+open spotify and minimize chrome	do:task	Spotify is open. Window minimize done.
+minimize chrome and open notepad	do:task	Window minimize done. Notepad is open.
+minimize chrome, maximize notepad	do:task	Window minimize done. Window maximize done.
+minimize chrome then maximize it	do:task	Window minimize done. Window maximize done.
+close notepad and close spotify	card:closeall	Close these 2 windows?
+close notepad then open chrome	say	I could not safely separate those steps. Nothing was run. Please split the request.
+find report.pdf and open it	say	Search first, then choose the exact result in Tasks. Nothing was opened.
+find report.pdf then delete it	say	I could not safely separate those steps. Nothing was run. Please split the request.
+set volume to 20 and open spotify	do:task	Volume 20%. Spotify is open.
+open spotify and set the volume to 40	do:task	Spotify is open. Volume 40%.
+open chrome and search for lofi and set volume to 30	do:task	I sent the Google search to Chrome. Volume 30%.
+search for cats and then search for dogs	do:task	I sent the Google search to Chrome. I sent the Google search to Chrome.
+search for cats and dogs	do:web	Chrome/https://www.google.com/search?q=cats+and+dogs
+search for rock and roll	do:web	Chrome/https://www.google.com/search?q=rock+and+roll
+search youtube for how to open a jar and close it	say	I could not safely separate those steps. Nothing was run. Please split the request.
+first open chrome then open notepad	do:task	Chrome is open. Notepad is open.
+open notepad, open spotify, set volume 30	do:task	Notepad is open. Spotify is open. Volume 30%.
+create file todo.txt and open notepad	do:task	Created ~/Documents/NEXUS/todo.txt Notepad is open.
+save note buy milk and open chrome	do:task	Saved in local memory.
+open chrome and click next	do:launch	Chrome
+click next and open chrome	say	Choose one button at a time. Nothing clicked.
+open whatsapp and send hi to sample	say	I could not safely separate those steps. Nothing was run. Please split the request.
+check ram and system stats	chat	tools
+open chrome, notepad and spotify	do:task	Chrome is open. Notepad is open. Spotify is open.
+# stop
+stop	say	Stopped.
+stop it	say	Stopped.
+stop please	say	Stopped.
+stop that	say	Stopped.
+cancel	say	Stopped.
+cancel it	say	Stopped.
+cancel that	say	Stopped.
+nevermind	say	Stopped.
+never mind	say	Stopped.
+no	say	Sorry. Tell me what you meant, for example "i meant spotify".
+dont	chat	tools
+wait	chat	tools
+abort	say	Stopped.
+halt	say	Stopped.
+enough	say	Stopped.
+no thanks	chat	tools
+yes	chat	tools
+yes please	chat	tools
+ok	say	Okay.
+do it	chat	tools
+approve	chat	tools
+confirm	chat	tools
+# notes
+remember that i have exam on sunday	do:task	Saved in local memory.
+remember my exam is sunday	do:task	Saved in local memory.
+remember i have exam on sunday	do:task	Saved in local memory.
+please remember that my wifi name is sample	do:task	Saved in local memory.
+note that i have exam sunday	do:task	Saved in local memory.
+save note exam sunday	do:task	Saved in local memory.
+save a note exam sunday	do:task	Saved in local memory.
+save note: exam sunday	do:task	Saved in local memory.
+make a note exam sunday	do:task	Saved in local memory.
+take a note buy milk	do:task	Saved in local memory.
+what do you remember	say	No saved notes yet.
+what do you remember about exam	say	No saved notes match that topic.
+show my memory	say	No saved notes yet.
+show my notes	say	No saved notes yet.
+forget that	chat	tools
+what did i say	say	I found no matching exchange in this chat on the selected route.
+what did i ask you before	say	I found no matching exchange in this chat on the selected route.
+what was my last question	say	I found no matching exchange in this chat on the selected route.
+remember to buy milk	do:task	Saved in local memory.
+remind me to buy milk at 5	say	I will remind you to buy milk at 5:00 PM tomorrow. NYX has to be open then, and the PC awake.
+# conversation
+hi	say	Hello, NitroCrack. I’m listening.
+hey	say	Hello, NitroCrack. I’m listening.
+hello	say	Hello, NitroCrack. I’m listening.
+how are you	chat	tools
+hi how are you	chat	tools
+who are you	chat	tools
+what can you do	say	Here is what I can do. Things marked * ask you first. Apps: "open spotify", "close notepad"*, "end task spotify"*, "close all windows"* Web: "go to ex
+thanks	say	Anytime, NitroCrack.
+thank you	say	Anytime, NitroCrack.
+thx	chat	tools
+tell me a joke	chat	tools
+hit me with a joke	chat	tools
+what is the capital of france	chat	tools
+who won the world cup	chat	tools
+help me study physics	chat	tools
+explain recursion	chat	tools
+write python code to open a file	chat	tools
+write a program that opens chrome	chat	tools
+write an email to my teacher	chat	tools
+i am tired	chat	tools
+i had bad day	chat	tools
+my chrome is slow	chat	tools
+chrome keeps crashing	chat	tools
+my laptop is hot what do i do	chat	tools
+what is chrome	chat	tools
+how to open task manager	chat	tools
+how do i close chrome	chat	talk
+why is chrome using so much ram	chat	talk
+is notepad open	chat	tools
+good night	chat	tools
+bye	chat	tools
+i like spotify	chat	tools
+select a good movie for me	chat	tools
+press on with the story	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+activate my brain with a riddle	chat	tools
+type of fish that lives in deep water	chat	tools
+fill me in on the news	say	Name the window and control, or inspect the window first.
+fill the glass with water	say	No matching empty field in chrome. It may already have text, and I only fill empty fields.
+find me a good restaurant	chat	tools
+find out who made linux	chat	tools
+show me how to cook rice	chat	tools
+open your mind	chat	tools
+open the door	say	I heard "door". Which app should I open?
+close the deal with a good sentence	chat	tools
+start a story about a dragon	chat	tools
+run a marathon plan for me	chat	tools
+run me through recursion	chat	tools
+check my grammar: open chrome are good	chat	tools
+start over	chat	tools
+start talking	chat	tools
+start counting to ten	chat	tools
+launch into a story	chat	tools
+restore my faith in humanity	chat	tools
+focus on math	chat	tools
+focus on the important parts	chat	tools
+focus	chat	tools
+switch to arabic	chat	tools
+switch to python	chat	tools
+switch to c++	chat	tools
+maximize my grade	chat	tools
+minimize the code	chat	tools
+minimize this function	chat	tools
+close enough	chat	tools
+filter coffee vs espresso	chat	tools
+draft an email to my teacher	chat	tools
+draft a letter	chat	tools
+delete the last line of the code	say	Which file should I move to NYX Trash? Paste its full path or filename.
+remove the comments	say	Which file should I move to NYX Trash? Paste its full path or filename.
+remove it	say	I need one exact file. Paste its full path, including the filename. Nothing removed.
+delete the first one	say	That result is unavailable. Search again and choose a listed number.
+sort the list	chat	tools
+sort it out	say	Which folder should I organize? No files moved.
+organize my thoughts	chat	tools
+organize my study plan into folders	chat	tools
+search your memory	chat	tools
+look for a better answer	chat	tools
+trash	say	Which file should I move to NYX Trash? Paste its full path or filename.
+volume of a sphere	chat	tools
+volume 3 of the book	chat	tools
+remember that time we talked	do:task	Saved in local memory.
+the second one	chat	tools
+the first one is better	chat	tools
+top right	chat	tools
+3	chat	tools
+number 2	chat	tools
+2+2	say	2 + 2 = 4.
+افتح كروم	do:launch	Chrome
+افتح المفكرة	chat	tools
+اغلق كروم	chat	tools
+توقف	say	Stopped.
+لا تفتح كروم	chat	tools
+كم الساعة	chat	tools
+close الملف	chat	tools
+fill subject with مرحبا	card:interaction	Fill "Subject" in chrome? | مرحبا
+search for قطط	do:web	Chrome/https://www.google.com/search?q=%D9%82%D8%B7%D8%B7
+remember that عندي امتحان	do:task	Saved in local memory.
+open chrome 😀	do:launch	Chrome
+😀	chat	tools
+open website https://example.test/a	do:web	Chrome/https://example.test/a
+open website http://example.test	say	Use an HTTPS address without credentials.
+click next 👍	card:interaction	Click "Next" in chrome?
+set volume to ٥٠	do:volume	50
+click ‮txen	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+# live sessions
+in the search box fill it with example.test	card:interaction	Fill "Search mail" in chrome? | example.test
+type a URL example.test	do:web	Chrome/https://example.test
+click on gmail	card:interaction	Click "Gmail" in chrome?
+fill the To field with sample@example.test	card:interaction	Fill "To recipients" in chrome? | sample@example.test
+fill the Subject field with Thank you	card:interaction	Fill "Subject" in chrome? | Thank you
+fill the selected field with a message you generate saying thanks	do:writes	
+in the message box type See you Friday.	card:interaction	Fill "Message Body" in chrome? | See you Friday.
+click save and close	say	Choose one button at a time. Nothing clicked.
+type that into the message	say	Ask me to write it first, then say where it should go.
+type that code into a new notepad window	say	Use one complete code block from the last answer, or type the text directly.
+open notepad and minimize notepad	do:task	Minimize / notepad failed. Choose a specific window under Apps for notepad. Finished 1 of 2 steps.
+search for cats, no dont	say	Okay. Nothing was done.
+set volume to 20 forget it	say	Okay. Nothing was done.
+open chrome. actually no	say	Okay. Nothing was done.
+# refusals, quotes, stories and taken-back requests
+do not open chrome	chat	talk
+don't open chrome	chat	talk
+never open chrome	chat	talk
+please dont open chrome	chat	talk
+don't you dare open chrome	chat	talk
+no need to open chrome	chat	tools
+i dont want you to open chrome	chat	talk
+open chrome, never mind	say	Okay. Nothing was done.
+open chrome just kidding	say	Okay. Nothing was done.
+open chrome, no dont	say	Okay. Nothing was done.
+"open chrome"	chat	tools
+he said "open chrome"	chat	tools
+my friend told me open chrome	chat	tools
+what does "open chrome" mean	chat	tools
+translate "open chrome" to arabic	chat	tools
+what if i open chrome	chat	talk
+how do i open chrome	chat	talk
+why did you open chrome	chat	talk
+should i open chrome	chat	tools
+open chrome later	say	I can only do that now, so nothing was done. Tell me when you are ready.
+open chrome tomorrow	say	I can only do that now, so nothing was done. Tell me when you are ready.
+open chrome if it rains	say	I can only do that now, so nothing was done. Tell me when you are ready.
+open chrome when i tell you	say	I can only do that now, so nothing was done. Tell me when you are ready.
+open chrome is a bad idea	chat	tools
+open chrome did not work	chat	tools
+do not close notepad	chat	talk
+don't close notepad	chat	talk
+never close notepad	chat	talk
+please dont close notepad	chat	talk
+don't you dare close notepad	chat	talk
+no need to close notepad	chat	tools
+i dont want you to close notepad	chat	talk
+close notepad, never mind	say	Okay. Nothing was done.
+close notepad just kidding	say	Okay. Nothing was done.
+close notepad, no dont	say	Okay. Nothing was done.
+"close notepad"	chat	tools
+he said "close notepad"	chat	tools
+my friend told me close notepad	chat	tools
+what does "close notepad" mean	chat	tools
+translate "close notepad" to arabic	chat	tools
+what if i close notepad	chat	talk
+how do i close notepad	chat	talk
+why did you close notepad	chat	talk
+should i close notepad	chat	tools
+close notepad later	say	I can only do that now, so nothing was done. Tell me when you are ready.
+close notepad tomorrow	say	I can only do that now, so nothing was done. Tell me when you are ready.
+close notepad if it rains	say	I can only do that now, so nothing was done. Tell me when you are ready.
+close notepad when i tell you	say	I can only do that now, so nothing was done. Tell me when you are ready.
+close notepad is a bad idea	chat	tools
+close notepad did not work	chat	tools
+do not click send	chat	talk
+don't click send	chat	talk
+never click send	chat	talk
+please dont click send	chat	talk
+don't you dare click send	chat	talk
+no need to click send	chat	tools
+i dont want you to click send	chat	talk
+click send, never mind	say	Okay. Nothing was done.
+click send just kidding	say	Okay. Nothing was done.
+click send, no dont	say	Okay. Nothing was done.
+"click send"	chat	tools
+he said "click send"	chat	tools
+my friend told me click send	chat	tools
+what does "click send" mean	chat	tools
+translate "click send" to arabic	chat	tools
+what if i click send	chat	talk
+how do i click send	chat	talk
+why did you click send	chat	talk
+should i click send	chat	tools
+click send later	say	I can only do that now, so nothing was done. Tell me when you are ready.
+click send tomorrow	say	I can only do that now, so nothing was done. Tell me when you are ready.
+click send if it rains	say	I can only do that now, so nothing was done. Tell me when you are ready.
+click send when i tell you	say	I can only do that now, so nothing was done. Tell me when you are ready.
+click send is a bad idea	chat	tools
+click send did not work	chat	tools
+do not delete report.pdf	chat	talk
+don't delete report.pdf	chat	talk
+never delete report.pdf	chat	talk
+please dont delete report.pdf	chat	talk
+don't you dare delete report.pdf	chat	talk
+no need to delete report.pdf	chat	tools
+i dont want you to delete report.pdf	chat	talk
+delete report.pdf, never mind	say	Okay. Nothing was done.
+delete report.pdf just kidding	say	Okay. Nothing was done.
+delete report.pdf, no dont	say	Okay. Nothing was done.
+"delete report.pdf"	chat	tools
+he said "delete report.pdf"	chat	tools
+my friend told me delete report.pdf	chat	tools
+what does "delete report.pdf" mean	chat	tools
+translate "delete report.pdf" to arabic	chat	tools
+what if i delete report.pdf	chat	talk
+how do i delete report.pdf	chat	talk
+why did you delete report.pdf	chat	talk
+should i delete report.pdf	chat	tools
+delete report.pdf later	say	I can only do that now, so nothing was done. Tell me when you are ready.
+delete report.pdf tomorrow	say	I can only do that now, so nothing was done. Tell me when you are ready.
+delete report.pdf if it rains	say	I can only do that now, so nothing was done. Tell me when you are ready.
+delete report.pdf when i tell you	say	I can only do that now, so nothing was done. Tell me when you are ready.
+delete report.pdf is a bad idea	chat	tools
+delete report.pdf did not work	chat	tools
+do not set volume to 20	chat	talk
+don't set volume to 20	chat	talk
+never set volume to 20	chat	talk
+please dont set volume to 20	chat	talk
+don't you dare set volume to 20	chat	talk
+no need to set volume to 20	chat	tools
+i dont want you to set volume to 20	chat	talk
+set volume to 20, never mind	say	Okay. Nothing was done.
+set volume to 20 just kidding	say	Okay. Nothing was done.
+set volume to 20, no dont	say	Okay. Nothing was done.
+"set volume to 20"	chat	tools
+he said "set volume to 20"	chat	tools
+my friend told me set volume to 20	chat	tools
+what does "set volume to 20" mean	chat	tools
+translate "set volume to 20" to arabic	chat	tools
+what if i set volume to 20	chat	talk
+how do i set volume to 20	chat	talk
+why did you set volume to 20	chat	talk
+should i set volume to 20	chat	tools
+set volume to 20 later	say	I can only do that now, so nothing was done. Tell me when you are ready.
+set volume to 20 tomorrow	say	I can only do that now, so nothing was done. Tell me when you are ready.
+set volume to 20 if it rains	say	I can only do that now, so nothing was done. Tell me when you are ready.
+set volume to 20 when i tell you	say	I can only do that now, so nothing was done. Tell me when you are ready.
+set volume to 20 is a bad idea	chat	tools
+set volume to 20 did not work	chat	tools
+do not search for cats	chat	talk
+don't search for cats	chat	talk
+never search for cats	chat	talk
+please dont search for cats	chat	talk
+don't you dare search for cats	chat	talk
+no need to search for cats	chat	tools
+i dont want you to search for cats	chat	talk
+search for cats, never mind	say	Okay. Nothing was done.
+search for cats just kidding	say	Okay. Nothing was done.
+"search for cats"	chat	tools
+he said "search for cats"	chat	tools
+my friend told me search for cats	chat	tools
+what does "search for cats" mean	chat	tools
+translate "search for cats" to arabic	chat	tools
+what if i search for cats	chat	talk
+how do i search for cats	chat	talk
+why did you search for cats	chat	talk
+should i search for cats	chat	tools
+search for cats later	say	I can only do that now, so nothing was done. Tell me when you are ready.
+search for cats tomorrow	do:web	Chrome/https://www.google.com/search?q=cats+tomorrow
+search for cats if it rains	do:web	Chrome/https://www.google.com/search?q=cats+if+it+rains
+search for cats when i tell you	say	I can only do that now, so nothing was done. Tell me when you are ready.
+search for cats is a bad idea	do:web	Chrome/https://www.google.com/search?q=cats+is+a+bad+idea
+search for cats did not work	do:web	Chrome/https://www.google.com/search?q=cats+did+not+work
+do not minimize chrome	chat	talk
+don't minimize chrome	chat	talk
+never minimize chrome	chat	talk
+please dont minimize chrome	chat	talk
+don't you dare minimize chrome	chat	talk
+no need to minimize chrome	chat	tools
+i dont want you to minimize chrome	chat	talk
+minimize chrome, never mind	say	Okay. Nothing was done.
+minimize chrome just kidding	say	Okay. Nothing was done.
+minimize chrome, no dont	say	Okay. Nothing was done.
+"minimize chrome"	chat	tools
+he said "minimize chrome"	chat	tools
+my friend told me minimize chrome	chat	tools
+what does "minimize chrome" mean	chat	tools
+translate "minimize chrome" to arabic	chat	tools
+what if i minimize chrome	chat	talk
+how do i minimize chrome	chat	talk
+why did you minimize chrome	chat	talk
+should i minimize chrome	chat	tools
+minimize chrome later	say	I can only do that now, so nothing was done. Tell me when you are ready.
+minimize chrome tomorrow	say	I can only do that now, so nothing was done. Tell me when you are ready.
+minimize chrome if it rains	say	I can only do that now, so nothing was done. Tell me when you are ready.
+minimize chrome when i tell you	say	I can only do that now, so nothing was done. Tell me when you are ready.
+minimize chrome is a bad idea	chat	tools
+minimize chrome did not work	chat	tools
+do not open youtube	chat	talk
+don't open youtube	chat	talk
+never open youtube	chat	talk
+please dont open youtube	chat	talk
+don't you dare open youtube	chat	talk
+no need to open youtube	chat	tools
+i dont want you to open youtube	chat	talk
+open youtube, never mind	say	Okay. Nothing was done.
+open youtube just kidding	say	Okay. Nothing was done.
+open youtube, no dont	say	Okay. Nothing was done.
+"open youtube"	chat	tools
+he said "open youtube"	chat	tools
+my friend told me open youtube	chat	tools
+what does "open youtube" mean	chat	tools
+translate "open youtube" to arabic	chat	tools
+what if i open youtube	chat	talk
+how do i open youtube	chat	talk
+why did you open youtube	chat	talk
+should i open youtube	chat	tools
+open youtube later	say	I can only do that now, so nothing was done. Tell me when you are ready.
+open youtube tomorrow	say	I can only do that now, so nothing was done. Tell me when you are ready.
+open youtube if it rains	say	I can only do that now, so nothing was done. Tell me when you are ready.
+open youtube when i tell you	say	I can only do that now, so nothing was done. Tell me when you are ready.
+open youtube is a bad idea	chat	tools
+open youtube did not work	chat	tools
+do not save note buy milk	chat	talk
+don't save note buy milk	chat	talk
+never save note buy milk	chat	talk
+please dont save note buy milk	chat	talk
+don't you dare save note buy milk	chat	talk
+no need to save note buy milk	chat	tools
+i dont want you to save note buy milk	chat	talk
+save note buy milk, never mind	say	Okay. Nothing was done.
+save note buy milk just kidding	say	Okay. Nothing was done.
+save note buy milk, no dont	say	Okay. Nothing was done.
+"save note buy milk"	chat	tools
+he said "save note buy milk"	chat	tools
+my friend told me save note buy milk	chat	tools
+what does "save note buy milk" mean	chat	tools
+translate "save note buy milk" to arabic	chat	tools
+what if i save note buy milk	chat	talk
+how do i save note buy milk	chat	talk
+why did you save note buy milk	chat	talk
+should i save note buy milk	chat	tools
+save note buy milk later	do:task	Saved in local memory.
+save note buy milk tomorrow	do:task	Saved in local memory.
+save note buy milk if it rains	do:task	Saved in local memory.
+save note buy milk when i tell you	do:task	Saved in local memory.
+save note buy milk is a bad idea	do:task	Saved in local memory.
+save note buy milk did not work	do:task	Saved in local memory.
+# examples from the command list
+undo that	say	There is nothing to undo.
+open spotify	do:launch	Spotify
+go to example.com	do:web	Chrome/https://example.com
+search for black holes	do:web	Chrome/https://www.google.com/search?q=black+holes
+look up the weather	do:web	Chrome/https://www.google.com/search?q=the+weather
+open chrome and search youtube for lofi	do:web	Chrome/https://www.youtube.com/results?search_query=lofi
+focus chrome	do:window	focus/Inbox - Gmail - Google Chrome
+maximize it	do:window	maximize/Inbox - Gmail - Google Chrome
+restore spotify	do:window	restore/Spotify Premium
+move notepad to screen 2	do:place	notes.txt - Notepad
+restore my workspace study	say	Unknown workspace. Check saved groups. [workspaces]
+forget workspace study	say	Unknown workspace. Check saved groups. [workspaces]
+forget my workspace study	say	Unknown workspace. Check saved groups. [workspaces]
+fill the subject with hello	card:interaction	Fill "Subject" in chrome? | hello
+inspect chrome	say	Local view of Inbox - Gmail - Google Chrome
+read the error in chrome	say	Local view of Inbox - Gmail - Google Chrome
+watch my downloads	say	No matching .crdownload or .part file in Downloads. Start a download first.
+stop monitoring	say	Monitoring stopped in this tab.
+draft hello there	card:draft	Start a blank Notepad document and insert this draft? | hello there
+create file todo.md	do:task	Created ~/Documents/NEXUS/todo.md
+organize sample downloads	say	No files moved. Inspected 0 top-level entries in ~/sample/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 
+set volume to 30	do:volume	30
+show system stats	do:task	CPU 1% / RAM 2% / DISK 3%
+system vitals	do:task	CPU 1% / RAM 2% / DISK 3%
+what is using the most cpu	say	Collecting CPU readings. Check Processes after the next refresh. [processes]
+show services	say	Service status unavailable. [services]
+windows services	say	Service status unavailable. [services]
+show network connections	say	TCP connections / 1 entries. [diagnostics]
+disconnect from wifi	card:disconnect	Disconnect Wi-Fi? Online tasks may stop. The radio stays on.
+reconnect wifi	say	No previous disconnect to restore. Use Windows network settings.
+lock my vault	say	Select a mounted VeraCrypt drive in Settings first.
+remember that my exam is on sunday	do:task	Saved in local memory.
+save note buy milk	do:task	Saved in local memory.
+show installed apps	say	Showing installed apps. [installed]
+# everyday abilities
+louder	do:volume	40
+quieter	do:volume	20
+make it a bit louder	do:volume	40
+turn the sound off	do:mute	True
+volume up by 20	do:volume	50
+increase volume by 5	do:volume	35
+unmute	say	The sound is already on.
+is my laptop charging	say	Battery 82%, not plugged in. About 2 hours 10 minutes left.
+take a screenshot	do:screenshot	
+screenshot please	do:screenshot	
+capture my screen	do:screenshot	
+set a timer for 10 minutes	say	Timer set for 10 minutes. Keep NYX open.
+set a tea timer for 3 minutes	say	Tea: timer set for 3 minutes. Keep NYX open.
+timer 5 min	say	Timer set for 5 minutes. Keep NYX open.
+set a 10 minute timer	say	Timer set for 10 minutes. Keep NYX open.
+start a timer for 1 hour and 30 minutes	say	Timer set for 1 hour 30 minutes. Keep NYX open.
+timer for half an hour	say	Timer set for 30 minutes. Keep NYX open.
+set a timer for ten minutes	say	Timer set for 10 minutes. Keep NYX open.
+remind me in 20 minutes to drink water	say	Drink water: timer set for 20 minutes. Keep NYX open.
+remind me to drink water in 20 minutes	say	Drink water: timer set for 20 minutes. Keep NYX open.
+set an alarm	say	I could not read that. Try "set a timer for 10 minutes", "remind me in 20 minutes to drink water" or "remind me tomorrow at 5 to study".
+set a timer for tomorrow	say	I could not read that. Try "set a timer for 10 minutes", "remind me in 20 minutes to drink water" or "remind me tomorrow at 5 to study".
+show timers	say	No timer is running.
+how much time is left	say	No timer is running.
+cancel the timer	say	No timer is running.
+cancel the tea timer	say	No timer is running.
+cancel all timers	say	No timer is running.
+open my report	do:open	~/Documents/report.pdf
+open my cv	say	I found no file called "cv" in Desktop, Documents or Downloads.
+open the document report.pdf	do:open	~/Documents/report.pdf
+open my receipts folder	do:open	~/Desktop/Receipts
+open the folder receipts on desktop	do:open	~/Desktop/Receipts
+help	say	Here is what I can do. Things marked * ask you first. Apps: "open spotify", "close notepad"*, "end task spotify"*, "close all windows"* Web: "go to ex
+how do i take a screenshot	say	Take a screenshot is in Pictures > Screenshots. Or say "take a screenshot".
+how can i change the volume	say	Set volume is in Controls > Output volume. Or say "volume 50".
+where is station mode	say	Station mode is in Controls > Station mode.
+how do i change the microphone	say	Choose microphone is in Controls > Microphone.
+how do i cook rice	chat	talk
+open the receipts folder	do:open	~/Desktop/Receipts
+how much battery do i have	say	Battery 82%, not plugged in. About 2 hours 10 minutes left.
+screenshot	do:screenshot	
+# the Phase 2.6 list
+i want to open the spotify app	do:launch	Spotify
+would you mind closing notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+show open windows please	say	Showing open windows. [windows]
+clik compose	say	Did you mean "click compose"?
+volum 40	say	Did you mean "volume 40"?
+open calculator now	do:launch	Calculator
+open the calculator app	do:launch	Calculator
+open netflix.com	do:web	Chrome/https://netflix.com
+click next on this page	card:interaction	Click "Next" in chrome?
+click don't save	say	Choose one button at a time. Nothing clicked.
+type into subject: hello there	card:interaction	Fill "Subject" in chrome? | hello there
+fill in the subject with good morning	card:interaction	Fill "Subject" in chrome? | good morning
+fill the subject with the token economy	card:interaction	Fill "Subject" in chrome? | the token economy
+google black holes	do:web	Chrome/https://www.google.com/search?q=black+holes
+search for lofi beats on youtube	do:web	Chrome/https://www.youtube.com/results?search_query=lofi+beats
+search the web for red shoes	do:web	Chrome/https://www.google.com/search?q=red+shoes
+where is my report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+make a new file ideas.txt	do:task	Created ~/Documents/NEXUS/ideas.txt
+take a note that tea is nice	do:task	Saved in local memory.
+remember to call the dentist	do:task	Saved in local memory.
+show the desktop	do:window	minimize/Inbox - Gmail - Google Chrome + minimize/notes.txt - Notepad + minimize/Spotify Premium + minimize/Downloads - File Explorer + minimize/app.p
+hide all windows	do:window	minimize/Inbox - Gmail - Google Chrome + minimize/notes.txt - Notepad + minimize/Spotify Premium + minimize/Downloads - File Explorer + minimize/app.p
+opne notepad	say	Did you mean "open notepad"?
+minimze chrome	say	Did you mean "minimize chrome"?
+lauch discord	say	Did you mean "launch discord"?
+open discrod	say	Did you mean "open discord"?
+close spotfy	say	Did you mean "close spotify"?
+# sentences a correction must leave alone
+opens the door for new ideas	chat	tools
+opened chrome and it crashed	chat	tools
+closer to the end	chat	tools
+clock is ticking	chat	tools
+clips of cats	chat	tools
+chose a book for me	chat	tools
+chrome is great	chat	tools
+started a new job today	chat	tools
+lunch with sam	chat	tools
+search party tonight	do:web	Chrome/https://www.google.com/search?q=party+tonight
+finds a way	chat	tools
+mute people are strong	chat	tools
+volumes of history books	chat	tools
+sent chrome a message	chat	tools
+delte report.pdf	chat	tools
+sned the email	chat	tools
+instal discord	chat	tools
+kil chrome	chat	tools
+clone wars episodes	chat	tools
+claude is nice	chat	tools
+open source software is good	chat	tools
+open minded people	chat	tools
+close friends are important	chat	tools
+focus groups are useful	chat	tools
+restored paintings are pretty	chat	tools
+find peace	chat	tools
+finding nemo	chat	tools
+minimal design ideas	chat	tools
+maximum speed of light	chat	tools
+switches and routers explained	chat	tools
+starts with a letter	chat	tools
+word of the day	chat	tools
+excel at sports	chat	tools
+paint a picture with words	chat	tools
+steam engines history	chat	tools
+discord between countries	chat	tools
+notepads are cheap	chat	tools
+spot the difference	chat	tools
+open mic night	chat	tools
+closed doors	chat	tools
+clear skies	chat	tools
+order a pizza	chat	tools
+opera singers	chat	tools
+openly gay singers	chat	tools
+launching a rocket	chat	tools
+latch the gate	chat	tools
+lamp in the room	chat	tools
+wonder of the world	chat	tools
+google it	chat	tools
+google is a company	chat	tools
+note this is important	chat	tools
+remember when we met	chat	tools
+remember the time we talked	chat	tools
+remember the song	chat	tools
+where is damascus	chat	tools
+where is my mind	chat	tools
+look for love	chat	tools
+quit smoking tips	chat	tools
+quitting is hard	chat	tools
+exit strategy for business	chat	tools
+go to sleep	chat	tools
+go to school	chat	tools
+show me a joke	chat	tools
+show me how to dance	chat	tools
+bring me coffee	chat	tools
+put yourself in my shoes	chat	tools
+now i understand	chat	tools
+just a question	chat	tools
+so what happened	chat	tools
+again and again	chat	tools
+clicks are cheap	chat	tools
+chick peas soup	chat	tools
+cloze test answers	chat	tools
+opem your heart	chat	tools
+volume knob repair	chat	tools
+what is 5 x 10	say	5 × 10 = 50.
+use the calculator to do 12 x 3	do:launch	Calculator + One Two Multiply by Three
+how much storage is left	say	Windows did not report the free space.
+free space	say	Windows did not report the free space.
+what is 9/11	chat	tools
+call 555-1234	chat	tools
+24/7	chat	tools
+what is 2026-12-22	chat	tools
+closed doors	chat	tools
+open rock and roll	chat	tools
+play chess with me	chat	tools
+kill time	chat	tools
+brightness 50	do:brightness	50
+restart the story	chat	tools
+how much are rpm of my laptop fans ?	say	Only administrator programs may read the fan speed, and I run without those rights.
+fan speed	say	Only administrator programs may read the fan speed, and I run without those rights.
+what is my fan speed	say	Only administrator programs may read the fan speed, and I run without those rights.
+how fast are the fans	say	Only administrator programs may read the fan speed, and I run without those rights.
+how fast are my fans spinning	say	Only administrator programs may read the fan speed, and I run without those rights.
+are the fans running	say	Only administrator programs may read the fan speed, and I run without those rights.
+how hot is my laptop	say	Your graphics card is at 46 °C. Only administrator programs may read the CPU temperature, and I run without those rights.
+gpu temperature	say	Your graphics card is at 46 °C. Only administrator programs may read the CPU temperature, and I run without those rights.
+what is the cpu temperature	say	Your graphics card is at 46 °C. Only administrator programs may read the CPU temperature, and I run without those rights.
+is my laptop overheating	say	Your graphics card is at 46 °C. Only administrator programs may read the CPU temperature, and I run without those rights.
+temperature	say	Your graphics card is at 46 °C. Only administrator programs may read the CPU temperature, and I run without those rights.
+how many fans does messi have	chat	tools
+why are my fans so loud	chat	tools
+fans of the show	chat	tools
+speed up my laptop	chat	tools
+what is the temperature in cairo	chat	tools
+brightness	do:brightness	100
+set the brightness to 30%	do:brightness	30
+make the screen brighter	do:brightness	100
+brighter	do:brightness	100
+dim my screen	do:brightness	80
+the screen is too bright	do:brightness	80
+pause the music	do:media	pause
+play	do:media	play
+resume	do:media	play
+next song	do:media	next
+play the next song	do:media	next
+previous track	do:media	previous
+skip this song	do:media	next
+skip the second chapter	chat	tools
+play some jazz	chat	tools
+turn on bluetooth	do:settings	bluetooth
+turn off bluetooth	do:settings	bluetooth
+dark mode	do:settings	dark mode
+open bluetooth settings	do:settings	bluetooth
+turn on night light	do:settings	night light
+turn off the lights	chat	tools
+restart	card:power	Restart this PC?
+sleep	chat	tools
+i need sleep	chat	tools
+sign out	card:power	Sign out of Windows?
+put my laptop to sleep	card:power	Put this PC to sleep?
+turn off	chat	tools
+cancel the shutdown	say	No shutdown is running.
+dont shut down	say	No shutdown is running.
+empty the recycle bin	card:bin	Empty the Recycle Bin?
+clean my bin	card:bin	Empty the Recycle Bin?
+scroll to the bottom	do:press	bottom/Inbox - Gmail - Google Chrome
+go down	do:press	down/Inbox - Gmail - Google Chrome
+copy that	do:press	copy/Inbox - Gmail - Google Chrome
+paste it	card:keys	Paste what you copied?
+save it	do:press	save/Inbox - Gmail - Google Chrome
+save this file	chat	tools
+save the date	chat	tools
+save me from this	chat	tools
+zoom in	do:press	bigger/Inbox - Gmail - Google Chrome
+full screen	do:press	full_screen/Inbox - Gmail - Google Chrome
+close all chrome windows	card:closeall	Close this window?
+close both notepad and spotify	card:closeall	Close these 2 windows?
+close all the deals	say	I see no window that I may close there. [windows]
+wake me up at 7	say	Alarm set at 7:00 AM tomorrow. NYX has to be open then, and the PC awake.
+wake me up when september ends	say	I could not read that time. Try "wake me up at 7:30", "set an alarm for 7 pm" or "wake me up in 20 minutes".
+set an alarm for 7 am	say	Alarm set at 7:00 AM tomorrow. NYX has to be open then, and the PC awake.
+alarm 6:30	say	Alarm set at 6:30 AM tomorrow. NYX has to be open then, and the PC awake.
+remind me tomorrow at 5 to study	say	I will remind you to study at 5:00 PM tomorrow. NYX has to be open then, and the PC awake.
+remind me to call mom tomorrow at 5 pm	say	I will remind you to call mom at 5:00 PM tomorrow. NYX has to be open then, and the PC awake.
+remind me to study	say	When? For example "in 20 minutes" or "at 5".
+remind me tomorrow to study	say	When? For example "in 20 minutes" or "at 5".
+remind me at noon to eat	say	I will remind you to eat at 12:00 PM tomorrow. NYX has to be open then, and the PC awake.
+show my alarms	say	No alarm is set.
+cancel my alarms	say	No alarm is set.
+my reminders	say	No alarm is set.
+the alarm in my car is loud	chat	tools
+page down	do:press	down/Inbox - Gmail - Google Chrome
+play chess	chat	tools
+stop the music	do:media	pause
+write a python script about prime numbers in vs code	card:make	Write prime.py and open it?
+open notepad and write a poem about the sea	card:make	Write sea.txt and open it?
+save that code to a file	chat	tools
+open that code in vs code	chat	tools
+open vs code and write me a c++ program about students	card:make	Write students.cpp and open it?
+write a c++ program about students	chat	tools
+start writing	chat	tools
+write my homework	chat	tools
+make a note in notepad	card:make	Write note.txt and open it?
+add a menu to it	chat	tools
+run powershell get-date	do:shell	get-date
+make a folder called school	say	Created the folder "school" in Desktop. Say "open it" to see it.
+create a new folder named notes in documents	say	Created the folder "notes" in Documents. Say "open it" to see it.
+make a new folder on my desktop called my work	say	Created the folder "my work" in Desktop. Say "open it" to see it.
+make a folder ../x	say	Use a simple folder name without / / : * ? " < > |.
+make a folder for me	chat	tools
+create a folder called a/b	say	Use a simple folder name without / / : * ? " < > |.
+make a new folder	chat	tools
+goal: write an email draft in chrome	card:goal	NYX wants to do this
+goal: tidy my desk	card:goal	NYX wants to do this
+my goal is to pass the exam	chat	tools
+go on	chat	tools
+your goal: open the settings in chrome	card:goal	NYX wants to do this
+prepare an email in chrome to sam about the exam but do not send it	chat	tools
+write the mail without sending it	chat	tools
+open chrome but do not send anything	chat	talk
+do not send it	chat	talk
+please dont send it	chat	talk
+goal: write a mail to sam in chrome but do not send it	card:goal	NYX wants to do this
+close notepad and dont save it	chat	talk
+write a mail and never send it to anyone	chat	talk
+i wrote a mail but do not send it	chat	tools
+open notepad and spotify side by side	do:task	Notepad is open. Spotify is open. Verified 2 of 2 windows.
+open my last screenshot	say	I found no screenshot.
+find the newest pdf in my downloads and open it	say	I found no pdf in Downloads.
+what is the latest file in my documents	say	The newest file is report.pdf in Documents, from <time> today. Say "open it" to see it.
+show me the latest news	chat	tools
+open my last message	say	I found no file called "last message" in Desktop, Documents or Downloads.
+find the newest report	chat	tools
+tidy my downloads folder	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+clean up my downloads	say	No files moved. Inspected 0 top-level entries in ~/Downloads. Proposed 0 moves. Left 0 outside the filter, uncertain, protected or in folders. 0 more 
+how full is my disk	say	Windows did not report the free space.
+remind me about the dentist tomorrow morning at 9	say	I will remind you about the dentist at 9:00 AM tomorrow. NYX has to be open then, and the PC awake.
+wake me up tomorrow morning at 6	say	Alarm set at 6:00 AM tomorrow. NYX has to be open then, and the PC awake.
+fill in this contact form with my name NitroCrack and a question about prices	card:goal	NYX wants to do this
+fill in the blanks	say	Name the window and control, or inspect the window first.
+put salt and pepper next to each other	chat	tools
+# the fourth live test, 22 December
+which files in my downloads in the oldest ?	say	I found no files in Downloads.
+ok which files in my downloads is the biggest in size	say	I found no files in Downloads.
+can you give me the file path of report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+give me the path of report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+what's the location of the receipts folder	do:task	Found the folder at ~/Desktop/Receipts
+copy the path of report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+what videos do i have in the downloads folder	say	I found no videos in Downloads.
+do i have any pictures in my documents	say	I found no pictures in Documents.
+any pdfs in my documents?	say	1 pdf in Documents, 1 byte.
+are there any zip files in downloads	say	I found no zip files in Downloads.
+how many pdfs do i have	say	2 pdfs in your folders, 2 bytes together. The newest first:
+show me all my pdfs	say	2 pdfs in your folders, 2 bytes together. The newest first:
+list the word files on my laptop	say	I found no word files in your folders.
+what is in my documents folder	say	1 file in Documents, 1 byte.
+what do i have on my desktop	say	1 file on your Desktop, 1 byte.
+whats in downloads	say	I found no files in Downloads.
+show files in downloads	say	I found no files in Downloads.
+show me the biggest files in my documents	say	1 file in Documents, 1 byte.
+the 5 biggest files in my downloads	say	I found no files in Downloads.
+list my files by date	say	2 files in your folders, 2 bytes together. The newest first:
+what are the newest files in downloads	say	I found no files in Downloads.
+what pdfs did i download today	chat	tools
+which files are too big	chat	tools
+what is the biggest country	chat	tools
+what is the oldest song in the world	chat	tools
+what is the size of the moon	chat	tools
+what are the top 10 movies	chat	tools
+do i have any homework	chat	tools
+find my biggest mistake	chat	tools
+list the planets	chat	tools
+how many files can windows open	chat	tools
+what music do i have to listen to	chat	tools
+open chrome and click on NYX test	do:launch	Chrome
+open chrome then click compose	do:launch	Chrome
+go to chrome and click compose	do:launch	Chrome
+switch to chrome and click compose	card:interaction	Click "Compose" in chrome?
+open chrome, click compose	do:launch	Chrome
+open gmail and click compose	do:web	Chrome/https://mail.google.com
+open notepad and type a poem about the sea	card:interaction	Fill "Text editor" in notepad? | A text by the AI.
+open notepad and write down my ideas	chat	tools
+open whatsapp and type hi there	card:interaction	Fill "Type a message" in whatsapp? | hi
+open spotify and press play	do:launch	Spotify
+focus chrome and scroll down	do:window	focus/Inbox - Gmail - Google Chrome + down/Inbox - Gmail - Google Chrome
+open chrome and choose a good song	do:launch	Chrome
+open chrome and vs code side by side	do:task	Chrome is open. Visual Studio Code is open. Verified 2 of 2 windows.
+close notepad and spotify	card:closeall	Close these 2 windows?
+close spotify, and chrome	card:closeall	Close these 2 windows?
+close the door and the window	chat	tools
+fill the to field with sample@example.com	card:interaction	Fill "To recipients" in chrome? | sample@example.com
+fill the subject field with did you hear this yesterday	card:interaction	Fill "Subject" in chrome? | did you hear this yesterday
+fill the draft of gmail with a story you generate as a fantasy drama creepy semi-long story	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+fill the message body with  a story you generate as a fantasy drama creepy semi-long story	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+fill the body with a short joke	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+fill the body with something nice about my teacher	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+write an email to my teacher about the exam in the message body	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+write a story about a ghost in the draft	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+put hello in the draft	card:interaction	Fill "Message Body" in chrome? | hello
+type a letter arrived today in the body	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+fill the subject with a story about my trip	card:interaction	Fill "Subject" in chrome? | a story about my trip
+fill the subject with a title you come up with	card:interaction	Fill "Subject" in chrome? | A text by the AI.
+write a poem about cats	chat	tools
+write me an email about my exam	chat	tools
+click the send button	card:interaction	Click "Send" in chrome?
+what videos do i have in my downloads	say	I found no videos in Downloads.
+which files in my downloads are the biggest	say	I found no files in Downloads.
+# several fields and typing mistakes, 23 December
+fill the To field with sample@example.com and the subject field with Long story	card:interaction	Fill 2 fields in chrome? | To recipients sample@example.com Subject Long story
+fill the message body with a long creepy drama fantasy stpry	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+set the subject to Hello and the body to see you at 5	card:interaction	Fill 2 fields in chrome? | Subject Hello Message Body see you at 5
+fill the to with a@b.co, the subject with hi and the body with hello bilal	card:interaction	Fill 3 fields in chrome? | To recipients a@b.co Subject hi Message Body hello bilal
+fill the subject with bread and butter	card:interaction	Fill "Subject" in chrome? | bread and butter
+fill the body with i am in the office and the door is open	card:interaction	Fill "Message Body" in chrome? | i am in the office and the door is open
+type hello in the subject and bye in the body	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+click compose and fill the subject with hi	card:interaction	Click "Compose" in chrome?
+click compose then click next	card:interaction	Click "Compose" in chrome?
+fill the subject with hi and send it	card:interaction	Fill "Subject" in chrome? | hi
+fill the subject with hi and click next	card:interaction	Fill "Subject" in chrome? | hi
+make it longer	chat	tools
+add a happy ending	chat	tools
+write a real story	chat	tools
+i meant a real story	chat	tools
+end task spotify	card:end	End Spotify?
+force quit discord	say	I found no running program called "discord". [processes]
+force close notepad	card:end	End notepad?
+kill the process spotify	card:end	End Spotify?
+terminate spotify	card:end	End Spotify?
+end the task explorer	say	explorer stays. Windows needs it.
+kill the process lsass	say	lsass stays. Windows needs it.
+end task nothing like this	say	I found no running program called "nothing like this". [processes]
+restart the print spooler service	card:service	Restart Print Spooler?
+stop the anydesk service	card:service	Stop AnyDesk Service?
+stop the service defender antivirus	say	Defender Antivirus stays. It protects Windows or Windows needs it.
+start the spooler service	say	Print Spooler is running already.
+restart the banana service	say	Windows has no service called "banana". [services]
+do not end task spotify	chat	tools
+my friend told me force quit discord	chat	tools
+arrange chrome and spotify side by side	do:place	Inbox - Gmail - Google Chrome + Spotify Premium
+fan rpm	say	Only administrator programs may read the fan speed, and I run without those rights.
+how fast are my fans	say	Only administrator programs may read the fan speed, and I run without those rights.

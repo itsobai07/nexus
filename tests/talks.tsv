@@ -1,0 +1,934 @@
+# Conversations. Columns: sentence, result, details. Recorded by test_talks.py.
+# After any action, ordinary talk must stay "chat".
+
+open rsatool folder	do:open	~/Desktop/rsatool
+close the rsatool folder	card:close	Request close for rsatool - File Explorer (PID 107)? Unsaved edits may be lost.
+no close it	card:close	Request close for rsatool - File Explorer (PID 107)? Unsaved edits may be lost.
+
+open rsatool folder	do:open	~/Desktop/rsatool
+close it	card:close	Request close for rsatool - File Explorer (PID 107)? Unsaved edits may be lost.
+
+open rsatool folder	do:open	~/Desktop/rsatool
+close the folder	card:close	Request close for rsatool - File Explorer (PID 107)? Unsaved edits may be lost.
+
+open rsatool folder	do:open	~/Desktop/rsatool
+minimize it	do:window	minimize/rsatool - File Explorer
+bring it back	do:window	restore/rsatool - File Explorer
+
+open the school folder	do:open	~/Desktop/school
+close school	card:close	Request close for school - File Explorer (PID 107)? Unsaved edits may be lost.
+
+open downloads	do:launch	Downloads
+close downloads	say	Found 2 matching windows. Choose one, or say its number. [windows] [Downloads - File Explorer] [Downloads - File Explorer]
+
+open downloads	do:launch	Downloads
+close it	card:close	Request close for Downloads - File Explorer (PID 107)? Unsaved edits may be lost.
+
+open my cv	do:open	~/Documents/my cv.docx
+close it	say	I see no open window for "my cv.docx". It may still be opening, or be a tab in another window. [windows]
+
+open calculator	do:launch	Calculator
+make 5 x 10	do:keys	Five Multiply by One Zero
+no on the calculator app	do:keys	Five Multiply by One Zero
+
+open calculator	do:launch	Calculator
+calculate 5 x 10 on it	do:keys	Five Multiply by One Zero
+
+open calculator	do:launch	Calculator
+type 5 + 3 in the calculator	do:keys	Five Plus Three
+
+open calculator	do:launch	Calculator
+click five	card:interaction	Click "Five" in CalculatorApp?
+
+open calculator	do:launch	Calculator
+close it	card:close	Request close for Calculator (PID 107)? Unsaved edits may be lost.
+
+open calculator	do:launch	Calculator
+close the calculator app	card:close	Request close for Calculator (PID 107)? Unsaved edits may be lost.
+
+use the calculator to do 12 times 3	do:launch	Calculator + One Two Multiply by Three
+
+minimize chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+no i meant spotify	do:window	restore/Inbox - Gmail - Google Chrome + minimize/Spotify Premium
+
+minimize chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+not chrome, spotify	do:window	restore/Inbox - Gmail - Google Chrome + minimize/Spotify Premium
+
+minimize chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+no the other one	say	Which window do you mean? Choose one in Apps or give its title. [windows]
+
+minimize spotify	do:window	minimize/Spotify Premium
+restore it	do:window	restore/Spotify Premium
+maximize it	do:window	maximize/Spotify Premium
+close it	card:close	Request close for Spotify Premium (PID 103)? Unsaved edits may be lost.
+
+open spotify	do:launch	Spotify
+close it	card:close	Request close for Spotify (PID 107)? Unsaved edits may be lost.
+no dont	say	Cancelled. Nothing was done.
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+yes	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+no	say	Cancelled. Nothing was done.
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+i mean spotify	card:close	Request close for Spotify Premium (PID 103)? Unsaved edits may be lost.
+
+open chrome	do:launch	Chrome
+no i said edge	do:launch	Edge
+
+open chrome	do:launch	Chrome
+i meant spotify	do:launch	Spotify
+
+open chrome	do:launch	Chrome
+not chrome	say	Sorry. Tell me what you meant, for example "i meant spotify".
+
+open spotify	do:launch	Spotify
+not that one	say	Sorry. Tell me what you meant, for example "i meant spotify".
+
+open the thing	say	I heard "thing". Which app should I open?
+
+open the folder	say	Which folder should I open?
+school	do:open	~/Desktop/school
+
+open folder school	do:open	~/Desktop/school
+open it again	do:open	~/Desktop/school
+
+open settings	do:launch	Settings
+close settings	card:close	Request close for Settings (PID 107)? Unsaved edits may be lost.
+
+open settings	do:launch	Settings
+close it	card:close	Request close for Settings (PID 107)? Unsaved edits may be lost.
+
+open file explorer	do:launch	Files
+close file explorer	say	Found 2 matching windows. Choose one, or say its number. [windows] [Downloads - File Explorer] [Home - File Explorer]
+
+close all folders	card:closeall	Close this window?
+
+close the folder	card:close	Request close for Downloads - File Explorer (PID 104)? Unsaved edits may be lost.
+
+close all the folders	card:closeall	Close this window?
+
+close the file explorer	card:close	Request close for Downloads - File Explorer (PID 104)? Unsaved edits may be lost.
+
+close explorer	card:close	Request close for Downloads - File Explorer (PID 104)? Unsaved edits may be lost.
+
+close the downloads window	card:close	Request close for Downloads - File Explorer (PID 104)? Unsaved edits may be lost.
+
+set volume to 60	do:volume	60
+more	do:volume	70
+a bit more	do:volume	80
+less	do:volume	70
+
+louder	do:volume	40
+more	do:volume	50
+again	do:volume	60
+
+louder	do:volume	40
+too loud	do:volume	30
+
+mute	do:mute	True
+unmute	do:mute	False
+mute it	do:mute	True
+
+set volume to 60%	do:volume	60
+no 40	do:volume	40
+
+set volume to 60	do:volume	60
+make it 30	do:volume	30
+
+set volume to 60	do:volume	60
+no, 20 percent	do:volume	20
+
+volume up to 60	do:volume	60
+louder to 60%	do:volume	60
+volume to 70%	do:volume	70
+
+set a timer for 5 minutes	say	Timer set for 5 minutes. Keep NYX open.
+cancel it	say	Timer cancelled.
+
+set a timer for 5 minutes	say	Timer set for 5 minutes. Keep NYX open.
+make it 10 minutes	say	Timer changed to 10 minutes.
+
+set a timer for 5 minutes	say	Timer set for 5 minutes. Keep NYX open.
+no 10	say	Timer changed to 10 minutes.
+
+set a timer for 5 minutes	say	Timer set for 5 minutes. Keep NYX open.
+how much time is left	say	Timer: 5 minutes left
+stop the timer	say	Timer cancelled.
+
+set a timer for 5 minutes	say	Timer set for 5 minutes. Keep NYX open.
+how long left	say	Timer: 5 minutes left
+
+set a timer	say	For how long? For example "10 minutes".
+5 minutes	say	Timer set for 5 minutes. Keep NYX open.
+
+search for cats	do:web	Chrome/https://www.google.com/search?q=cats
+no dogs	do:web	Chrome/https://www.google.com/search?q=dogs
+
+search for cats	do:web	Chrome/https://www.google.com/search?q=cats
+i meant dogs	do:web	Chrome/https://www.google.com/search?q=dogs
+
+search for cats	do:web	Chrome/https://www.google.com/search?q=cats
+close it	card:close	Request close for Page - Google Chrome (PID 107)? All its tabs close too. Unsaved edits may be lost.
+
+ok open chrome and search how is the weather today	do:web	Chrome/https://www.google.com/search?q=how+is+the+weather+today
+close it	card:close	Request close for Page - Google Chrome (PID 107)? All its tabs close too. Unsaved edits may be lost.
+
+search for weather	do:web	Chrome/https://www.google.com/search?q=weather
+open another tab	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+
+open youtube	do:web	Chrome/https://www.youtube.com
+search for lofi	do:web	Chrome/https://www.youtube.com/results?search_query=lofi
+
+open youtube and search for lofi	do:web	Chrome/https://www.youtube.com/results?search_query=lofi
+
+open spotify and play music	chat	tools
+
+take a screenshot	do:screenshot	
+open it	do:open	~/Documents/NEXUS 2026-12-22 18.30.05.png
+
+take a screenshot	do:screenshot	
+where is it	say	~/Documents/NEXUS 2026-12-22 18.30.05.png
+delete it	card:plan	Move this file to NYX Trash? | 1. ~/Documents/NEXUS 2026-12-22 18.30.05.png -> ~/Documents/NYX Trash/NEXUS 2026-12-22 18.30.05.png
+
+find report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+open it	do:open	~/Documents/report.pdf
+
+find report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+the first one	say	What should I do with it? Say "open the first one" or "delete the first one".
+
+find report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+delete it	card:plan	Move this file to NYX Trash? | 1. ~/Documents/report.pdf -> ~/Documents/NYX Trash/report.pdf
+no	say	Cancelled. Nothing was done.
+
+open report.pdf	do:open	~/Documents/report.pdf
+close it	say	I see no open window for "report.pdf". It may still be opening, or be a tab in another window. [windows]
+
+open report.pdf	do:open	~/Documents/report.pdf
+delete it	card:plan	Move this file to NYX Trash? | 1. ~/Documents/report.pdf -> ~/Documents/NYX Trash/report.pdf
+
+open report	do:open	~/Documents/report.pdf
+no the cv	do:open	~/Documents/my cv.docx
+
+delete report.pdf	card:plan	Move this file to NYX Trash? | 1. ~/Documents/report.pdf -> ~/Documents/NYX Trash/report.pdf
+no wait	say	Cancelled. Nothing was done.
+what did you do	say	You said "delete report.pdf". I asked for your approval first.
+
+minimize all windows	do:window	minimize/Inbox - Gmail - Google Chrome + minimize/notes.txt - Notepad + minimize/Spotify Premium + minimize/Downloads - File Explorer + minimize/app.p
+bring them back	do:window	restore/WhatsApp + restore/app.py - Visual Studio Code + restore/Downloads - File Explorer + restore/Spotify Premium + restore/notes.txt - Notepad + r
+
+minimize everything	do:window	minimize/Inbox - Gmail - Google Chrome + minimize/notes.txt - Notepad + minimize/Spotify Premium + minimize/Downloads - File Explorer + minimize/app.p
+restore everything	do:window	restore/WhatsApp + restore/app.py - Visual Studio Code + restore/Downloads - File Explorer + restore/Spotify Premium + restore/notes.txt - Notepad + r
+
+undo	say	There is nothing to undo.
+undo it	say	There is nothing to undo.
+
+open notepad	do:launch	Notepad
+write hello in it	card:interaction	Fill "Text editor" in notepad? | hello
+
+open notepad	do:launch	Notepad
+type hello world	card:interaction	Fill "Text editor" in notepad? | hello world
+
+open notepad	do:launch	Notepad
+write a story about cats	chat	tools
+
+close it	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+
+close this	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+
+minimize it	do:window	minimize/Inbox - Gmail - Google Chrome
+
+open whatsapp	do:launch	WhatsApp
+type hello	card:interaction	Fill "Type a message" in whatsapp? | hello
+send it	card:interaction	Fill "Type a message" in whatsapp? | hello
+
+what windows are open	say	Showing open windows. [windows]
+close the second one	say	Say its name, for example "close spotify", or use the buttons in the list. [windows]
+
+show open windows	say	Showing open windows. [windows]
+close number 2	say	Say its name, for example "close spotify", or use the buttons in the list. [windows]
+
+what windows are open	say	Showing open windows. [windows]
+close spotify	card:close	Request close for Spotify Premium (PID 103)? Unsaved edits may be lost.
+
+remember that my exam is on sunday	do:task	Saved in local memory.
+when is my exam	say	From your notes: my exam is on sunday
+
+remember that my exam is on sunday	do:task	Saved in local memory.
+forget it	say	Removed that note.
+
+remember that my exam is on sunday	do:task	Saved in local memory.
+delete that note	say	Removed that note.
+
+battery	say	Battery 82%, not plugged in. About 2 hours 10 minutes left.
+is it charging	say	Battery 82%, not plugged in. About 2 hours 10 minutes left.
+
+what time is it	say	It is <time>.
+and the date	say	It’s <date>.
+
+what is the date today	say	It’s <date>.
+
+thanks	say	Anytime, NitroCrack.
+ok	chat	tools
+good job	chat	tools
+
+no	say	Sorry. Tell me what you meant, for example "i meant spotify".
+yes	chat	tools
+ok	chat	tools
+wrong	chat	tools
+thats wrong	chat	tools
+
+why did you do that	say	You said "focus chrome". Window focus done.
+
+what did you just do	say	You said "focus chrome". Window focus done.
+
+do it again	do:window	focus/Inbox - Gmail - Google Chrome
+
+open calculator	do:launch	Calculator
+make 5 x 10	do:keys	Five Multiply by One Zero
+no on the calculator app	do:keys	Five Multiply by One Zero
+times 2	do:keys	Five Multiply by One Zero Multiply by Two
+plus 7	do:keys	Five Multiply by One Zero Multiply by Two Plus Seven
+no 5 x 20	do:keys	Five Multiply by Two Zero
+
+make 5 x 10	say	5 × 10 = 50.
+no on the calculator app	do:launch	Calculator + Five Multiply by One Zero
+
+what is 5 x 10	say	5 × 10 = 50.
+and plus 4	say	50 + 4 = 54.
+divided by 0	say	A number cannot be divided by zero.
+
+open whatsapp	do:launch	WhatsApp
+type hello how are you	card:interaction	Fill "Type a message" in whatsapp? | hello how are you
+send it	card:interaction	Fill "Type a message" in whatsapp? | hello how are you
+
+search for cats	do:web	Chrome/https://www.google.com/search?q=cats
+no thanks	chat	tools
+
+close downloads	card:close	Request close for Downloads - File Explorer (PID 104)? Unsaved edits may be lost.
+none of them	say	Cancelled. Nothing was done.
+the gmail one	say	No app with that name is open. A browser page mentions it. Choose it only if you mean that page. [windows] [Inbox - Gmail - Google Chrome]
+
+open downloads	do:launch	Downloads
+close downloads	say	Found 2 matching windows. Choose one, or say its number. [windows] [Downloads - File Explorer] [Downloads - File Explorer]
+2	card:close	Request close for Downloads - File Explorer (PID 107)? Unsaved edits may be lost.
+
+open downloads	do:launch	Downloads
+close downloads	say	Found 2 matching windows. Choose one, or say its number. [windows] [Downloads - File Explorer] [Downloads - File Explorer]
+none of them the notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+
+open downloads	do:launch	Downloads
+close downloads	say	Found 2 matching windows. Choose one, or say its number. [windows] [Downloads - File Explorer] [Downloads - File Explorer]
+the first one	card:close	Request close for Downloads - File Explorer (PID 104)? Unsaved edits may be lost.
+
+open chrome	do:launch	Chrome
+ok	say	Okay.
+nice	say	Good.
+
+open chrome	do:launch	Chrome
+it's raining today	chat	tools
+
+open chrome	do:launch	Chrome
+i want pizza	chat	tools
+
+open chrome	do:launch	Chrome
+no idea what to do today	chat	tools
+
+open chrome	do:launch	Chrome
+actually i have a question	chat	tools
+
+open chrome	do:launch	Chrome
+i said hi to her yesterday	chat	tools
+
+open chrome	do:launch	Chrome
+i mean life is hard	chat	tools
+
+open chrome	do:launch	Chrome
+not bad	chat	tools
+
+open chrome	do:launch	Chrome
+no problem	chat	tools
+
+open chrome	do:launch	Chrome
+that is a good movie	chat	tools
+
+open chrome	do:launch	Chrome
+wait what	chat	tools
+
+minimize chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+the second world war was long	chat	tools
+
+minimize chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+no way	chat	tools
+
+minimize chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+sorry i was away	chat	tools
+
+minimize chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+it is cold outside	chat	tools
+
+minimize chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+i want to sleep	chat	tools
+
+set volume to 50	do:volume	50
+more about black holes	chat	tools
+
+set volume to 50	do:volume	50
+i need more money	chat	tools
+
+set volume to 50	do:volume	50
+7	do:volume	7
+
+set volume to 50	do:volume	50
+500	chat	tools
+
+set volume to 50	do:volume	50
+what is 40	chat	tools
+
+set volume to 50	do:volume	50
+no more games	chat	tools
+
+set a timer for 5 minutes	say	Timer set for 5 minutes. Keep NYX open.
+10 people are coming	chat	tools
+
+set a timer for 5 minutes	say	Timer set for 5 minutes. Keep NYX open.
+no i have 3 exams	chat	tools
+
+set a timer for 5 minutes	say	Timer set for 5 minutes. Keep NYX open.
+wait 2 minutes	say	Timer changed to 2 minutes.
+
+search for cats	do:web	Chrome/https://www.google.com/search?q=cats
+no they are cute	chat	tools
+
+search for cats	do:web	Chrome/https://www.google.com/search?q=cats
+i mean they are cute	chat	tools
+
+search for cats	do:web	Chrome/https://www.google.com/search?q=cats
+actually tell me about cats	chat	tools
+
+open the folder	say	Which folder should I open?
+how are you	chat	tools
+
+open the folder	say	Which folder should I open?
+never mind	say	Stopped.
+
+open the folder	say	Which folder should I open?
+no	say	Sorry. Tell me what you meant, for example "i meant spotify".
+
+open the folder	say	Which folder should I open?
+what time is it	say	It is <time>.
+
+open the folder	say	Which folder should I open?
+open spotify	do:launch	Spotify
+
+set a timer	say	For how long? For example "10 minutes".
+tell me a joke	chat	tools
+
+open rsatool folder	do:open	~/Desktop/rsatool
+it is a cool tool	chat	tools
+
+open rsatool folder	do:open	~/Desktop/rsatool
+what is it	chat	tools
+
+open rsatool folder	do:open	~/Desktop/rsatool
+delete it	say	This result is a folder. Nothing was removed.
+
+open rsatool folder	do:open	~/Desktop/rsatool
+explain it	chat	tools
+
+open report.pdf	do:open	~/Documents/report.pdf
+summarize it	chat	tools
+
+remember that my exam is on sunday	do:task	Saved in local memory.
+forget about her	chat	tools
+
+remember that my exam is on sunday	do:task	Saved in local memory.
+when is my birthday	chat	tools
+
+remember that my exam is on sunday	do:task	Saved in local memory.
+what is my plan for today	chat	tools
+
+minimize all windows	do:window	minimize/Inbox - Gmail - Google Chrome + minimize/notes.txt - Notepad + minimize/Spotify Premium + minimize/Downloads - File Explorer + minimize/app.p
+everything is fine	chat	tools
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+why	chat	tools
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+no close spotify	card:close	Request close for Spotify Premium (PID 103)? Unsaved edits may be lost.
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+wait	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+open chrome	do:launch	Chrome
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+yes close it	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+ok do it	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+
+open spotify	do:launch	Spotify
+no	say	Sorry. Tell me what you meant, for example "i meant spotify".
+
+open spotify	do:launch	Spotify
+no no no	say	Sorry. Tell me what you meant, for example "i meant spotify".
+
+open spotify	do:launch	Spotify
+nooo	say	Sorry. Tell me what you meant, for example "i meant spotify".
+
+open spotify	do:launch	Spotify
+open it again	do:window	focus/Spotify
+
+open spotify	do:launch	Spotify
+wrong app	say	Sorry. Tell me what you meant, for example "i meant spotify".
+
+open spotify	do:launch	Spotify
+wrong answer in my quiz	chat	tools
+
+open spotify	do:launch	Spotify
+i didnt ask for that	say	Sorry. Tell me what you meant, for example "i meant spotify".
+
+minimize spotify	do:window	minimize/Spotify Premium
+thats wrong	say	Sorry. Should I undo the window change? You can also say what you meant.
+yes	do:window	restore/Spotify Premium
+
+set volume to 90	do:volume	90
+wrong	say	Sorry. Should I undo the volume? You can also say what you meant.
+yes	do:volume	30
+
+set volume to 90	do:volume	90
+no	say	Sorry. Should I undo the volume? You can also say what you meant.
+no	say	Okay. Tell me what you want instead.
+
+minimize spotify	do:window	minimize/Spotify Premium
+again	do:window	minimize/Spotify Premium
+
+minimize spotify	do:window	minimize/Spotify Premium
+undo	do:window	restore/Spotify Premium
+no	chat	tools
+
+minimize spotify	do:window	minimize/Spotify Premium
+no maximize it	do:window	maximize/Spotify Premium
+
+minimize spotify	do:window	minimize/Spotify Premium
+no undo	do:window	restore/Spotify Premium
+
+open the folder	say	Which folder should I open?
+the school one	do:open	~/Desktop/school
+
+set volume to 90	do:volume	90
+wrong	say	Sorry. Should I undo the volume? You can also say what you meant.
+ok	do:volume	30
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+wait	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+no	say	Cancelled. Nothing was done.
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+wrong one	say	Cancelled. Nothing was done.
+
+close notepad	card:close	Request close for notes.txt - Notepad (PID 102)? Unsaved edits may be lost.
+not that one	say	Cancelled. Nothing was done.
+i meant spotify	card:close	Request close for Spotify Premium (PID 103)? Unsaved edits may be lost.
+
+close chrome	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+no the spotify one	card:close	Request close for Spotify Premium (PID 103)? Unsaved edits may be lost.
+
+minimize chrome	do:window	minimize/Inbox - Gmail - Google Chrome
+no the gmail one	say	No app with that name is open. A browser page mentions it. Choose it only if you mean that page. [windows] [Inbox - Gmail - Google Chrome]
+
+click next	card:interaction	Click "Next" in chrome?
+no i meant back	card:interaction	Click "Back" in chrome?
+
+click next	card:interaction	Click "Next" in chrome?
+no back	chat	tools
+
+click next	card:interaction	Click "Next" in chrome?
+no	say	Cancelled. Nothing was done.
+
+click compose	card:interaction	Click "Compose" in chrome?
+it	chat	tools
+
+open whatsapp	do:launch	WhatsApp
+write hello	chat	tools
+
+open whatsapp	do:launch	WhatsApp
+write hi to mom	chat	tools
+
+open chrome and go to youtube	do:web	Chrome/https://www.youtube.com
+
+open chrome and go to github	do:web	Chrome/https://github.com
+
+go to youtube	do:web	Chrome/https://www.youtube.com
+play lofi beats	do:web	Chrome/https://www.youtube.com/results?search_query=lofi+beats
+
+play lofi beats on youtube	do:web	Chrome/https://www.youtube.com/results?search_query=lofi+beats
+
+play some music	do:media	play
+
+open chrome and spotify	do:task	Chrome is open. Spotify is open.
+close them	card:closeall	Close these 2 windows?
+
+open chrome and spotify	do:task	Chrome is open. Spotify is open.
+close both	card:closeall	Close these 2 windows?
+
+open notepad and calculator	do:task	Notepad is open. Calculator is open.
+close the calculator	card:close	Request close for Calculator (PID 108)? Unsaved edits may be lost.
+
+open my downloads folder	do:launch	Downloads
+sort it	say	Which folder? Give its name or paste the full path. No files moved.
+
+open rsatool	do:open	~/Desktop/rsatool
+close it	card:close	Request close for rsatool - File Explorer (PID 107)? Unsaved edits may be lost.
+
+open rsatool	do:open	~/Desktop/rsatool
+minimize that	do:window	minimize/rsatool - File Explorer
+
+open math notes	do:open	~/Documents/math notes.pdf
+close it	say	I see no open window for "math notes.pdf". It may still be opening, or be a tab in another window. [windows]
+
+open math notes	do:open	~/Documents/math notes.pdf
+where is it	say	~/Documents/math notes.pdf
+
+show me the rsatool folder	do:task	Found the folder at ~/Desktop/rsatool
+
+show me my downloads	do:window	focus/Downloads - File Explorer
+
+go to downloads	do:window	focus/Downloads - File Explorer
+
+go to the school folder	do:open	~/Desktop/school
+
+go to desktop	do:open	~/Desktop
+
+open desktop	do:open	~/Desktop
+
+open documents	do:open	~/Documents
+
+open my documents	do:open	~/Documents
+
+open pictures	say	Windows keeps your Pictures folder somewhere else. Try "open file explorer".
+
+open the desktop folder	do:open	~/Desktop
+
+close the rsatol folder	say	No open folder window is called "rsatol". [windows]
+
+open the rsatol folder	say	Did you mean "open the rsatool folder"?
+
+open the scool folder	say	Did you mean "open the school folder"?
+
+opne rsatool	say	Did you mean "open rsatool"?
+
+open rsa folder	say	Did you mean "open the rsatool folder"?
+
+colse spotify	say	Did you mean "close spotify"?
+
+minimise spotify	do:window	minimize/Spotify Premium
+
+minimze spotify	say	Did you mean "minimize spotify"?
+
+valume 50	say	Did you mean "volume 50"?
+
+volum 40	say	Did you mean "volume 40"?
+
+set volme to 30	say	Did you mean "set volume to 30"?
+
+mut	say	Did you mean "mute"?
+
+serch for cats	say	Did you mean "search for cats"?
+
+seach youtube for lofi	say	Did you mean "search youtube for lofi"?
+
+opan youtube	say	Did you mean "open youtube"?
+
+take a screnshot	say	Did you mean "take a screenshot"?
+
+take screenshoot	say	Did you mean "take screenshot"?
+
+screnshot	say	Did you mean "screenshot"?
+
+batery	say	Did you mean "battery"?
+
+baterry level	say	Did you mean "battery level"?
+
+set a timr for 5 minutes	say	Did you mean "set a timer for 5 minutes"?
+
+set timer 5 min	say	Timer set for 5 minutes. Keep NYX open.
+
+timer 5 min	say	Timer set for 5 minutes. Keep NYX open.
+
+timer 10 seconds	say	Timer set for 10 seconds. Keep NYX open.
+
+5 minute timer	say	Timer set for 5 minutes. Keep NYX open.
+
+set an alarm for 7 am	say	Alarm set at 7:00 AM tomorrow. NYX has to be open then, and the PC awake.
+
+wake me up at 7	say	Alarm set at 7:00 AM tomorrow. NYX has to be open then, and the PC awake.
+
+remind me tomorrow to study	say	When? For example "in 20 minutes" or "at 5".
+
+shut down the laptop	card:power	Shut down this PC?
+
+restart my pc	card:power	Restart this PC?
+
+turn off wifi	card:disconnect	Disconnect Wi-Fi? Online tasks may stop. The radio stays on.
+
+turn on bluetooth	do:settings	bluetooth
+
+brightness 50	do:brightness	50
+
+make the screen brighter	do:brightness	100
+
+turn on dark mode	do:settings	dark mode
+
+what is my ip	chat	tools
+
+empty the recycle bin	card:bin	Empty the Recycle Bin?
+
+open task manager	do:launch	Task Manager
+close it	card:close	Request close for Task Manager (PID 107)? Unsaved edits may be lost.
+
+close all windows	card:closeall	Close these 6 windows?
+
+close everything	card:closeall	Close these 6 windows?
+
+close all chrome windows	card:closeall	Close this window?
+
+close chrome completely	card:close	Request close for Inbox - Gmail - Google Chrome (PID 101)? All its tabs close too. Unsaved edits may be lost.
+
+kill spotify	card:close	Request close for Spotify Premium (PID 103)? Unsaved edits may be lost.
+
+whats using my ram	say	Top processes by working set: fixture 100 MB
+
+is my pc ok	chat	tools
+
+how much storage do i have	say	Windows did not report the free space.
+
+how much space is left	say	Windows did not report the free space.
+
+what apps are open	say	Showing open windows. [windows]
+
+which apps do i have	say	Showing installed apps. [installed]
+
+whats the weather	chat	tools
+
+play the next song	do:media	next
+
+next song	do:media	next
+
+pause	do:media	pause
+
+pause the music	do:media	pause
+
+skip	do:media	next
+
+copy that	do:press	copy/Inbox - Gmail - Google Chrome
+
+paste it	card:keys	Paste what you copied?
+
+save it	do:press	save/Inbox - Gmail - Google Chrome
+
+scroll down	do:press	down/Inbox - Gmail - Google Chrome
+
+go back	card:interaction	Click "Back" in chrome?
+
+refresh	card:interaction	Click "Reload" in chrome?
+
+refresh the page	card:interaction	Click "Reload" in chrome?
+
+new tab	card:interaction	Click "New Tab" in chrome?
+
+close the tab	card:keys	Close the tab in front?
+
+close this tab	card:keys	Close the tab in front?
+
+full screen	do:press	full_screen/Inbox - Gmail - Google Chrome
+
+zoom in	do:press	bigger/Inbox - Gmail - Google Chrome
+
+open VScode and start writing a C++ code in it regarding counting the number of students and there grades and the date of birth	card:make	Write students_grades_date.cpp and open it?
+
+open vscode	do:launch	Visual Studio Code
+
+open vs code and write hello	chat	tools
+
+open notepad and write a poem	card:make	Write poem.txt and open it?
+
+open the rsatool folder its probably on the Desktop	do:open	~/Desktop/rsatool
+
+open the rsatool folder you will find it on the Desktop	do:open	~/Desktop/rsatool
+
+open the rsatool folder i think it is in documents	do:open	~/Desktop/rsatool
+
+open the rsatool folder on my desktop	do:open	~/Desktop/rsatool
+
+open report.pdf its in documents	do:open	~/Documents/report.pdf
+
+volume set to 80	do:volume	80
+sorry make it 20	do:volume	20
+
+set the volume at 30 percent	do:volume	30
+
+do 10 x 2	say	10 × 2 = 20.
+then divide them by 234.12	say	20 ÷ 234.12 = 0.08542627712.
+multiply it by 2	say	0.08542627712 × 2 = 0.1708525542.
+add 5	say	0.1708525542 + 5 = 5.170852554.
+subtract 1 from it	say	5.170852554 - 1 = 4.170852554.
+double it	say	4.170852554 × 2 = 8.341705108.
+half it	say	8.341705108 ÷ 2 = 4.170852554.
+
+do 10 x 2	say	10 × 2 = 20.
+divide that by 4	say	20 ÷ 4 = 5.
+and then add 1.5 to it	say	5 + 1.5 = 6.5.
+
+do 10 + 2	say	10 + 2 = 12.
+times 3	say	12 × 3 = 36.
+
+do 1 / 3	say	1 ÷ 3 = 0.3333333333.
+times 3	say	0.3333333333 × 3 = 1.
+
+do 10 x 2	say	10 × 2 = 20.
+add milk to my notes	chat	tools
+
+do 10 x 2	say	10 × 2 = 20.
+divide the class into groups	chat	tools
+
+do 10 x 2	say	10 × 2 = 20.
+add 5 to the volume	chat	tools
+
+open vscode and write a c++ program about students	card:make	Write students.cpp and open it?
+yes	card:make	Write students.cpp and open it?
+
+open spotify and make me a sandwich please	chat	tools
+
+open chrome and write me an essay about cats	do:launch	Chrome
+
+could you look where my rsatool folder went	do:task	Found the folder at ~/Desktop/rsatool
+
+where did my school folder go	do:task	Found the folder at ~/Desktop/school
+
+where is the rsatool folder	do:task	Found the folder at ~/Desktop/rsatool
+
+how much are rpm of my laptop fans ?	say	Only administrator programs may read the fan speed, and I run without those rights.
+yes	chat	tools
+
+how hot is my laptop	say	Your graphics card is at 46 °C. Only administrator programs may read the CPU temperature, and I run without those rights.
+no	say	Sorry. Tell me what you meant, for example "i meant spotify".
+
+brightness 50	do:brightness	50
+no 30	do:brightness	30
+more	do:brightness	50
+undo	do:brightness	30
+
+brighter	do:brightness	100
+again	do:brightness	100
+
+wake me up at 7	say	Alarm set at 7:00 AM tomorrow. NYX has to be open then, and the PC awake.
+cancel it	say	Alarm cancelled.
+
+remind me tomorrow at 5 to study	say	I will remind you to study at 5:00 PM tomorrow. NYX has to be open then, and the PC awake.
+show my alarms	say	5:00 PM tomorrow: study
+cancel my alarms	say	Alarm cancelled.
+show my alarms	say	No alarm is set.
+
+open notepad and spotify	do:task	Notepad is open. Spotify is open.
+close them	card:closeall	Close these 2 windows?
+no	say	Cancelled. Nothing was done.
+
+open notepad and spotify	do:task	Notepad is open. Spotify is open.
+close both of them	card:closeall	Close these 2 windows?
+
+pause	do:media	pause
+again	do:media	pause
+
+next song	do:media	next
+again	do:media	next
+
+scroll down	do:press	down/Inbox - Gmail - Google Chrome
+again	do:press	down/Inbox - Gmail - Google Chrome
+
+close this tab	card:keys	Close the tab in front?
+no	say	Cancelled. Nothing was done.
+
+shut down my pc	card:power	Shut down this PC?
+no	say	Cancelled. Nothing was done.
+
+shut down my pc	card:power	Shut down this PC?
+cancel	say	Stopped.
+
+empty the recycle bin	card:bin	Empty the Recycle Bin?
+no wait	say	Cancelled. Nothing was done.
+
+remind me to study	say	When? For example "in 20 minutes" or "at 5".
+at 5	say	I will remind you to study at 5:00 PM tomorrow. NYX has to be open then, and the PC awake.
+
+remind me to study	say	When? For example "in 20 minutes" or "at 5".
+in 20 minutes	say	Study: timer set for 20 minutes. Keep NYX open.
+
+remind me tomorrow to study	say	When? For example "in 20 minutes" or "at 5".
+6	say	I will remind you to study at 6:00 PM tomorrow. NYX has to be open then, and the PC awake.
+show my alarms	say	6:00 PM tomorrow: study
+
+remind me to study	say	When? For example "in 20 minutes" or "at 5".
+how are you	chat	tools
+
+make a folder called history	say	Created the folder "history" in Desktop. Say "open it" to see it.
+open it	do:open	~/Desktop/history
+close it	card:close	Request close for history - File Explorer (PID 107)? Unsaved edits may be lost.
+
+make a folder called history	say	Created the folder "history" in Desktop. Say "open it" to see it.
+make a folder called history	say	Desktop already has something called "history".
+undo	say	Removed the empty folder history.
+
+make a folder called history	say	Created the folder "history" in Desktop. Say "open it" to see it.
+undo	say	Removed the empty folder history.
+undo	say	There is nothing to undo.
+
+brightness 50	do:brightness	50
+make it 100	do:brightness	100
+which files in my downloads in the oldest ?	say	I found no files in Downloads.
+ok which files in my documents is the biggest in size	say	3 files in Documents, 3 bytes together. The biggest first:
+can you give me the file path of report.pdf	do:task	Found 1 matching file. ~/Documents/report.pdf
+what videos do i have in the downloads folder	say	I found no videos in Downloads.
+ok open the downloads folder	do:launch	Downloads
+open chrome and vs code side by side	do:task	Chrome is open. Visual Studio Code is open. Verified 2 of 2 windows.
+
+what pdfs do i have in my documents	say	2 pdfs in Documents, 2 bytes together. The newest first:
+open the first one	do:open	~/Documents/math notes.pdf
+close it	say	I see no open window for "math notes.pdf". It may still be opening, or be a tab in another window. [windows]
+
+what pdfs do i have in my documents	say	2 pdfs in Documents, 2 bytes together. The newest first:
+which one is the biggest	say	2 pdfs in Documents, 2 bytes together. The biggest first:
+what about my downloads	say	I found no pdfs in Downloads.
+and the desktop	say	1 pdf on your Desktop, 1 byte.
+thanks	say	Anytime, NitroCrack.
+
+what pdfs do i have in my documents	say	2 pdfs in Documents, 2 bytes together. The newest first:
+2	do:open	~/Documents/report.pdf
+delete it	card:plan	Move this file to NYX Trash? | 1. ~/Documents/report.pdf -> ~/Documents/NYX Trash/report.pdf
+
+which file in my documents is the biggest	say	3 files in Documents, 3 bytes together. The biggest first:
+where is it	say	~/Documents/report.pdf
+open it	do:open	~/Documents/report.pdf
+
+what pdfs do i have	say	3 pdfs in your folders, 3 bytes together. The newest first:
+what is the capital of france	chat	tools
+and the biggest city	chat	tools
+
+fill the subject with hello	card:interaction	Fill "Subject" in chrome? | hello
+no, hi	chat	tools
+
+open chrome and click on NYX test	do:launch	Chrome
+click on NYX test	say	No matching control in chrome. Check the label or say "Inspect chrome" to see available controls.
+
+fill the To field with sample@example.com and the subject field with Long story	card:interaction	Fill 2 fields in chrome? | To recipients sample@example.com Subject Long story
+fill the message body with a long creepy drama fantasy stpry	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+make it longer	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+no the subject should be Creepy night	card:interaction	Fill "Message Body" in chrome? | A text by the AI.
+change the volume to 40	do:volume	40
+make it 50	do:volume	50
+what is the capital of france	chat	tools
+make it longer	card:interaction	Fill "Message Body" in chrome? | A text by the AI.

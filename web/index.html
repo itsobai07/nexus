@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS // Command [@@PANEL@@]</title><link rel="stylesheet" href="/style.css"><meta name="session" content="@@TOKEN@@"></head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 52 42"><path fill="currentColor" d="M1 2l25 6 7-3 18 7-39 28L31 16 12 35l7-16-9-3-4-6 18 5 15-3-14 1L8 9Z"/></svg>NEXUS<small>05</small></div>
+ <nav id="nav"></nav>
+ <div class="rhs"><span id="health">Connecting</span><time id="clock"></time><button id="settings" title="Settings" aria-label="Settings" data-icon="settings"></button></div>
+</header>
+<main>
+ <div class="bar"><div><div class="micro"><i></i><span id="hostname">WINDOWS</span> <b>/</b> <span id="where">LOCAL SESSION</span></div>
+ <h1 id="pageTitle">Command center</h1></div><div class="tools"><button id="switchApp" title="Toggle NEXUS and your last app (Ctrl+Alt+N)">Back to app</button><button id="terminal" data-icon="terminal">Terminal</button><button id="kali" class="orange" data-icon="arrow">Launch Kali</button></div></div>
+ <div id="home">
+  <div class="metrics" id="metrics"></div>
+  <div class="split">
+   <section class="atlas"><div class="panelTitle"><span data-icon="globe">System map</span><small>ORBIT &nbsp; / &nbsp; 01</small></div>
+   <canvas id="earth" aria-label="Decorative rotating globe"></canvas>
+   <div class="coordinates">33°30′ N<br>36°17′ E</div><div class="location">DAMASCUS <em>SY</em></div>
+   <div class="zoom"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
+   <div class="bottom"><span id="uptime">UPTIME —</span><button id="rotate" data-icon="pause" aria-label="Pause globe" title="Pause globe"></button></div></section>
+   <section class="running"><div class="panelTitle"><span data-icon="layers">Running apps <em id="count">—</em></span><button class="link" id="all">View all ↗</button></div>
+   <div id="rows"></div></section>
+  </div>
+  <div id="shortcuts"></div>
+ </div>
+ <section id="workspace" hidden></section>
+ <div id="alert" hidden></div>
+ <section id="dock">
+  <div class="conversation">
+    <div class="nyxmark"><canvas id="wave"></canvas></div>
+    <div class="summary"><div><strong>NYX</strong><small id="phase">READY</small></div><div id="reply" dir="auto" aria-live="polite">Ready for your command.</div></div>
+    <button id="wake" title="Enable local microphone for NYX wake word" aria-pressed="false">Wake off</button>
+    <button id="quiet" aria-pressed="false" title="Mute microphone and replies">Mute</button>
+    <button id="undo" title="Undo the last change" hidden>Undo</button>
+    <button id="stop"  title="Stop (Esc)" data-icon="stop">Stop</button>
+    <button id="expand" data-icon="expand" aria-label="Expand assistant" title="Expand assistant"></button>
+  </div>
+  <div id="thread" role="log" aria-label="Conversation" hidden></div>
+  <div class="voiceOptions">
+   <button type="button" id="talkOnly" aria-pressed="false" title="Discuss a problem without running commands from the conversation">Talk only</button>
+   <button type="button" id="reviewVoice" aria-pressed="false" title="Check or edit each transcript before pressing Send">Review voice</button>
+   <button type="button" id="testMic" title="Record a local six-second sample without sending a command">Test mic</button>
+   <button type="button" id="snapshot" title="Choose a window or screen and preview one frame">Share snapshot</button>
+   <button type="button" id="fresh" title="Start a new conversation in this tab">New chat</button>
+  </div>
+  <div id="micCheck" hidden>
+   <div id="micResult"></div>
+   <audio controls id="micPlayback"></audio>
+   <button type="button" id="retryMic">Retry carefully</button>
+   <button type="button" id="clearMic">Discard</button>
+  </div>
+  <div id="voiceInfo"><span id="engine">Local audio</span><span id="hearTime"></span><span id="thinkTime"></span><span id="speakTime"></span><span id="timing">Hold the mic to talk</span></div>
+  <form id="compose">
+   <select id="route" aria-label="Conversation model" title="Keep using this model"><option value="flash">Flash</option><option value="pro">Pro</option><option value="nvidia">Super VL</option><option value="local">Local</option></select>
+   <input id="prompt" dir="auto" autocomplete="off" placeholder="Ask NYX or type a command…" maxlength="3000" aria-label="Ask NYX">
+   <button id="mic" aria-label="Hold P to speak" aria-keyshortcuts="P" title="Hold P or this button to talk. Release to finish." data-icon="mic" type="button"><kbd>P</kbd></button>
+   <button class="green" id="send" aria-label="Send" data-icon="send"></button>
+  </form>
+ </section>
+ <footer><span id="log">SYSTEM INITIALIZING</span><span id="timers" aria-label="Timers"></span><span id="counter">CLOUD 0</span><span>STOP · CTRL + ALT + X</span></footer>
+</main>
+<dialog id="framePicker" aria-labelledby="frameTitle">
+  <small>SHARE SNAPSHOT</small>
+  <h2 id="frameTitle">Choose a window</h2>
+  <select id="frameWindow" aria-label="Window to capture"></select>
+  <p>Preview one frame and link its controls in this tab for two minutes. You decide whether to share it.</p>
+  <div><button id="frameCancel">Cancel</button>
+  <button id="frameOther">Screen or tab · view only</button>
+  <button id="frameCapture" class="green">Preview window</button></div>
+</dialog>
+<dialog id="approval" aria-labelledby="question" aria-describedby="reviewNote">
+  <div class="reviewTop">
+    <small id="reviewScope">Windows</small>
+    <h2 id="question"></h2>
+    <p id="reviewNote"></p>
+  </div>
+  <div id="reviewBody" tabindex="0">
+    <div id="reviewFolder"></div>
+    <div id="reviewRows"></div>
+    <pre id="preview"></pre>
+    <div id="frameView" hidden>
+      <img id="image" alt="Snapshot preview" hidden>
+      <div id="frameMarker" aria-hidden="true" hidden></div>
+    </div>
+    <button id="keepLocal" hidden>Use controls locally</button>
+  </div>
+  <div class="reviewActions">
+    <button id="deny">Cancel</button>
+    <button id="localRead" hidden>Read text locally</button>
+    <button id="swapVision" hidden>Review with Flash</button>
+    <button id="approve" class="green">Approve</button>
+  </div>
+</dialog>
+<dialog id="memoryDialog"><h2>Local memory</h2><p id="memoryStatus"></p><div id="memFields"></div>
+<div class="tools"><button id="memErase">Clear all</button><button id="memClose">Cancel</button><button class="green" id="memSave">Save</button></div></dialog>
+<div id="blank"  hidden><button id="resume">Resume NEXUS</button></div>
+<script src="/state.js"></script><script src="/icons.js"></script><script src="/format.js"></script><script src="/app.js"></script><script src="/globe.js"></script><script src="/speech.js"></script><script src="/handsfree.js"></script><script src="/voice.js"></script><script src="/controller.js"></script>
+</body></html>

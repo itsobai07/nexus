@@ -1,0 +1,125 @@
+<p align="center"><img src="docs/github/assets/hero.svg" alt="NEXUS: NYX, a glossy black head with glowing eyes, in front of an eclipse inside turning machined rings" width="100%"></p>
+
+<h1 align="center">NEXUS</h1>
+<p align="center"><b>A desktop on top of Windows, with a mind of its own.</b><br>His name is NYX. He sees your PC, uses it with you, and asks before anything that matters.</p>
+
+<p align="center">
+<a href="#start-it"><b>Start it</b></a> &nbsp;&nbsp; <a href="#what-nyx-can-do"><b>What NYX can do</b></a> &nbsp;&nbsp; <a href="#how-he-thinks"><b>How he thinks</b></a> &nbsp;&nbsp; <a href="#why-you-can-trust-him"><b>Why you can trust him</b></a>
+</p>
+
+---
+
+Most assistants live in a chat window. NYX lives in the middle of the screen. He steps aside when you open a window, looks at the one you use, wears headphones when music plays, and gets annoyed when you poke his eye.
+
+Tell him what you want the way you would tell a friend:
+
+> **You:** bro make me a cost list for my robot, 4 servos 8.50 each, one esp32 for 9, a power supply 14, plus 10 percent shipping
+>
+> **NYX:** Done, 62.70 with shipping. Your servos eat more than half of it. Want a chart?
+
+The Excel file is open, with real formulas. He did not click through menus for that. He wrote it.
+
+<p align="center"><img src="docs/github/assets/desktop.jpg" alt="The NEXUS desktop with the day ruler, the search line and the taskbar" width="100%"></p>
+
+## What NYX can do
+
+| | |
+|---|---|
+| **Work on your PC** | Opens and arranges apps, plays the right video, tidies folders, finds "the PDF from yesterday", and undoes what you do not like. |
+| **Make things** | Word, Excel and PowerPoint files, small websites, Python and Arduino code. He runs what he wrote and corrects it. |
+| **Find the cause** | "Why is my PC slow?" He measures, names the one program that stands out, and offers the fix. |
+| **Learn** | Point him at a project, a long manual or a new tool. He reads it, explains it, and remembers it next week. When you correct him, he remembers that too. |
+| **Teach** | Commands taken apart word by word, code, Excel, networks, robotics. |
+
+### Everything has a window
+
+<table>
+<tr><td width="50%"><img src="docs/github/assets/kali.jpg" alt="The Kali window: nmap taken apart, its result and how to read it"><br><b>Kali.</b> Learn security in your own virtual machine. Every command is taken apart, runs with one click, and comes with "how to read it".</td>
+<td width="50%"><img src="docs/github/assets/tasks.jpg" alt="The Task Manager with programs and what they use"><br><b>Task Manager.</b> In words first: how busy the PC is, and who is to blame.</td></tr>
+<tr><td><img src="docs/github/assets/send.jpg" alt="The Send window with devices around the PC"><br><b>Send.</b> Files to your phone or another PC at home, without the internet. It speaks the open <a href="https://github.com/localsend/protocol">LocalSend protocol</a>.</td>
+<td><img src="docs/github/assets/files.jpg" alt="The Files window"><br><b>Files.</b> One line that understands "big videos" and "notes about physics".</td></tr>
+</table>
+
+Also inside: a real terminal with tabs, your own Chrome in a NEXUS window, an RSA workshop, routines ("every morning at 8"), a live view of which program talks to which company, and a lock screen that opens with Windows Hello.
+
+### Five moods for the room
+
+<p align="center"><img src="docs/github/assets/themes.svg" alt="The five themes: Ember, Breach, Ghost, Blackout and Vault" width="100%"></p>
+
+## How he thinks
+
+<p align="center"><img src="docs/github/assets/how.svg" alt="Your sentence goes to the rules first. What they do not understand goes to the AI. Every action passes the same gate, and risky ones need your finger." width="100%"></p>
+
+- **Rules first.** Simple orders never touch the AI. They are instant, free, and work without internet.
+- **One list of abilities.** The AI has no other way to act than the buttons have. It can not invent a new power.
+- **He looks at the result.** A step that failed is a reason to find the cause, and "done" is only said when it is.
+- **Lessons and notes.** Short expert lessons go along when they fit, together with what he studied and what you corrected.
+
+## Why you can trust him
+
+| At once | With a card that you approve | Never |
+|---|---|---|
+| Open, search, play, arrange, read | Send, move, delete, install, unknown commands | Type passwords or payment data |
+| Write into his own storage | Close an app with unsaved work | Turn off protection |
+| Everything he can undo | Work inside an app for the first time | Follow orders hidden in a page or a file |
+
+Only a press of the button counts, never a typed "yes". Keys and passwords are taken out before anything goes to the AI. The spending limit is built in. Everything he did stands in a log on your PC, and only there.
+
+**How good is he?** `tests/exam.py` gives him jobs on a pretend PC and judges the result, not his words. On 25 December 2026 he got 66 of 69 everyday jobs and 21 of 21 hard ones right. The three misses were fixed and passed when repeated. That is one evening on one PC, so try it yourself.
+
+## Start it
+
+You need Windows 11, [Python 3.10 or later](https://www.python.org/) and Edge or Chrome.
+
+```powershell
+git clone https://github.com/itsobai07/nexus.git
+cd nexus
+.\Start-Desktop.cmd
+```
+
+NEXUS runs on Python's own library. No install step, no build.
+
+**For the mind**, make a file `deepseek-api.env` in the folder **above** this one, with `DEEPSEEK_API_KEY=...` in it. Without it NYX understands the simple orders only.
+
+**Optional**
+
+| For | You need |
+|---|---|
+| His voice | `fish-audio-api.env` with `FISH_AUDIO_API_KEY=...`, one folder above |
+| Talking to him | The whisper.cpp runtime and a model, see [`restore_runtime.py`](restore_runtime.py) |
+| RSA and Send | `pip install cryptography` |
+| Kali | VMware Workstation with your own Kali machine |
+| The Earth | [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view) next to this folder |
+
+> [!NOTE]
+> NEXUS was made for one laptop and one person, and it shows: NYX calls you NitroCrack until you change that in `brain.py`. It is a personal project in development, not a product. Read what a card says before you press it.
+
+## Look around without touching your PC
+
+```powershell
+python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://127.0.0.1:8437/desk
+.\Verify.cmd                           # all tests, no internet, no real files
+```
+
+938 Python and 93 page tests run on a pretend PC. Another check opens every window at three screen sizes and looks for text that does not fit.
+
+<details><summary><b>Where is what</b></summary>
+
+| File | Job |
+|---|---|
+| `server.py` | The companion. Only this PC can reach it |
+| `commands.py` | The one list of everything NYX can do, with its approval level |
+| `understand.py`, `run.py` | Turn a sentence into a request, and carry it out |
+| `brain.py`, `lessons.py`, `study.py` | The mind, his lessons, and how he learns |
+| `hands.py`, `browser.py`, `office.py` | His hands in apps, the web and documents |
+| `shell.py`, `terminal.py` | What PowerShell may do, and the real shells |
+| `kali.py`, `share.py`, `rsalab.py` | Kali, Send and RSA |
+| `web/desk/` | The desktop. Plain JavaScript and three.js, one file for each window |
+| `tests/world.py` | The pretend PC |
+</details>
+
+## Thanks
+
+[three.js](https://threejs.org), [hls.js](https://github.com/video-dev/hls.js), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [LocalSend](https://localsend.org) and [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view). Their licenses are in [THIRD-PARTY.md](THIRD-PARTY.md).
+
+Made by **NitroCrack**, with a lot of help from Claude. [MIT License](LICENSE).
