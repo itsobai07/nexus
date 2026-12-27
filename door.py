@@ -38,9 +38,14 @@ def program():
         _temp=tmp
         return exe
 
+def toggle():
+    import away,panels
+    if away.caged():raise ValueError('NEXUS is locked.')
+    return panels.toggle()
 def leave_nexus():
     """Go to Windows. After a guest, Windows asks who it is first."""
-    import actions,panels
+    import actions,away,panels
+    if away.caged():raise ValueError('NEXUS is locked. Open it first, then you can go to Windows.')
     if visited:
         lock()
         return dict(message=actions.perform('lock',''))

@@ -96,6 +96,12 @@ def private_text(text):
     found=SENSITIVE.search(text)
     return bool(found and (re.search(r'\d',text) or not re.fullmatch(r'pin|token|secret|terminal',found[0],re.I) or re.search(r'\bmy (?:\w+ )?(?:pin|token|secret)',text,re.I)))
 
+WORD_=r'(?:password|passcode|passphrase|\bpin|secret|token|api[ _-]?key|access code|verification code|security code|card number|\bcvv|\botp)'
+GIVES=re.compile(WORD_+r'''(?:\s+(?:for|of)(?:\s+\w+){1,3})?\s*(?:\s(?:is|was)\b\s*:?|[:=]+)?\s*["'(]?(?=[^\s"')]*\d)[^\s"')]{4,}|\bmy (?:\w+ )?'''+WORD_+r'\s+(?:is|was)\s+(?!not\b|safe\b|secret\b|only\b|never\b)\S+|\b(?:\d[ -]?){13,19}\b',re.I)
+def tells_secret(text):
+    """A mail about keys and passwords is fine. One that tells a password, a code or a card number is not."""
+    return bool(nyx.has_secret(text) or GIVES.search(text))
+
 def usable(item,row):
     return (item.get('op') in ('invoke','expand','select','fill') and item.get('key')
             and not item.get('password') and (not SENSITIVE.search(item['name']) or

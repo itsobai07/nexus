@@ -11,6 +11,10 @@ import actions,automation,catalog,device,diagnostics,interaction,launching,makin
 def control(name,role='Button',op='invoke',area='top left',page=True):
     return dict(name=name,role=role,op=op,key=role+':'+name,area=area,box=[1,1,5,5],page=page)
 
+# What the desktop page says there is in NEXUS (nexusMap in reach.js).
+MAP={'NYX':{},'Files':{},'Browser':{},'Terminal':{},'Send':{},'Apps':{'Open now':'','Installed':'','Workspaces':''},'Task Manager':{'Programs':'','Performance':'','Services':''},'Kali':{'Tools':'','Courses':'','Yours':'','All of Kali':''},
+     'RSA':{'Keys':'','Message':'','Signature':'','How it works':''},'Settings':{'Look':'How NEXUS looks: Theme wallpaper color, Glass blur','Login':'Who may come in: PIN','Keys':'Everything without the mouse','NYX':'His mind: Spending cost money','Routines':'','Notes':'','Phone':'NYX in your pocket: Phone iphone mobile'},
+     'World':{'Earth':'','My PC':'','Weak spots':'','Cameras':''}}
 PAGE=[control('Next',area='bottom right'),control('Back',area='bottom left'),control('Send',area='bottom left'),control('Compose'),
       control('Gmail','Hyperlink',area='top right'),control('Images','Hyperlink',area='top right'),control('Settings',area='top right'),
       control('Sign in',area='top right'),control('New Tab',page=False),control('Reload',page=False),control('Close',area='top right',page=False),
@@ -122,7 +126,12 @@ class World:
 
     def close(self):
         for p in self.place+self.patches:p.stop()
-        self.temp.cleanup()
+        # The log still writes a line a moment after an answer.
+        for n in range(40):
+            try:self.temp.cleanup();break
+            except OSError:
+                if n==39:raise
+                time.sleep(.05)
 
     def reset(self):
         """A fresh PC with six open windows, two files and Gmail in use."""

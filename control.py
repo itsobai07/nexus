@@ -274,6 +274,28 @@ def write(row,text):
                 _send(*[k for u in part for k in (_key(0,u,4),_key(0,u,6))])
                 time.sleep(.012)
 
+def mouse(row,kind,at,to=None,turns=0):
+    """Double and right clicks, dragging, scrolling and resting at a part of the window. Afterwards the mouse goes back to where he had it, except for "move"."""
+    ahead(row);box,was=(c.c_long*4)(),(c.c_long*2)();u=c.windll.user32;u.GetWindowRect(tasks.H(row['hw']),c.byref(box));u.WindowFromPoint.restype=c.c_void_p;u.GetAncestor.restype=c.c_void_p
+    class P(c.Structure):_fields_=[('x',c.c_long),('y',c.c_long)]
+    def spot(p):
+        x,y=int(box[0]+(box[2]-box[0])*p[0]),int(box[1]+(box[3]-box[1])*p[1])
+        if u.GetAncestor(c.c_void_p(u.WindowFromPoint(P(x,y))),2)!=row['hw']:raise ValueError('Something else lies over that place.')
+        return x,y
+    button=lambda flags,data=0:_send(_Input(0,_Either(mouse=_Mouse(0,0,data&0xffffffff,flags,0,0))))
+    a=spot(at);b=spot(to) if to else None;u.GetCursorPos(c.byref(was));u.SetCursorPos(*a);time.sleep(.07)
+    if kind=='double':
+        for _ in range(2):button(2);button(4);time.sleep(.05)
+    elif kind=='right':button(8);button(16)
+    elif kind=='scroll':
+        for _ in range(abs(turns)):button(0x800,120 if turns>0 else -120);time.sleep(.02)
+    elif kind=='drag':
+        button(2);time.sleep(.12)
+        try:
+            for n in range(1,21):u.SetCursorPos(int(a[0]+(b[0]-a[0])*n/20),int(a[1]+(b[1]-a[1])*n/20));time.sleep(.016)
+            time.sleep(.12)
+        finally:button(4)
+    if kind!='move':time.sleep(.08);u.SetCursorPos(was[0],was[1])
 def click(row,x,y):
     """One left click at a part of the window, and the mouse goes back to where he had it."""
     ahead(row)

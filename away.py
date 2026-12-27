@@ -28,8 +28,8 @@ def trusted(title,program):return bool(panels.marker) and title.startswith(panel
 
 class Guard(threading.Thread):
     """Listens to the mouse and the keyboard as long as he is away."""
-    def __init__(self,broken=lock_windows):
-        super().__init__(daemon=True);self.broken,self.ready,self.ok,self.thread,self.fired=broken,threading.Event(),False,0,False
+    def __init__(self,broken=lock_windows,soft=False,ended=None):
+        super().__init__(daemon=True);self.soft,self.ended,self.injected=soft,ended,3;self.broken,self.ready,self.ok,self.thread,self.fired=broken,threading.Event(),False,0,False
     def alarm(self):
         if self.fired:return
         self.fired=True;threading.Thread(target=self.react,daemon=True).start()
@@ -38,7 +38,7 @@ class Guard(threading.Thread):
         except Exception:
             # If the friendly way fails, the direct one has to work.
             c.WinDLL('user32').LockWorkStation()
-        finally:stop('touched')
+        finally:(self.ended or stop)('touched')
     def run(self):
         u=c.WinDLL('user32',use_last_error=True);k=c.WinDLL('kernel32',use_last_error=True);LRESULT=c.c_ssize_t
         u.CallNextHookEx.argtypes=[c.c_void_p,c.c_int,w.WPARAM,w.LPARAM];u.CallNextHookEx.restype=LRESULT;u.SetWindowsHookExW.argtypes=[c.c_int,c.c_void_p,c.c_void_p,w.DWORD];u.SetWindowsHookExW.restype=c.c_void_p
@@ -54,12 +54,12 @@ class Guard(threading.Thread):
             # Moving is harmless. A press or the wheel counts, but only from a hand, not from NYX.
             if code>=0 and what not in (0x200,0x202,0x205,0x208):
                 e=c.cast(data,c.POINTER(Mouse)).contents
-                if not e.flags&3 and not good(u.WindowFromPoint(e.at)):self.alarm();return 1
+                if not e.flags&self.injected and not good(u.WindowFromPoint(e.at)):self.soft or self.alarm();return 1
             return u.CallNextHookEx(None,code,what,data)
         def key(code,what,data):
             if code>=0 and what in (0x100,0x104):
                 e=c.cast(data,c.POINTER(Key)).contents
-                if not e.flags&0x12 and (leaves(e.key,bool(e.flags&0x20),down(0x11),down(0x10)) or not good(u.GetForegroundWindow())):self.alarm();return 1
+                if not (self.injected and e.flags&0x12) and (leaves(e.key,bool(e.flags&0x20),down(0x11),down(0x10)) or not good(u.GetForegroundWindow())):self.soft or self.alarm();return 1
             return u.CallNextHookEx(None,code,what,data)
         self.keep=(HOOK(mouse),HOOK(key));module=k.GetModuleHandleW(None);hooks=[u.SetWindowsHookExW(n,c.cast(f,c.c_void_p),c.c_void_p(module),0) for n,f in ((14,self.keep[0]),(13,self.keep[1]))]
         self.thread=k.GetCurrentThreadId();self.ok=all(hooks);self.ready.set()
@@ -104,7 +104,7 @@ def start(busy=lambda:False):
         if _on:return
         row=panels.panel(tasks.apps())
         if not row:raise ValueError('The NEXUS window is not open on the laptop.')
-        cover(row);guard=Guard();guard.start()
+        let_out();cover(row);guard=Guard();guard.start()
         if not guard.ready.wait(5) or not guard.ok:guard.end();raise ValueError('The guard could not start, so Away mode stays off.')
         # Whoever leaves NEXUS from now on locks Windows.
         door.visited=True;_on=dict(guard=guard,helper=helper(),since=time.time(),end=threading.Event());threading.Thread(target=watch,args=(_on,busy),daemon=True).start()
@@ -134,3 +134,60 @@ def stop(why=''):
     except OSError:pass
     import journal
     journal.add(how='button',card='Away mode',answer='ended'+(': '+{'touched':'somebody touched the laptop, Windows is locked','back':'he is back'}.get(why,why) if why else ''))
+
+# ---- The lock of NEXUS. While it is locked nobody gets to the Windows behind it: the ways out do nothing, and when somebody gets past them
+# or NEXUS ends, Windows locks itself. Ctrl+Alt+Del belongs to Windows and always works, so nobody can be shut in: after his Windows PIN he is out.
+live=False              # only the real NEXUS sets this, never a test
+_cage=None
+_signs=0                # how often the page of NEXUS showed that it lives
+begun=False             # NEXUS starts locked, and its first lock closes by itself too
+def sign(busy=lambda:False):
+    global _signs,begun
+    _signs+=1
+    if live and not begun:
+        import door
+        if door.who!='locked' or close_in(busy):begun=True
+def caged():return _cage is not None
+def wanted():
+    """His switch in Settings, Login. On unless he turned it off."""
+    import json,nyx
+    try:return json.loads((nyx.DATA/'preferences.json').read_text(encoding='utf8')).get('cage') is not False
+    except (OSError,ValueError,AttributeError):return True
+def close_in(busy=lambda:False):
+    global _cage
+    import door
+    if not (live and tasks.win and wanted()) or door.full() or windows_locked():return False
+    with _lock:
+        if _cage or _on:return False
+        row=panels.panel(tasks.apps())
+        if not row:return False
+        cover(row);guard=Guard(soft=True,ended=let_out);guard.start()
+        if not guard.ready.wait(5) or not guard.ok:guard.end();return False
+        _cage=dict(guard=guard,helper=helper(),end=threading.Event());threading.Thread(target=keep,args=(_cage,busy),daemon=True).start();return True
+FROZEN=90               # seconds. With the screen off Windows lets a page speak only once in a minute
+def keep(me,busy):
+    """NEXUS stays in front. When that does not work any more, Windows locks."""
+    import door
+    lost=quiet=0;last=_signs
+    while not me['end'].wait(1):
+        if door.full() or _on:return let_out()
+        quiet=0 if _signs!=last or windows_locked() else quiet+1;last=_signs
+        if windows_locked():lost=0;continue
+        # A frozen page can not let him in. Then Windows locks and NEXUS lets go: his Windows PIN opens the PC.
+        if quiet>=FROZEN:me['guard'].alarm();return
+        row=panels.panel(tasks.apps())
+        if me['helper'].poll() is not None:me['helper']=helper()
+        if row and (row.get('active') or logging_in() or busy()):lost=0;continue
+        lost+=1
+        if row:cover(row)
+        if lost>=(5 if row else 3):me['guard'].alarm();return
+def let_out(why=''):
+    global _cage
+    with _lock:me,_cage=_cage,None
+    if not me:return
+    me['end'].set();me['guard'].end()
+    try:me['helper'].kill()
+    except OSError:pass
+    if why:
+        import journal
+        journal.add(how='button',card='NEXUS lock',answer='somebody tried to get past it, Windows is locked')

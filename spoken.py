@@ -67,12 +67,12 @@ def keep(text,clip,disk=True):
     if disk and text in LINES:_write(text,clip)
 
 SECOND=.8               # seconds of silence before the same sentence is asked for once more
-def race(text):
+def race(text,kind='pcm'):
     """The free voice answers after 1 to 15 seconds, by luck. Ask a second time beside a slow request and use whichever sounds first."""
     heard,over,lock=queue.Queue(),threading.Event(),threading.Lock()
     winner=[]
     def ask(n):
-        voice=nyx.fish(text)
+        voice=nyx.fish(text,kind=kind) if kind!='pcm' else nyx.fish(text)
         try:
             for chunk in voice:
                 with lock:
@@ -118,6 +118,14 @@ def stream(text,first=False):
         keep(text,b''.join(parts))
     finally:
         if hasattr(voice,'close'):voice.close()
+        with _lock:_busy-=1
+
+def small(text):
+    """The whole clip as MP3, a sixth of the size: for a phone and a slow internet."""
+    global _busy
+    with _lock:_busy+=1
+    try:return b''.join(race(text,'mp3'))
+    finally:
         with _lock:_busy-=1
 
 _preparing=None

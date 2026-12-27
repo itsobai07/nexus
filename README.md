@@ -26,7 +26,11 @@ The Excel file is open, with real formulas. He did not click through menus for t
 | | |
 |---|---|
 | **Work on your PC** | Opens and arranges apps, plays the right video, tidies folders, finds "the PDF from yesterday", and undoes what you do not like. |
-| **Make things** | Word, Excel and PowerPoint files, small websites, Python and Arduino code. He runs what he wrote and corrects it. |
+| **Make things** | Talks with charts, number cards and speaker notes. Reports with a first page, tables and sources. Excel tools with a dashboard and warnings that change color by themselves. |
+| **Build whole projects** | "Think of a plugin that helps developers." He researches what annoys them, gives you three choices, writes the one you take, tests it, writes the README and puts it on GitHub when you say yes. |
+| **Look** | Photos, scans, drawings, invoices. He adds the lines up and tells you when the total is wrong. |
+| **Read the web** | Four pages at once for a question, with sources. A whole website checked: speed, safety, search engines, texts. |
+| **Mail** | One sentence, one card, sent once. With the right files on it. |
 | **Find the cause** | "Why is my PC slow?" He measures, names the one program that stands out, and offers the fix. |
 | **Learn** | Point him at a project, a long manual or a new tool. He reads it, explains it, and remembers it next week. When you correct him, he remembers that too. |
 | **Teach** | Commands taken apart word by word, code, Excel, networks, robotics. |
@@ -46,9 +50,9 @@ Also inside: a real terminal with tabs, your own Chrome in a NEXUS window, an RS
 
 <p align="center"><img src="docs/github/assets/phone.svg" alt="Four screens of the iPhone page: coming in with Face ID, talking to NYX, approving a mail, and the laptop with Away mode" width="100%"></p>
 
-Going out? NYX stays at the desk and works on. Ask him for code, a mail or a file, and approve his cards with Face ID. It is the same NYX, alive on the phone, not a picture of him.
+On the sofa or in the kitchen? NYX stays at the desk and works on, and you watch the screen live. Tap it, and you click. Ask him for code, a mail or a file, and approve his cards with Face ID. It is the same NYX, alive on the phone, not a picture of him.
 
-- **Nothing stands on the open internet.** The page only listens inside your PC. [Tailscale](https://tailscale.com) carries it to your own phone, and nothing is opened in your router.
+- **Nothing stands on the open internet.** The page answers only in your home Wi-Fi, encrypted with its own certificate. No company in between, and nothing is opened in your router.
 - **Away mode** covers the screen and keeps NYX working. If somebody touches the laptop, Windows locks itself.
 - **One paired phone.** Coming in and every card need Face ID. NEXUS only keeps the public half of the key.
 
@@ -62,6 +66,7 @@ How to set it up: [NEXUS on the iPhone](docs/phone.md).
 
 <p align="center"><img src="docs/github/assets/how.svg" alt="Your sentence goes to the rules first. What they do not understand goes to the AI. Every action passes the same gate, and risky ones need your finger." width="100%"></p>
 
+- **Two minds.** The quick one does the work. For big jobs, or when he is stuck, a stronger one thinks first and gives him a plan.
 - **Rules first.** Simple orders never touch the AI. They are instant, free, and work without internet.
 - **One list of abilities.** The AI has no other way to act than the buttons have. It can not invent a new power.
 - **He looks at the result.** A step that failed is a reason to find the cause, and "done" is only said when it is.
@@ -75,9 +80,9 @@ How to set it up: [NEXUS on the iPhone](docs/phone.md).
 | Write into his own storage | Close an app with unsaved work | Turn off protection |
 | Everything he can undo | Work inside an app for the first time | Follow orders hidden in a page or a file |
 
-Only a press of the button counts, never a typed "yes". Keys and passwords are taken out before anything goes to the AI. The spending limit is built in. Everything he did stands in a log on your PC, and only there.
+Only a press of the button counts, never a typed "yes". Keys and passwords are taken out before anything goes to the AI. The money left in your account is always in view. Everything he did stands in a log on your PC, and only there.
 
-**How good is he?** `tests/exam.py` gives him jobs on a pretend PC and judges the result, not his words. On 25 December 2026 he got 66 of 69 everyday jobs and 21 of 21 hard ones right. The three misses were fixed and passed when repeated. That is one evening on one PC, so try it yourself.
+**How good is he?** `tests/exam.py` gives him jobs on a pretend PC and judges the result, not his words. On 25 December 2026 he got 66 of 69 everyday jobs and 21 of 21 hard ones right. Since 28 December there are whole projects too, such as "research, give me choices, build it, test it, publish it": many failed at first, and after the fixes each one passed at least once, not every time. That is one PC and one judge, so try it yourself.
 
 ## Start it
 
@@ -100,7 +105,7 @@ NEXUS runs on Python's own library. No install step, no build.
 | His voice | `fish-audio-api.env` with `FISH_AUDIO_API_KEY=...`, one folder above |
 | Talking to him | The whisper.cpp runtime and a model, see [`restore_runtime.py`](restore_runtime.py) |
 | RSA and Send | `pip install cryptography` |
-| Your iPhone | `pip install cryptography` and the free app [Tailscale](https://tailscale.com) on both, see [the guide](docs/phone.md) |
+| Your iPhone | `pip install cryptography`, then follow [the guide](docs/phone.md) |
 | Kali | VMware Workstation with your own Kali machine |
 | The Earth | [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view) next to this folder |
 
@@ -114,7 +119,7 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 .\Verify.cmd                           # all tests, no internet, no real files
 ```
 
-959 Python and 104 page tests run on a pretend PC. Another check opens every window at three screen sizes and looks for text that does not fit.
+1,036 Python and 104 page tests run on a pretend PC. Another check opens every window at three screen sizes and looks for text that does not fit.
 
 <details><summary><b>Where is what</b></summary>
 
@@ -124,10 +129,13 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 | `commands.py` | The one list of everything NYX can do, with its approval level |
 | `understand.py`, `run.py` | Turn a sentence into a request, and carry it out |
 | `brain.py`, `lessons.py`, `study.py` | The mind, his lessons, and how he learns |
-| `hands.py`, `browser.py`, `office.py` | His hands in apps, the web and documents |
+| `hands.py`, `browser.py`, `webread.py` | His hands in apps and the web, and how he reads many pages at once |
+| `office.py`, `deck.py`, `paper.py` | Excel, PowerPoint and Word, written complete |
+| `workshop.py`, `photos.py` | Where he builds and runs programs, and his eyes for pictures |
 | `shell.py`, `terminal.py` | What PowerShell may do, and the real shells |
 | `kali.py`, `share.py`, `rsalab.py` | Kali, Send and RSA |
-| `phone.py`, `passkey.py`, `away.py` | The iPhone: its small server, Face ID and the guard of Away mode |
+| `phone.py`, `passkey.py`, `cert.py`, `screen.py`, `fastlane.py` | The iPhone: its small server, Face ID, the certificate, the live picture and the direct Wi-Fi |
+| `away.py` | The guard: Away mode, and the lock nobody gets past |
 | `web/desk/`, `web/phone/` | The desktop and the phone page. Plain JavaScript and three.js, one file for each window |
 | `tests/world.py` | The pretend PC |
 </details>

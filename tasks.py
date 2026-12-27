@@ -304,7 +304,7 @@ if win:
    elif msg.message==0x312 and msg.wParam==44:
     try:
      if not any(t.startswith(panels.marker) for _,_,t in windows()):openapp(origin)
-     else:panels.toggle()
+     elif not __import__('away').caged():panels.toggle()
     except OSError:print('NEXUS switch unavailable. Use Alt+Tab.',flush=True)
  def spread():
   """NEXUS fills the screen, whatever size the browser remembers."""

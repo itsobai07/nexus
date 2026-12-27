@@ -33,14 +33,12 @@ class PhaseOne(unittest.TestCase):
         self.assertRaises(ValueError,nyx.safe_text,'password: do not send')
 
     def test_budget_persistent(self):
-        for balance in (499999,500001):
-            self.assertRaises(ValueError,nyx.reserve,1000,balance)
-        self.assertEqual((nyx.CAP,nyx.FLOOR),(1600000,500000))
-        slot=nyx.reserve(1590000,3000000)
-        self.assertRaises(ValueError,nyx.reserve,10001,3000000)
+        self.assertRaises(ValueError,nyx.reserve,1000,999)
+        slot=nyx.reserve(90000,100000)
+        self.assertRaises(ValueError,nyx.reserve,10001,100000)
         nyx.settle(slot,100)
         self.assertEqual(nyx.spending()['spent'],100)
-        self.assertRaises(ValueError,nyx.reserve,1600000,3000000)
+        nyx.settle(nyx.reserve(90000,100000),0)
 
     def test_memory(self):
         data={'preferences':['Short replies'],'projects':['NEXUS']}
@@ -69,11 +67,11 @@ class PhaseOne(unittest.TestCase):
             self.assertNotIn('fake-secret',str(j.read()))
 
     def test_reserve_blocks_post(self):
-        with patch('nyx.key',return_value='fake-secret'),patch('nyx.balance',return_value=500000),patch('http.client.HTTPSConnection') as conn:
+        with patch('nyx.key',return_value='fake-secret'),patch('nyx.balance',return_value=10),patch('http.client.HTTPSConnection') as conn:
             self.s.dispatch('command',{'route':'flash','value':'tell me a story'})
             self.s.job.thread.join(1)
             conn.return_value.request.assert_not_called()
-            self.assertIn('reserve',self.s.job.error)
+            self.assertIn('credit is used up',self.s.job.error)
 
     def simulate_flash(self,text,name,args,reason='tool_calls',**options):
         def chunk(delta,finish=None):

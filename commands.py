@@ -108,6 +108,7 @@ COMMANDS={c.id:c for c in (
     _c('page.tab','Close a tab or paste','In the app you use','Chat','ask','close this tab','paste it'),
     _c('app.close_many','Close several windows','Apps','Chat','ask','close all windows','close all chrome windows'),
     _c('pc.terminal','Run a command in the Terminal','This PC','Terminal','ask'),
+    _c('pc.workshop','Set up, run or publish a project','This PC','Chat','ask'),
     _c('pc.shell','Run a PowerShell command','This PC','Chat','ask','run powershell get-date'),
     _c('pc.lock','Lock Windows','This PC','Controls > Session','ask','lock my laptop','lock the screen',guest=True),
     _c('wifi.disconnect','Disconnect Wi-Fi','This PC','Controls > Wi-Fi','ask','disconnect wifi','disconnect from wifi',guest=True),
@@ -146,7 +147,7 @@ COMMANDS={c.id:c for c in (
 )}
 STEPS={c.step:c for c in COMMANDS.values() if c.step}
 # Approval kinds that are not steps. A layout also carries its mode.
-KINDS={'term':'pc.terminal','close':'app.close','update':'app.update','force':'app.force','end':'process.end','web':'web.press','fans':'pc.fans','service':'service.change','indexed':'app.open','inferred':'app.open','site':'web.open','volume':'volume.set','lock':'pc.lock',
+KINDS={'work':'pc.workshop','term':'pc.terminal','close':'app.close','update':'app.update','force':'app.force','end':'process.end','web':'web.press','fans':'pc.fans','service':'service.change','indexed':'app.open','inferred':'app.open','site':'web.open','volume':'volume.set','lock':'pc.lock',
        'disconnect':'wifi.disconnect','reconnect':'wifi.reconnect','vault':'vault.lock','interaction':'page.click','draft':'text.draft',
        'cloud':'page.snapshot','diagnostic':'pc.admin_reports','power':'pc.power','bin':'pc.bin','closeall':'app.close_many','keys':'page.tab','make':'file.make','shell':'pc.shell','goal':'goal.start','hands':'app.work','shortcut':'app.work','files':'file.arrange'}
 MODES={'tile':'layout.arrange','move':'layout.move','save':'layout.save','restore':'layout.restore','forget':'layout.forget'}

@@ -28,39 +28,6 @@ def settings(text):
     size=float(found['size'].split()[0]) if re.match(r'\d+(?:\.5)?(?:\s*pt)?$',found.get('size','')) else None
     return text,size if size and 6<=size<=96 else None,found.get('font') if re.fullmatch(r'[\w .-]+',found.get('font','')) else None
 
-# ---- Word
-def docx(text):
-    text,size,font=settings(text)
-    def run(t,b=False,i=False):return '<w:r>'+('<w:rPr>'+'<w:b/>'*b+'<w:i/>'*i+'</w:rPr>' if b or i else '')+f'<w:t xml:space="preserve">{esc(t)}</w:t></w:r>'
-    def line(t,style='',extra=''):return '<w:p>'+(f'<w:pPr>{f"<w:pStyle w:val={chr(34)}{style}{chr(34)}/>" if style else ""}{extra}</w:pPr>' if style or extra else '')+''.join(run(*x) for x in words(t))+'</w:p>'
-    body,table=[],[]
-    def close():
-        if not table:return
-        wide=max(map(len,table));border=''.join(f'<w:{s} w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>' for s in ('top','left','bottom','right','insideH','insideV'))
-        body.append(f'<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>{border}</w:tblBorders></w:tblPr><w:tblGrid>'+'<w:gridCol/>'*wide+'</w:tblGrid>'+''.join('<w:tr>'+''.join('<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr>'+line('**'+c+'**' if not n and c and '*' not in c else c)+'</w:tc>' for c in r+['']*(wide-len(r)))+'</w:tr>' for n,r in enumerate(table))+'</w:tbl><w:p/>')
-        table.clear()
-    for l in text.replace('\r','').split('\n'):
-        s=l.strip()
-        if s.startswith('|') and s.count('|')>1:
-            if not re.fullmatch(r'[|\s:-]+',s):table.append([c.strip() for c in s.strip('|').split('|')])
-            continue
-        close()
-        if m:=re.match(r'(#{1,3}) +(.+)',s):body.append(line(m[2],'Heading'+str(len(m[1]))))
-        elif m:=re.match(r'[-*•] +(.+)',s):body.append(line(m[1],'List','<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>'))
-        elif m:=re.match(r'\d+[.)] +(.+)',s):body.append(line(s,'List'))
-        elif s:body.append(line(s))
-    close()
-    if not body:raise ValueError('That document would be empty. Write its text.')
-    pt=lambda x:f'<w:sz w:val="{round(x*2)}"/><w:szCs w:val="{round(x*2)}"/>'
-    base,name=size or 11,esc(font or 'Calibri')
-    head=lambda n,x:f'<w:style w:type="paragraph" w:styleId="Heading{n}"><w:name w:val="heading {n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="{n-1}"/></w:pPr><w:rPr><w:b/>{pt(base+x)}</w:rPr></w:style>'
-    styles=HEAD+f'<w:styles xmlns:w="{W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="{name}" w:hAnsi="{name}" w:cs="{name}"/>{pt(base)}</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>{head(1,9)}{head(2,4)}{head(3,2)}<w:style w:type="paragraph" w:styleId="List"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/><w:ind w:left="454"/></w:pPr></w:style></w:styles>'
-    dots=HEAD+f'<w:numbering xmlns:w="{W}"><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="454" w:hanging="284"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>'
-    page='<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1300" w:right="1300" w:bottom="1300" w:left="1300" w:header="700" w:footer="700" w:gutter="0"/></w:sectPr>'
-    count=len(re.findall(r"\w[\w'’-]*",bare(text)))
-    return pack({'[Content_Types].xml':types('wordprocessingml',[('word/document.xml','document.main'),('word/styles.xml','styles'),('word/numbering.xml','numbering')]),'_rels/.rels':rels(('officeDocument','word/document.xml')),
-        'word/document.xml':HEAD+f'<w:document xmlns:w="{W}"><w:body>{"".join(body)}{page}</w:body></w:document>','word/styles.xml':styles,'word/numbering.xml':dots,'word/_rels/document.xml.rels':rels(('styles','styles.xml'),('numbering','numbering.xml'))}),f'{count} words'
-
 # ---- Excel
 CELL=re.compile(r'(?<![A-Za-z$])\$?([A-Z]{1,2})\$?(\d{1,4})(?![\d(A-Za-z])')
 def column(n):return (chr(64+n//26) if n>=26 else '')+chr(65+n%26)
@@ -195,17 +162,100 @@ ORDER=re.compile(r'\s*(?:(sheet)\s*:\s*(.+)|(drop ?down)\s*:\s*'+AREA+r'\s*=\s*(
 # The easy way: he names columns, and NEXUS knows where they are. Nobody has to count rows.
 NAMED=re.compile(r'\s*(?:(empty)\s*:\s*(\d{1,3})(?: rows)?|(total)\s*:\s*(.+)|(drop ?down)\s*:\s*\[?([^=\[\]]+?)\]?\s*=\s*(.+)|(chart)\s*:\s*(column|bar|line|pie|doughnut)\s+(?:chart\s+)?(?:of\s+)?\[?([^,\[\]]+?)\]?\s+by\s+\[?([^,\[\]]+?)\]?\s*(?:,\s*(.+))?)\s*',re.I)
 FIELD=re.compile(r'\[([^\[\]]{1,60})\]')
+# What lifts a table to a tool: number cards, a dashboard of its own, bars in cells, colors that warn by themselves.
+EXTRA=re.compile(r'\s*(?:(kpi|card)\s*:\s*([^=]{1,60}?)\s*=\s*([^|]+?)\s*(?:\|\s*(.+))?|(bars|scale)\s*:\s*\[?([^\[\]]+?)\]?|(flag|good|warn)\s*:\s*\[?([^<>=\[\]]+?)\]?\s*(<=|>=|<>|<|>|=)\s*(.+?)|(format)\s*:\s*\[?([^=\[\]]+?)\]?\s*=\s*(percent|euro|dollar|pound|number|whole|date))\s*',re.I)
+KINDS_OF=dict(whole=0,number=2,percent=3,euro=4,dollar=5,pound=6,date=7)
+def table_of(parts,name):
+    """(the sheet, the number of the column) for "Costs.Amount", or for "Amount" when only one sheet has it."""
+    name=name.strip(" []'");where,_,c=name.rpartition('!') if '!' in name else name.rpartition('.');said=(c if where else name).strip().casefold();found=[]
+    for p in parts:
+        if 'cols' not in p or p.get('board') or where and p['name'].casefold()!=where.strip(" '").casefold():continue
+        k=p['cols'].get(said)
+        if k is None:near=[n for h,n in p['cols'].items() if re.sub(r'\s*[(/].*$','',h)==said or h.startswith(said+' ')];k=near[0] if len(near)==1 else None
+        if k is not None:found.append((p,k))
+    if len(found)!=1:raise ValueError(('There is no column "' if not found else 'Several sheets have the column "')+name+'". Write it as Sheet.Column. There are: '+'; '.join(p['name']+': '+', '.join(h for h in p['head'] if h) for p in parts if 'cols' in p and not p.get('board'))[:300]+'.')
+    return found[0]
+def named(parts,name,here=None):
+    """One cell with a name beside it, such as "Tax rate: 23%" above a table or "Total due" below it."""
+    name=name.strip(" []'");where,_,c=name.rpartition('.');said=(c if where else name).strip().casefold()
+    found=[(p,p['named'][said]) for p in parts if said in p.get('named',{}) and (not where or p['name'].casefold()==where.strip(" '").casefold())]
+    if len(found)!=1:return None
+    p,(k,row)=found[0];return p,k,("'"+p['name']+"'!" if p is not here else '')+f'${column(k)}${row}'
+def span(p,k):return ("'"+p['name']+"'!" if p else '')+f"${column(k)}${p['first']}:${column(k)}${max(p['first'],p['end'])}"
+def board(part,parts):
+    """A dashboard: cards with the numbers that matter, and the charts of the other sheets below them."""
+    out=[]
+    for label,formula,hint in part['kpis']:
+        f=formula.strip().lstrip('=').strip();sign=0
+        # "[Costs.Amount]" alone means its sum.
+        if '(' not in f:f=FIELD.sub(lambda m:'SUM('+m[0]+')',f)
+        def one(name):
+            try:return table_of(parts,name)+(None,)
+            except ValueError:
+                if spot:=named(parts,name):return spot
+                raise
+        for m in FIELD.finditer(f):
+            p,k,_=one(m[1]);sign=sign or p['forms'].get(k,0) or next((SIGNS[v[1]] for r in p['data'] if k<len(r) and (v:=worth(r[k])) and v[1] in SIGNS),0) or next((SIGNS[v[1]] for r in p['data'] if k<len(r) and r[k].startswith('=') for c in r if (v:=worth(c)) and v[1] in SIGNS and v[1]!='%'),0)
+        f=FIELD.sub(lambda m:(lambda p,k,cell:cell or span(p,k))(*one(m[1])),f)
+        if re.match(r'\s*(?:COUNT|ROWS)',f,re.I):sign=0
+        elif '%' in label+(hint or '') or '/' in f and sign!=3 and re.fullmatch(r'[^/]+/[^/]+',f) and re.search(r'share|rate|part|ratio|used|margin|progress|of ',label,re.I):sign=3
+        out.append((label.strip(),f,(hint or '').strip(),sign))
+    part['cards']=out
+    for kind,value,by,title in part.pop('wishes'):
+        p,b=table_of(parts,by);count=value.strip().casefold() in ('count','number','how many','rows','entries');v='count' if count else p['head'][table_of(parts,value)[1]]
+        if not count and table_of(parts,value)[0] is not p:raise ValueError('The chart takes '+value+' and '+by+' from two different sheets. Both have to stand in one.')
+        p['away'].append((len(p['wishes']),part));p['wishes'].append((kind,v,p['head'][b],title or (value.split('.')[-1].strip(' []').capitalize()+' by '+p['head'][b])))
+    part['wishes']=[]
+def board_page(part):
+    """The XML of a dashboard."""
+    head=[l.strip() for l in part['text'] if l.strip()];title=bare(re.sub(r'^#+ *','',head[0])) if head else part['name'];rows={1:[(0,16,'s',title)]};merges=['A1:L1'];heights={1:34}
+    for n,l in enumerate(head[1:3]):rows[2+n]=[(0,33,'s',bare(re.sub(r'^#+ *','',l)))];merges.append(f'A{2+n}:L{2+n}')
+    y=2+len(head[1:3])+1;each=3 if len(part['cards']) in (1,2,3,4) else 2;line=12//each
+    for i,(label,f,hint,sign) in enumerate(part['cards']):
+        r,c=y+(i//line)*4,(i%line)*each
+        for d,style,kind,v in ((0,25,'s',label),(1,26+sign,'f',f),(2,34,'s',hint)):
+            rows.setdefault(r+d,[]).append((c,style,kind,v));rows[r+d]+=[(c+k,style,'',None) for k in range(1,each)];merges.append(f'{column(c)}{r+d}:{column(c+each-1)}{r+d}')
+        heights[r],heights[r+1],heights[r+2]=22,36,20
+    part['below']=y+(-(-len(part['cards'])//line))*4
+    cell=lambda n,c,s,k,v:f'<c r="{column(c)}{n}" s="{s}"'+('/>' if v is None or v=='' else f' t="inlineStr"><is><t xml:space="preserve">{esc(v)}</t></is></c>' if k=='s' else f'><f>{esc(v)}</f></c>')
+    data=''.join(f'<row r="{n}"'+(f' ht="{heights[n]}" customHeight="1"' if n in heights else '')+'>'+''.join(cell(n,*x) for x in sorted(l,key=lambda x:x[0]))+'</row>' for n,l in sorted(rows.items()))
+    return HEAD+f'<worksheet xmlns="{X}" xmlns:r="{R}"><sheetPr><tabColor rgb="FFD9622B"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><cols><col min="1" max="12" width="12.5" customWidth="1"/></cols><sheetData>{data}</sheetData><mergeCells count="{len(merges)}">'+''.join(f'<mergeCell ref="{m}"/>' for m in merges)+'</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="1"/>'+('<drawing r:id="rId1"/>' if part['got'] else '')+'</worksheet>'
+def rules(part):
+    """Colors that follow the numbers by themselves."""
+    if 'cols' not in part:return ''
+    first,end,n,out=part['first'],max(part['first'],part['end']),0,[];wide=len(part['head'])
+    for kind,name,op,v in part['marks']:
+        k=next((i for h,i in part['cols'].items() if h==name.strip().casefold() or re.sub(r'\s*[(/].*$','',h)==name.strip().casefold()),None)
+        if k is None:raise ValueError('There is no column "'+name.strip()+'". The columns are: '+', '.join(h for h in part['head'] if h)+'.')
+        area=f'{column(k)}{first}:{column(k)}{end}';n+=1
+        if kind=='bars':body=f'<cfRule type="dataBar" priority="{n}"><dataBar><cfvo type="num" val="0"/><cfvo type="max"/><color rgb="FFF0B48F"/></dataBar></cfRule>'
+        elif kind=='scale':body=f'<cfRule type="colorScale" priority="{n}"><colorScale><cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/><color rgb="FFF6D5C6"/><color rgb="FFFFFFFF"/><color rgb="FFCFE3C6"/></colorScale></cfRule>'
+        else:
+            w=worth(v.strip().strip('"'));f=plain(w[0]) if w else FIELD.sub(lambda m:'$'+column(part['cols'].get(m[1].strip().casefold(),0))+str(first),v.strip()) if '[' in v else '"'+v.strip().strip('"').replace('"','')+'"';sign={'<':'<','>':'>','=':'=','<=':'<=','>=':'>=','<>':'<>'}[op]
+            body=f'<cfRule type="expression" dxfId="{dict(flag=1,good=2,warn=3)[kind]}" priority="{n}"><formula>{esc(f"AND(${column(k)}{first}<>{chr(34)*2},${column(k)}{first}{sign}{f})")}</formula></cfRule>'
+        out.append(f'<conditionalFormatting sqref="{area}">{body}</conditionalFormatting>')
+    if end-first>=3:out.append(f'<conditionalFormatting sqref="A{first}:{column(wide-1)}{end}"><cfRule type="expression" dxfId="0" priority="{n+1}"><formula>MOD(ROW()-{first},2)=1</formula></cfRule></conditionalFormatting>')
+    return ''.join(out)
 def layout(part):
     """Where the table of a sheet stands: its title line, its rows and the rows that stay empty for him."""
     rows=grid('\n'.join(part['text']).strip('\n'));full=lambda r:[c for c in r if c]
-    t=next((n for n,r in enumerate(rows) if len(full(r))>1 and not any(worth(c) or c.startswith('=') for c in r)),None)
+    heads=[n for n,r in enumerate(rows) if len(full(r))>1 and not any(worth(c) or c.startswith('=') for c in r)]
+    # Lines such as "Bill to: Sara" may stand above the table. Its real head has the names that the formulas use.
+    used={m[1].strip().casefold() for m in FIELD.finditer('\n'.join(part['text']))};t=max(heads,key=lambda n:(len(used&{c.strip().casefold() for c in rows[n]}),-n),default=None)
+    def label(rows,first):
+        for n,r in enumerate(rows,first):
+            k=next((k for k in range(len(r)-1,-1,-1) if r[k]),0);name=next((c for c in r[:k] if c and not c.startswith('=')),'')
+            if name:part['named'][name.strip(' :').casefold()]=(k,n)
+    part['named']={};label([r if len(full(r))==2 else [] for r in rows[:t]],1)
     if t is None:raise ValueError('The table needs a line with the names of its columns first, such as Item, Category, Cost.')
     end=t+1
     while end<len(rows) and full(rows[end]):end+=1
     data,last=rows[t+1:end],None
+    # An invoice: Subtotal, tax and total are sums below the items, not more items. The empty rows belong above them.
+    cut=next((n for n,r in enumerate(data) if any(re.match(r'(?:sub|net) ?-?total\b',c.strip(),re.I) for c in r[:-1])),len(data));sums=data[cut:];data=data[:cut]
     if data and re.match(r'(?:grand )?(?:total|sum)\b',data[-1][0],re.I):last=data.pop()
     while data and not full(data[-1]):data.pop()
-    head=[c.strip() for c in rows[t]];part.update(rows=rows,title=t,data=data,last=last,after=rows[end:],head=head,first=t+2,end=t+1+len(data)+part['empty'],cols={h.casefold():n for n,h in enumerate(head) if h})
+    head=[c.strip() for c in rows[t]];label(sums+rows[end:],t+2+len(data)+part['empty']+bool(last or part['totals']));part.update(rows=rows,title=t,data=data,last=last,after=sums+rows[end:],head=head,first=t+2,end=t+1+len(data)+part['empty'],cols={h.casefold():n for n,h in enumerate(head) if h})
 def compose(part,parts):
     """The rows with real cells in every formula, and the drop downs, totals, small sums and charts he asked for."""
     head,cols,first,end=part['head'],part['cols'],part['first'],part['end']
@@ -220,13 +270,20 @@ def compose(part,parts):
     def area(name):
         where,_,c=name.rpartition('!') if '!' in name else name.rpartition('.') if name.casefold() not in cols else ('','',name)
         other=next((p for p in parts if p['name'].casefold()==where.strip(" '").casefold()),None) if where else part
+        if other is not None and c.strip().casefold() not in other.get('cols',{}) and (one:=named([other],c,part)):return one[2]
         if other is None or 'cols' not in other:raise ValueError('There is no sheet "'+where+'" with a table.')
         k=column(col(c,other));return ("'"+other['name']+"'!" if other is not part else '')+f"${k}${other['first']}:${k}${max(other['first'],other['end'])}"
-    def real(cell,row):
+    def real(cell,row,own=''):
         """[Cost] is the cell of this row, [Cost above] everything above it. In a total, or from another sheet, it is the whole column."""
         if not cell.startswith('='):return cell
+        def spot(m):
+            n=m[1].strip().casefold()
+            if n==own or row is not None and n in cols:return m[0]
+            return ('$'+column(part['named'][n][0])+'$'+str(part['named'][n][1])) if n in part['named'] else m[0]
+        cell=FIELD.sub(spot,cell)
         def above(m):
-            if row is None or row<=first:raise ValueError('['+m[1]+' above] needs a row with something above it.')
+            if row is None:return area(m[1])      # below the items: all of them
+            if row<=first:raise ValueError('['+m[1]+' above] needs a row with something above it.')
             k=column(col(m[1]));return f'{k}{first}:{k}{row-1}'
         cell=re.sub(r'\[([^\[\]]{1,60}?) above\]',above,cell,flags=re.I)
         return FIELD.sub(lambda m:area(m[1]) if row is None or '!' in m[1] or '.' in m[1] and m[1].casefold() not in cols else column(col(m[1]))+str(row),cell)
@@ -242,7 +299,8 @@ def compose(part,parts):
         line[0]=line[0] or 'Total'
         for k in totals:line[k]='=SUM('+area(head[k])+')'
         out.append(line)
-    out+=[[real(c,None) for c in x] for x in part['after']]
+    for x in part['after']:
+        own=next((c.strip(' :').casefold() for c in x if c and not c.startswith('=')),'');out.append([real(c,None,own) for c in x])
     choices={}
     for name,l in part['lists']:k=col(name);choices[k]=l;part['drops'].append((f'{column(k)}{first}:{column(k)}{max(first,end)}',l))
     at=max(len(head),max(map(len,out)))+1;line=part['title'];made={}
@@ -264,9 +322,20 @@ def compose(part,parts):
     part['text']=['\t'.join(x) for x in out]
 def sheets(text):
     """The parts of a workbook: every sheet with its rows, drop downs and charts."""
-    new=lambda name:dict(name=name,text=[],drops=[],charts=[],empty=0,totals=[],lists=[],wishes=[])
+    new=lambda name:dict(name=name,text=[],drops=[],charts=[],empty=0,totals=[],lists=[],wishes=[],kpis=[],marks=[],forms={},away=[],got=[],wants=[])
     out=[new('')]
     for line in text.replace('\r','').split('\n'):
+        # "format: Jan = euro, Feb = euro" are two orders in one line.
+        if re.match(r'\s*format\s*:.*=.*=',line,re.I) and '\t' not in line:
+            many=[EXTRA.fullmatch('format: '+x.strip()) for x in re.sub(r'^\s*format\s*:','',line,flags=re.I).split(',') if x.strip()]
+            if all(many):out[-1]['wants']+=[(m[12].strip().casefold(),KINDS_OF[m[13].casefold()]) for m in many];continue
+        if '\t' not in line and not line.lstrip().startswith('|') and (m:=EXTRA.fullmatch(line)):
+            p=out[-1]
+            if m[1]:p['kpis'].append((m[2],m[3],m[4]))
+            elif m[5]:p['marks']+=[(m[5].casefold(),c,'','') for c in m[6].split(',') if c.strip()]
+            elif m[7]:p['marks'].append((m[7].casefold(),m[8],m[9],m[10]))
+            else:p['wants']+=[(c.strip().casefold(),KINDS_OF[m[13].casefold()]) for c in m[12].split(',') if c.strip()]
+            continue
         m=ORDER.fullmatch(line)
         if not m and (m:=NAMED.fullmatch(line)):
             if m[1]:out[-1]['empty']=min(500,int(m[2]))
@@ -278,11 +347,11 @@ def sheets(text):
             else:out[-1]['wishes'].append((m[9].lower(),m[10],m[11],(m[12] or '').strip(' "')))
             continue
         if not m:
-            if re.match(r'\s*(?:drop ?down|chart|sheet|empty|total)\s*:',line,re.I) and '\t' not in line:raise ValueError('I do not understand "'+line.strip()[:80]+'". Write "sheet: Name", "empty: 20", "total: Cost", "dropdown: Category = Food, Rent, Other" or "chart: pie Cost by Category".')
+            if re.match(r'\s*(?:drop ?down|chart|sheet|empty|total|kpi|bars|flag|good|warn|scale|format)\s*:',line,re.I) and '\t' not in line:raise ValueError('I do not understand "'+line.strip()[:80]+'". Write "sheet: Name", "empty: 20", "total: Cost", "dropdown: Category = Food, Rent, Other", "chart: pie Cost by Category", "kpi: Spent = SUM([Costs.Amount])", "bars: Cost", "flag: Left < 0", "good: Status = Paid" or "format: Share = percent".')
             out[-1]['text'].append(line)
         elif m[1]:
             name=re.sub(r'[\[\]:*?/\\\']','',m[2]).strip()[:31] or 'Sheet'
-            if not any(l.strip() for l in out[-1]['text']):out.pop()
+            if not any(l.strip() for l in out[-1]['text']) and not out[-1]['kpis']:out.pop()
             if name.casefold() in [x['name'].casefold() for x in out]:raise ValueError('Two sheets are called "'+name+'".')
             out.append(new(name))
         elif m[3]:
@@ -291,14 +360,26 @@ def sheets(text):
             out[-1]['drops'].append((m[4].upper(),choices))
         else:out[-1]['charts'].append((m[7].lower(),m[8].strip(' ,|"') or 'Chart',m[9].upper(),m[10].upper()))
     for n,x in enumerate(out,1):x['name']=x['name'] or 'Sheet'+str(n)
-    easy=[p for p in out if p['empty'] or p['totals'] or p['lists'] or p['wishes'] or any(l.startswith('=') or '\t=' in l or '|' in l for l in p['text']) and FIELD.search('\n'.join(p['text']))]
+    for p in out:
+        # Only a title, cards and charts: that is a dashboard.
+        p['board']=bool(p['kpis']) and not any('\t' in l or l.count('|')>1 for l in p['text'])
+        if p['kpis'] and not p['board']:raise ValueError('kpi: lines belong on a sheet of their own, such as "sheet: Dashboard", with a # title and charts, without a table.')
+    boards=[p for p in out if p['board']]
+    easy=[p for p in out if not p['board'] and (p['empty'] or p['marks'] or p['wants'] or boards or p['totals'] or p['lists'] or p['wishes'] or any(l.startswith('=') or '\t=' in l or '|' in l for l in p['text']) and FIELD.search('\n'.join(p['text'])))]
     for p in out:
         if p in easy:layout(p)
-        elif easy:
+        elif easy and not p['board']:
             # A formula of another sheet may point to this table too.
             try:layout(p)
             except ValueError:pass
-    for p in easy:compose(p,out)
+    for p in easy:
+        for name,kind in p['wants']:
+            k=next((i for h,i in p['cols'].items() if h==name or re.sub(r'\s*[(/].*$','',h)==name),None)
+            if k is None and name in p['named']:continue      # one cell shows its own kind
+            if k is None:raise ValueError('There is no column "'+name+'" for format.')
+            p['forms'][k]=kind
+    for p in boards:board(p,out)
+    for p in easy:p['before']=len(p['charts']);compose(p,out)
     return out
 FORMATS=['General','0.00','#,##0.00','0%','"€"#,##0.00','"$"#,##0.00','"£"#,##0.00'];SIGNS={'€':4,'$':5,'£':6,'%':3}
 def serial(x):
@@ -308,6 +389,7 @@ def serial(x):
     except ValueError:return None
 def page(part):
     """One sheet: its XML and what it adds up to."""
+    if part['board']:return board_page(part),[[]],12,[],None
     rows=grid('\n'.join(part['text']).strip('\n'))
     if len(rows)>2000 or max(map(len,rows))>60:raise ValueError('That table is too big for one file.')
     rows=[[re.sub(r'\{\s*r\s*([+-]\s*\d+)?\s*\}',lambda m:str(n+int((m[1] or '0').replace(' ',''))),c) if c.startswith('=') else c for c in r] for n,r in enumerate(rows,1)]
@@ -329,6 +411,8 @@ def page(part):
     for r in rows[title:]:
         for c,x in enumerate(r):
             if v:=worth(x):money[c]=money[c] or SIGNS.get(v[1]) or ('.' in x)
+    for c,kind in part['forms'].items():
+        if c<wide and kind!=7:money[c]=kind
     for n,r in enumerate(rows,1):
         cells='';waiting=any(c.startswith('=') for c in r) and not any(c and not c.startswith('=') for c in r);last=n==len(rows) and n>2 and any(c.startswith('=') for c in r);alone=len(full(r))==1 and n!=title and not full(r)[0].startswith('=')
         for c,x in enumerate(r):
@@ -345,14 +429,18 @@ def page(part):
             elif v:=worth(x):shown=x;cells+=f'<c r="{column(c)}{n}" s="{2+int(money[c])+7*last}"><v>{plain(v[0])}</v></c>'
             else:
                 m=re.match(r'(#{1,3}) +(.+)',x);words_=bare(m[2] if m else x).lstrip('#').strip() if m or re.fullmatch(r'#+',x) else bare(x);shown='' if alone else words_
-                cells+=f'<c r="{column(c)}{n}" s="{1 if n==title else 16 if m and len(m[1])==1 else 9 if m or last else 0}" t="inlineStr"><is><t xml:space="preserve">{esc(words_)}</t></is></c>'
+                cells+=f'<c r="{column(c)}{n}" s="{1 if n==title else 16 if m and len(m[1])==1 else 9 if m or last else 35 if len(full(r))>1 else 0}" t="inlineStr"><is><t xml:space="preserve">{esc(words_)}</t></is></c>'
             width[c]=max(width[c],len(shown))
         out.append(f'<row r="{n}">{cells}</row>')
     cols=''.join(f'<col min="{i}" max="{i}" width="{min(60,max(11,w+4))}" customWidth="1"/>' for i,w in enumerate(width,1))
     view='<sheetViews><sheetView workbookViewId="0">'+(f'<pane ySplit="{title}" topLeftCell="A{title+1}" activePane="bottomLeft" state="frozen"/>' if 0<title<12 else '')+'</sheetView></sheetViews>'
     drops=''.join(f'<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="{area}"><formula1>"{esc(",".join(l).replace(chr(34),""))}"</formula1></dataValidation>' for area,l in part['drops'])
     drops=f'<dataValidations count="{len(part["drops"])}">{drops}</dataValidations>' if drops else ''
-    return HEAD+f'<worksheet xmlns="{X}" xmlns:r="{R}">{view}<cols>{cols}</cols><sheetData>{"".join(out)}</sheetData>{drops}'+('<drawing r:id="rId1"/>' if part['charts'] else '')+'</worksheet>',rows,wide,totals,sheet
+    # Filter buttons, stripes and a page that prints on one width.
+    table='cols' in part and part['end']-part['first']>=4;filter_=f'<autoFilter ref="A{title}:{column(len(part["head"])-1)}{part["end"]}"/>' if table and title else ''
+    away={part.get('before',0)+k for k,_ in part['away']};stay=[c for k,c in enumerate(part['charts']) if k not in away]
+    for k,b in part['away']:b['got'].append((*part['charts'][part['before']+k],part['name']))
+    return HEAD+f'<worksheet xmlns="{X}" xmlns:r="{R}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>{view}<cols>{cols}</cols><sheetData>{"".join(out)}</sheetData>{filter_}{rules(part)}{drops}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/>'+('<drawing r:id="rId1"/>' if stay else '')+'</worksheet>',rows,wide,totals,sheet
 C='http://schemas.openxmlformats.org/drawingml/2006/chart';SD='http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing'
 TINTS=('E8703A','8FB339','3C4F4B','C9A227','A5A5A5','8C3B1F','5F8A7D','D9A08A','6B6B6B','B7C98B')
 def chart(kind,title,names,numbers,name):
@@ -368,12 +456,13 @@ def chart(kind,title,names,numbers,name):
     if not round_:body+=f'<c:catAx><c:axId val="11"/><c:scaling><c:orientation val="{"maxMin" if flat else "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="{"l" if flat else "b"}"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="12"/></c:catAx><c:valAx><c:axId val="12"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="{"b" if flat else "l"}"/><c:majorGridlines><c:spPr><a:ln w="6350">{fill("E3E3E3")}</a:ln></c:spPr></c:majorGridlines><c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="11"/></c:valAx>'
     head=f'<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz="1300" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="1300" b="1"/><a:t>{esc(title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>'
     return HEAD+f'<c:chartSpace xmlns:c="{C}" xmlns:a="{A}" xmlns:r="{R}"><c:chart>{head}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>{body}</c:plotArea>'+('<c:legend><c:legendPos val="r"/><c:overlay val="0"/></c:legend>' if round_ else '')+'<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>'
-def drawing(ids,wide):
-    """Where the charts lie: beside the table, below each other."""
-    place=lambda k,i:f'<xdr:twoCellAnchor><xdr:from><xdr:col>{wide+1}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{1+k*17}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>{wide+9}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{16+k*17}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="{k+2}" name="Chart {k+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="{C}"><c:chart xmlns:c="{C}" r:id="rId{i}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>'
+def drawing(ids,wide,below=None):
+    """Where the charts lie: beside the table, below each other. On a dashboard two beside each other, below the cards."""
+    spot=lambda k:(wide+1,1+k*17,wide+9,16+k*17) if below is None else ((k%2)*6,below+(k//2)*17,(k%2)*6+6,below+(k//2)*17+16)
+    place=lambda k,i:f'<xdr:twoCellAnchor><xdr:from><xdr:col>{spot(k)[0]}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{spot(k)[1]}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>{spot(k)[2]}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{spot(k)[3]}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="{k+2}" name="Chart {k+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="{C}"><c:chart xmlns:c="{C}" r:id="rId{i}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>'
     return HEAD+f'<xdr:wsDr xmlns:xdr="{SD}" xmlns:a="{A}" xmlns:r="{R}">'+''.join(place(k,i) for k,i in enumerate(ids))+'</xdr:wsDr>'
 def xlsx(text):
-    parts=sheets(settings(text)[0]);names={p['name'].casefold() for p in parts};done=[page(p) for p in parts]
+    parts=sheets(settings(text)[0]);names={p['name'].casefold() for p in parts};done={id(p):page(p) for p in sorted(parts,key=lambda p:p['board'])};done=[done[id(p)] for p in parts]
     if len(parts)>12 or sum(len(p['charts']) for p in parts)>12:raise ValueError('At most twelve sheets and twelve charts in one file.')
     for p,(_,rows,_,_,_) in zip(parts,done):
         for r in rows:
@@ -383,71 +472,38 @@ def xlsx(text):
     files={};over=[('xl/workbook.xml','spreadsheetml.sheet.main'),('xl/styles.xml','spreadsheetml.styles')];made=0;said=[]
     for n,(p,(sheet_xml,rows,wide,totals,_)) in enumerate(zip(parts,done),1):
         files[f'xl/worksheets/sheet{n}.xml']=sheet_xml;over.append((f'xl/worksheets/sheet{n}.xml','spreadsheetml.worksheet'))
-        if p['charts']:
+        away={p.get('before',0)+k for k,_ in p['away']};draws=p['got'] or [(*c,p['name']) for k,c in enumerate(p['charts']) if k not in away]
+        if draws:
             ids=[]
-            for k,(kind,title,a,b) in enumerate(p['charts'],1):
-                made+=1;files[f'xl/charts/chart{made}.xml']=chart(kind,title,a,b,p['name']);over.append((f'xl/charts/chart{made}.xml','drawingml.chart'));ids.append(made)
-            files[f'xl/drawings/drawing{n}.xml']=drawing(range(1,len(ids)+1),wide);over.append((f'xl/drawings/drawing{n}.xml','drawing'))
+            for k,(kind,title,a,b,at_) in enumerate(draws,1):
+                made+=1;files[f'xl/charts/chart{made}.xml']=chart(kind,title,a,b,at_);over.append((f'xl/charts/chart{made}.xml','drawingml.chart'));ids.append(made)
+            files[f'xl/drawings/drawing{n}.xml']=drawing(range(1,len(ids)+1),wide,p['below'] if p['board'] else None);over.append((f'xl/drawings/drawing{n}.xml','drawing'))
             files[f'xl/worksheets/_rels/sheet{n}.xml.rels']=rels(('drawing',f'../drawings/drawing{n}.xml'));files[f'xl/drawings/_rels/drawing{n}.xml.rels']=rels(*(('chart',f'../charts/chart{i}.xml') for i in ids))
+        if p['board']:said.append(p['name']+f': a dashboard with {len(p["cards"])} cards and {len(draws)} charts');continue
         said.append((p['name']+': ' if len(parts)>1 else '')+f'{len(rows)} rows, {wide} columns'+(f', {len(p["drops"])} drop downs' if p['drops'] else '')+(f', {len(p["charts"])} charts' if p['charts'] else '')+('. '+', '.join(totals[:3]) if totals else ''))
     xf=lambda num,font,fill=0:f'<xf numFmtId="{num}" fontId="{font}" fillId="{fill}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>'
-    ids=[0,2,4,9,170,171,172]
-    files['xl/styles.xml']=HEAD+f'<styleSheet xmlns="{X}"><numFmts count="10">'+''.join(f'<numFmt numFmtId="{170+i}" formatCode="{esc(f,{chr(34):"&quot;"})}"/>' for i,f in enumerate([*FORMATS[4:],*(f+';-'+f+';' for f in FORMATS)]))+'</numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7E6E6"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="25">'+xf(0,0)+xf(0,1,2)+''.join(xf(i,0) for i in ids)+''.join(xf(i,1) for i in ids)+xf(0,2)+''.join(xf(173+i,0) for i in range(7))+xf(14,0)+'</cellXfs></styleSheet>'
+    ids=[0,2,4,9,170,171,172];card=lambda num,font:f'<xf numFmtId="{num}" fontId="{font}" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>'
+    files['xl/styles.xml']=HEAD+f'<styleSheet xmlns="{X}"><numFmts count="10">'+''.join(f'<numFmt numFmtId="{170+i}" formatCode="{esc(f,{chr(34):"&quot;"})}"/>' for i,f in enumerate([*FORMATS[4:],*(f+';-'+f+';' for f in FORMATS)]))+'</numFmts><fonts count="8"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="18"/><color rgb="FF18211F"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF5B6864"/><name val="Calibri"/></font><font><b/><sz val="20"/><color rgb="FFD9622B"/><name val="Calibri"/></font><font><sz val="9"/><color rgb="FF5B6864"/><name val="Calibri"/></font><font><i/><sz val="11"/><color rgb="FF5B6864"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF22302C"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F4F0"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="36">'+xf(0,0)+xf(0,3,2)+''.join(xf(i,0) for i in ids)+''.join(xf(i,1) for i in ids)+xf(0,2)+''.join(xf(173+i,0) for i in range(7))+xf(14,0)+card(0,4)+''.join(card(i,5) for i in ids)+xf(0,7)+card(0,6)+'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" indent="1"/></xf>'+'</cellXfs><dxfs count="4">'+''.join(f'<dxf><font><color rgb="FF{a}"/></font><fill><patternFill><bgColor rgb="FF{b}"/></patternFill></fill></dxf>' for a,b in (('18211F','F6F8F5'),('9C1C0B','FBDDD5'),('235C36','D9EBD9'),('7A5200','FCEFC9')))+'</dxfs></styleSheet>'
     files['xl/workbook.xml']=HEAD+f'<workbook xmlns="{X}" xmlns:r="{R}"><sheets>'+''.join(f'<sheet name="{esc(p["name"])}" sheetId="{n}" r:id="rId{n}"/>' for n,p in enumerate(parts,1))+'</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>'
     files['xl/_rels/workbook.xml.rels']=rels(*(('worksheet',f'worksheets/sheet{n}.xml') for n in range(1,len(parts)+1)),('styles','styles.xml'));files['_rels/.rels']=rels(('officeDocument','xl/workbook.xml'))
     files['[Content_Types].xml']=types('',over).replace('officedocument..','officedocument.')
     return pack(files),'; '.join(said)
 
-# ---- PowerPoint
+# Documents and presentations have their own designers.
+def docx(text):
+    import paper
+    return paper.docx(text)
 def pptx(text):
-    text,size,font=settings(text)
-    slides=[]
-    for l in text.replace('\r','').split('\n'):
-        s=l.strip()
-        if m:=re.match(r'#{1,3} +(.+)',s):slides.append([bare(m[1]),[]])
-        elif s and not re.fullmatch(r'-{3,}',s):
-            if not slides:slides.append([bare(s),[]])
-            else:slides[-1][1].append((bool(re.match(r'(?:[-*•]|\d+[.)]) +',s)),re.sub(r'^[-*•] +','',s)))
-    if not slides:raise ValueError('That presentation would be empty. Start every slide with "# its title".')
-    empty=[t for t,b in slides[1:] if not b]
-    if empty:raise ValueError('These slides have a title and nothing else: '+', '.join(empty[:5])+'. Write lines with "- " below each title.')
-    face=f'<a:latin typeface="{esc(font)}"/>' if font else ''
-    ns=f'xmlns:a="{A}" xmlns:r="{R}" xmlns:p="{P}"'
-    run=lambda t,pt,b=0,color='':f'<a:r><a:rPr lang="en-US" sz="{round(pt*100)}" b="{int(b)}">'+(f'<a:solidFill><a:srgbClr val="{color}"/></a:solidFill>' if color else '')+f'{face}</a:rPr><a:t>{esc(t)}</a:t></a:r>'
-    def box(n,kind,x,y,w,h,paras,anchor='t'):return f'<p:sp><p:nvSpPr><p:cNvPr id="{n}" name="{"Title" if n==2 else "Text"} {n}"/><p:cNvSpPr/><p:nvPr><p:ph type="{kind}"{"" if n==2 else " idx=" + chr(34) + "1" + chr(34)}/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm></p:spPr><p:txBody><a:bodyPr anchor="{anchor}"><a:normAutofit/></a:bodyPr><a:lstStyle/>{paras}</p:txBody></p:sp>'
-    bar=lambda x,y,w,h:f'<p:sp><p:nvSpPr><p:cNvPr id="9" name="Line"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="E8703A"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>'
-    tree=lambda inner:'<p:cSld>{}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>'+inner+'</p:spTree></p:cSld>'
-    def slide(k,title,body):
-        first=k==0 and len(body)<=3 and not any(d for d,_ in body)
-        room=len(body)+sum(len(t)//62 for _,t in body);pt=size or (28 if room<=6 else 24 if room<=8 else 20 if room<=11 else 16)
-        if first:inner=bar(838200,3500000,1400000,57150)+box(2,'title',838200,1500000,10515600,1900000,'<a:p>'+run(title,54,1)+'</a:p>','b')+box(3,'body',838200,3750000,10515600,1500000,''.join('<a:p><a:pPr marL="0" indent="0"><a:buNone/></a:pPr>'+run(bare(t),24,0,'595959')+'</a:p>' for _,t in body) or '<a:p><a:endParaRPr lang="en-US"/></a:p>')
-        else:inner=bar(838200,1480000,1400000,45720)+box(2,'title',838200,460000,10515600,960000,'<a:p>'+run(title,38,1)+'</a:p>','b')+box(3,'body',838200,1800000,10515600,4500000,''.join(('<a:p><a:pPr marL="342900" indent="-342900"><a:spcBef><a:spcPts val="900"/></a:spcBef><a:buFont typeface="Arial"/><a:buChar char="•"/></a:pPr>' if d else '<a:p><a:pPr marL="0" indent="0"><a:spcBef><a:spcPts val="900"/></a:spcBef><a:buNone/></a:pPr>')+''.join(run(x,pt,b) for x,b,_ in words(t))+'</a:p>' for d,t in body))
-        return HEAD+f'<p:sld {ns}>'+tree(inner).replace('{}','')+'<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>'
-    n=len(slides)
-    color=lambda name,v:f'<a:{name}><a:srgbClr val="{v}"/></a:{name}>'
-    fills='<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'*3
-    theme=HEAD+f'<a:theme xmlns:a="{A}" name="NEXUS"><a:themeElements><a:clrScheme name="NEXUS">'+''.join(color(*x) for x in (('dk1','1A1A1A'),('lt1','FFFFFF'),('dk2','2F2F2F'),('lt2','F2F2F2'),('accent1','E8703A'),('accent2','6B8E23'),('accent3','A5A5A5'),('accent4','C9A227'),('accent5','5F6B6D'),('accent6','8C3B1F'),('hlink','B4501F'),('folHlink','7F7F7F')))+'</a:clrScheme><a:fontScheme name="NEXUS"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="NEXUS"><a:fillStyleLst>'+fills+'</a:fillStyleLst><a:lnStyleLst>'+'<a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>'*3+'</a:lnStyleLst><a:effectStyleLst>'+'<a:effectStyle><a:effectLst/></a:effectStyle>'*3+'</a:effectStyleLst><a:bgFillStyleLst>'+fills+'</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>'
-    back='<p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>'
-    holders=box(2,'title',838200,460000,10515600,960000,'<a:p><a:r><a:rPr lang="en-US"/><a:t>Title</a:t></a:r></a:p>')+box(3,'body',838200,1800000,10515600,4500000,'<a:p><a:r><a:rPr lang="en-US"/><a:t>Text</a:t></a:r></a:p>')
-    files={'[Content_Types].xml':types('presentationml',[('ppt/presentation.xml','presentation.main'),('ppt/slideMasters/slideMaster1.xml','slideMaster'),('ppt/slideLayouts/slideLayout1.xml','slideLayout'),*((f'ppt/slides/slide{i}.xml','slide') for i in range(1,n+1))]).replace('</Types>','<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/></Types>'),
-        '_rels/.rels':rels(('officeDocument','ppt/presentation.xml')),
-        'ppt/presentation.xml':HEAD+f'<p:presentation {ns}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>'+''.join(f'<p:sldId id="{255+i}" r:id="rId{i+1}"/>' for i in range(1,n+1))+'</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>',
-        'ppt/_rels/presentation.xml.rels':rels(('slideMaster','slideMasters/slideMaster1.xml'),*(('slide',f'slides/slide{i}.xml') for i in range(1,n+1)),('theme','theme/theme1.xml')),
-        'ppt/slideMasters/slideMaster1.xml':HEAD+f'<p:sldMaster {ns}>'+tree(holders).replace('{}',back)+'<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>',
-        'ppt/slideMasters/_rels/slideMaster1.xml.rels':rels(('slideLayout','../slideLayouts/slideLayout1.xml'),('theme','../theme/theme1.xml')),
-        'ppt/slideLayouts/slideLayout1.xml':HEAD+f'<p:sldLayout {ns} type="obj">'+tree(holders).replace('<p:cSld>','<p:cSld name="Title and text">').replace('{}','')+'<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>',
-        'ppt/slideLayouts/_rels/slideLayout1.xml.rels':rels(('slideMaster','../slideMasters/slideMaster1.xml')),'ppt/theme/theme1.xml':theme}
-    for i,(title,body) in enumerate(slides,1):
-        files[f'ppt/slides/slide{i}.xml']=slide(i-1,title,body);files[f'ppt/slides/_rels/slide{i}.xml.rels']=rels(('slideLayout','../slideLayouts/slideLayout1.xml'))
-    return pack(files),f'{n} slides: '+', '.join(t[:40] for t,_ in slides[:12])
-
+    import deck
+    return deck.pptx(text)
 MAKE={'.docx':docx,'.xlsx':xlsx,'.pptx':pptx}
 def make(kind,text):
     """(the finished file, what is in it). Every part is read once, so a broken file is never saved."""
     text=re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]','',text)
     data,said=MAKE[kind](text)
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        for name in z.namelist():xml.fromstring(z.read(name))
+        for name in z.namelist():
+            if name.endswith(('.xml','.rels')):xml.fromstring(z.read(name))
     return data,said
 def read(path):
     """The words in such a file."""
@@ -460,7 +516,7 @@ def read(path):
                 for p in part('word/document.xml').iter(f'{{{W}}}p'):out.append(''.join(t.text or '' for t in p.iter(f'{{{W}}}t')))
             elif kind=='.pptx':
                 for i,n in enumerate(sorted((n for n in names if re.fullmatch(r'ppt/slides/slide\d+\.xml',n)),key=by),1):
-                    out.append(f'Slide {i}');out+=[''.join(t.text or '' for t in p.iter(f'{{{A}}}t')) for p in part(n).iter(f'{{{A}}}p')]
+                    out.append(f'Slide {i}');out+=[''.join(t.text or '' for r in p.iter(f'{{{A}}}r') for t in r.iter(f'{{{A}}}t')) for p in part(n).iter(f'{{{A}}}p')]
             else:
                 shared=[''.join(t.text or '' for t in s.iter(f'{{{X}}}t')) for s in part('xl/sharedStrings.xml').iter(f'{{{X}}}si')] if 'xl/sharedStrings.xml' in names else []
                 for n in sorted((n for n in names if re.fullmatch(r'xl/worksheets/sheet\d+\.xml',n)),key=by)[:5]:

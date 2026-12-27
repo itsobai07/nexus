@@ -1,8 +1,8 @@
 """NYX's hands and eyes in any ordinary app: look at the controls, press them, type, use shortcuts, look at a picture of the window,
 and make or arrange files. The user allows an app once for a job. Sending, buying, deleting and the like get their own card every time."""
 from pathlib import Path
-import re,time
-import control,file_requests,interaction,nyx,operations,tasks
+import json,re,time
+import control,file_requests,interaction,nyx,operations,tasks,trust
 
 ALLOWED=600             # seconds one yes for an app lasts
 SHOWN,LINES=130,45
@@ -15,13 +15,20 @@ CHATS=re.compile(r'whatsapp|discord|telegram|slack|teams|signal|messenger|outloo
 def find(app):
     """The one open window he means."""
     rows=[r for r in operations.window_matches(app) or [r for r in tasks.apps() if r['name'].casefold()==called.get(app.casefold())] if not str(r.get('title','')).startswith('NEXUS // ')]
-    if not rows:raise ValueError(f'No window of {app} is open. Open it first with do("open {app}").')
+    if not rows:raise ValueError(where_else(app) or f'No window of {app} is open. Open it first with do("open {app}").')
     good=[r for r in rows if interaction.eligible(r) or r.get('state')=='minimized' and interaction.eligible(dict(r,state='normal'))]
     if not good:raise ValueError(tasks.ADMIN if rows[0].get('admin') else f'I may not work in {app}. Terminals, password managers and Windows security stay with him.')
     row=next((r for r in good if r.get('active')),good[0])
     # A question of the app stands in front and blocks the rest. Then that is the window to work in.
     return tasks.dialog(row) or row
 
+def where_else(app):
+    """Windows of NEXUS and pages in its browser are no apps of Windows. He gets the right tool named."""
+    import brain,browser
+    name=app.casefold().replace('nexus','').strip()
+    if name in brain.OWN and name!='browser':return f'{app} is a window of NEXUS. Use the tool nexus: open, look, press and type with its numbers.'
+    if name in ('browser','gmail','mail','youtube') or browser.running() and any(name and name in (t.title+' '+t.url).casefold() for t in browser._tabs.values()):return f'{app} stands in the browser of NEXUS. Use the tool web: look, click and type with its numbers.'
+    return ''
 called={}       # the name he or NYX used for an app: its program. "X-11 PRO Gaming mouse" opens a window called "Mouse Drive Beta" 
 
 def front(row,stopped):
@@ -59,7 +66,7 @@ def look(mind,app):
 def permit(mind,row):
     """None when he already allowed this app for this job, else a card."""
     if SECRET_PAGE.search(row['title']):raise ValueError('This page is about signing in or paying. That part is his.')
-    if mind.talk.allowed.get(row['name'].casefold(),0)>time.monotonic():return None
+    if trust.free() or mind.talk.allowed.get(row['name'].casefold(),0)>time.monotonic():return None
     return mind.session.review('hands',(row['name'],row['title'],mind.said),mind.ticket,tab=mind.tab)
 
 def press(mind,app,number):
@@ -78,7 +85,7 @@ BOX=(['ctrl','shift','p'],['f1'],['ctrl','p'],['ctrl','g'],['ctrl','f'],['ctrl',
 RUNS=re.compile(r'terminal|\brun\b|debug|\btask\b|\bexec|install|uninstall|trust|sign|settings sync|developer',re.I)
 def write(mind,app,number,text):
     nyx.safe_text(text)
-    if nyx.has_secret(text) or interaction.private_text(text):raise ValueError('That looks private. He types passwords and codes himself.')
+    if interaction.tells_secret(text):raise ValueError('This text tells a password, a code or a card number. Write it without that. Passwords he types himself.')
     row=front(find(app),mind.stopped)
     chat=CHATS.search(row['name']+' '+row['title'])
     if number:
@@ -112,12 +119,14 @@ def shortcut(mind,app,text):
 
 def point(mind,app,text):
     """A place in the last picture, in thousandths of its width and height."""
-    m=re.fullmatch(r'\s*(\d{1,4})\s*[, ]\s*(\d{1,4})\s*',text)
-    if not m or max(int(m[1]),int(m[2]))>1000:raise ValueError('Give the place as "x,y", each from 0 to 1000.')
+    m=re.fullmatch(r'\s*(?:(click|double|right|move|drag|scroll)\s*:?\s+)?(\d{1,4})\s*[, ]\s*(\d{1,4})(?:\s*(?:to|>|-)\s*(\d{1,4})\s*[, ]\s*(\d{1,4})|\s+(up|down)(?:\s+(\d{1,2}))?)?\s*',text,re.I);kind=(m[1] or 'click').casefold() if m else ''
+    if not m or max(int(v or 0) for v in (m[2],m[3],m[4],m[5]))>1000 or (kind=='drag')!=bool(m[4]) or (kind=='scroll')!=bool(m[6]):raise ValueError('Give the place as "x,y", each from 0 to 1000. Also: "double x,y", "right x,y", "move x,y", "drag x,y to x,y", "scroll x,y down 5".')
     row=front(find(app),mind.stopped)
     if mind.pictured!=row['hw']:raise ValueError('Use action "see" first, then point into that picture.')
-    control.click(row,int(m[1])/1000,int(m[2])/1000)
-    return after(mind,app,'Clicked there.')
+    at=lambda a,b:(int(a)/1000,int(b)/1000)
+    if kind=='click':control.click(row,*at(m[2],m[3]))
+    else:control.mouse(row,kind,at(m[2],m[3]),at(m[4],m[5]) if m[4] else None,(1 if (m[6] or '').casefold()=='up' else -1)*min(30,int(m[7] or 5)))
+    return after(mind,app,{'click':'Clicked there.','double':'Double clicked there.','right':'Right clicked there. Its menu may be open: see.','move':'The mouse rests there.','drag':'Dragged it.','scroll':'Scrolled.'}[kind])
 
 def see(mind,app):
     row=front(find(app),mind.stopped)
@@ -169,13 +178,14 @@ def work(mind,app,action,number,text):
 
 # ---- Files. Only inside his own folders, and never over something that is already there.
 ROOTS=('Desktop','Documents','Downloads','Pictures','Music','Videos','NEXUS')       # NEXUS is the storage of NEXUS itself
+DOTTED=re.compile(r'\.[A-Za-z][\w-]*(?:\.[\w-]+)*')      # .gitignore, .claude-plugin, .env.example belong to many projects
 def place(path,must=None):
     """A path like Desktop/David/main.py, checked part by part."""
     parts=[p for p in re.split(r'[\\/]+',path.strip().strip('"')) if p]
     home=[p for p in str(operations.HOME).replace('\\','/').split('/') if p]
     if len(parts)>len(home) and [p.casefold() for p in parts[:len(home)]]==[p.casefold() for p in home]:parts=parts[len(home):]
     root=next((r for r in ROOTS if parts and r.casefold()==parts[0].casefold()),None)
-    if not root or any(not file_requests.plain_name(p) or len(p)>120 for p in parts[1:]):raise ValueError('Give a path inside '+', '.join(ROOTS)+', like Desktop/David/main.py.')
+    if not root or any(not (file_requests.plain_name(p) or DOTTED.fullmatch(p) and p.casefold() not in ('.git','.ssh')) or len(p)>120 for p in parts[1:]):raise ValueError('Give a path inside '+', '.join(ROOTS)+', like Desktop/David/main.py.')
     full=operations.HOME/root
     for part in parts[1:]:
         if full.exists() and not operations.ordinary(full):raise ValueError('I do not follow links or special folders.')
@@ -186,6 +196,9 @@ def place(path,must=None):
 RISKY=re.compile(r'\.(?:exe|com|scr|msi|bat|cmd|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|hta|reg|lnk|url|pif|cpl|dll|sys|jar|scf|inf)$',re.I)
 def inside(path):return str(path.relative_to(operations.HOME)).replace('\\','/')
 
+def starts(full):
+    """A file that Windows would start by a double click. A .js inside a project folder of NEXUS is the code of a page or an extension."""
+    return bool(RISKY.search(full.name)) and not (full.suffix.casefold()=='.js' and free_place(full.parent))
 def free_place(full):
     """The storage of NEXUS: NYX may arrange everything there. Undo and the Recycle Bin stay behind it."""
     import explorer
@@ -216,6 +229,10 @@ def near(mind,path):
         parts=[p for p in re.split(r'[\\/]+',path.strip()) if p]
         if parts and parts[0].casefold()=='nexus':parts=parts[1:]
         name=next((n for n in explorer.SHELVES if parts and n.casefold()==parts[0].casefold()),None)
+        # The same place on the other side: Pictures/Screenshots exists in Windows and in NEXUS.
+        for other in ('/'.join(parts),'NEXUS/'+'/'.join(parts)) if name else ():
+            try:return place(other,True)
+            except ValueError:pass
         if not name or len(parts)!=2:raise
         plain=lambda n:re.sub(r'[\W_]+','',n.casefold())
         both={plain(p.name):p for base in (operations.HOME/'OneDrive'/name,operations.HOME/name,explorer.storage()/name) if base.is_dir() for p in base.iterdir()}
@@ -253,7 +270,7 @@ def changed(old,text):
     return new
 def edit(mind,full,new):
     """Changes a file. His own files show a card with the lines first, and undo brings the old text back."""
-    if RISKY.search(full.name):raise ValueError('I do not write files that Windows starts by a double click, such as '+full.suffix+'.')
+    if starts(full):raise ValueError('I do not write files that Windows starts by a double click, such as '+full.suffix+'. In a project use .py, or .js in its own folder.')
     if nyx.has_secret(new) and not nyx.has_secret(content(full)):raise ValueError('That text looks like it holds a key or password.')
     if full in mind.talk.made or free_place(full):return write_over(mind.session,full,content(full),new,mind.talk.made)
     return mind.session.review('files',('edit',str(full),new,content(full)),mind.ticket,tab=mind.tab)
@@ -275,7 +292,7 @@ def own_texts():
     except (OSError,ValueError):return {}
 def keep_text(full,text):
     import json
-    found=own_texts();found.pop(str(full),None);found[str(full)]=[round(full.stat().st_mtime,2),text[:12000]]
+    found=own_texts();found.pop(str(full),None);found[str(full)]=[round(full.stat().st_mtime,2),text[:30000]]
     nyx.DATA.mkdir(parents=True,exist_ok=True);(nyx.DATA/'made.json').write_text(json.dumps(dict(list(found.items())[-40:]),ensure_ascii=False),encoding='utf8')
 def files(mind,action,path,text):
     s,mine=mind.session,mind.talk.made
@@ -293,7 +310,7 @@ def files(mind,action,path,text):
         return dict(message='Created the folder '+inside(full)+'.')
     if action=='new_file':
         full=place(path)
-        if RISKY.search(full.name):raise ValueError('I do not write files that Windows starts by a double click, such as '+full.suffix+'.')
+        if starts(full):raise ValueError('I do not write files that Windows starts by a double click, such as '+full.suffix+'. In a project use .py, or .js in its own folder.')
         import office
         if full.exists() and full not in mine and str(full) not in own_texts():
             if full.is_dir() or full.suffix.casefold() in office.KINDS or not text.strip():raise ValueError(f'"{full.name}" is already there and is not from me. Use another name.')
@@ -321,7 +338,18 @@ def files(mind,action,path,text):
         s.remember_undo('the file '+full.name,lambda t,f=full,b=before:((f.unlink(),'Removed '+f.name+'.') if b is None else (f.write_bytes(b),'Put the old text back.'))[1])
         return dict(message=('Changed ' if before is not None else 'Created ')+inside(full)+', '+inside_it+'.'+again+mistakes(full,text))
     full=near(mind,path)
-    if action=='edit':return edit(mind,full,changed(content(full),text))
+    if action=='see':
+        import photos
+        return photos.see(mind,full,text)
+    if action=='edit':
+        import office
+        # A Word file is no text file: words written over it would destroy it. His own one is made again from its text, any other is changed in its program.
+        if full.suffix.casefold() in office.KINDS:
+            own=own_texts().get(str(full))
+            if not own or abs(own[0]-full.stat().st_mtime)>=2:raise ValueError(f'"{full.name}" is not from you, or he changed it since. Open it and change it with app set (replace, add, cell), or write a new file.')
+            return files(mind,'new_file',inside(full),changed(own[1],text))
+        if full.suffix.casefold() in ('.pdf','.png','.jpg','.jpeg','.gif','.webp','.zip','.exe','.mp3','.mp4','.doc','.xls','.ppt'):raise ValueError('That is no text file. edit works on text and code.')
+        return edit(mind,full,changed(content(full),text))
     if action=='tidy':
         import finder
         if free_place(full) or full.parent.name=='NEXUS':return finder.tidy(s,dict(path=str(full),go=True))
@@ -352,8 +380,10 @@ def files(mind,action,path,text):
     if action=='delete' and free_place(full):return arrange(s,'delete',full,None)
     if action=='delete':return s.review('files',('delete',str(full),''),mind.ticket,tab=mind.tab)
     target=place(meant(mind,text,full)) if action in ('move','copy') else full.with_name(text.strip())
-    if action=='rename' and (not file_requests.plain_name(text.strip()) or RISKY.search(text) and full.suffix.casefold()!=target.suffix.casefold()):raise ValueError('Use a simple new name.')
+    if action=='rename' and not file_requests.plain_name(text.strip()):raise ValueError('Use a simple new name.')
     if target.is_dir() and action!='rename':target=target/full.name
+    # A text file must not become a program by a new name, no matter with which order.
+    if full.is_file() and starts(target) and full.suffix.casefold()!=target.suffix.casefold():raise ValueError('I do not turn a file into one that Windows starts by a double click, such as '+target.suffix+'.')
     if target.exists():raise ValueError(f'"{target.name}" is already there.')
     if action!='copy' and full not in mine and not (free_place(full) and explorer_free(target)):return s.review('files',(action,str(full),str(target)),mind.ticket,tab=mind.tab)
     return arrange(s,action,full,target,mine)
@@ -461,22 +491,39 @@ def surf(mind,action,number,text):
     if action=='play':
         said=browser.play(nyx.safe_text(text),mind.stopped);browser.shown+=1
         return dict(message=said)
-    if action=='open' and re.search(r'\.html?$',text,re.I) and (text.casefold().startswith('file:') or not re.match(r'https?:',text,re.I)):
+    if action=='open' and re.search(r'\.(?:html?|svg)$',text,re.I) and (text.casefold().startswith('file:') or not re.match(r'https?:',text,re.I)):
         page_=re.sub(r'^file:/*','',browser.urllib.parse.unquote(text),flags=re.I)
         try:full=near(mind,meant(mind,page_))
         except ValueError:full=None
         if full and full.is_file():t=browser.open_tab(browser.own_page(full));browser.shown+=1;return there(t,'Opened '+full.name+' in the browser of NEXUS.')
-    if action in ('open','search'):
-        url='https://duckduckgo.com/?'+browser.urllib.parse.urlencode({'q':nyx.safe_text(text)}) if action=='search' else browser.address(text)
+    if action=='mail':return letter(mind,text)
+    if action=='site':
+        import webread
+        mind.talk.read_web=True;return webread.site(browser.address(text))
+    if action in ('open','search','research'):
+        url='https://duckduckgo.com/?'+browser.urllib.parse.urlencode({'q':nyx.safe_text(text)}) if action!='open' else browser.address(text)
         # After reading a page, an address nobody named could carry something away. Links on a page are pressed, not opened by address.
         host=browser.site(url)
         if action=='open' and getattr(mind.talk,'read_web',False) and not mind.knows(host.split('.')[-2] if '.' in host else host) and host not in {browser.site(t.url) for t in browser._tabs.values()} and host not in {browser.site(u) for u in __import__('actions').SITES.values()}:
-            return mind.session.review('web',('open','',url,0,host),mind.ticket,tab=mind.tab)
+            # A bare address carries nothing away. One with a long tail could.
+            if not (trust.free() and len(url)<=len(host)+60 and '?' not in url and '@' not in url):return mind.session.review('web',('open','',url,0,host),mind.ticket,tab=mind.tab)
         t=browser._tabs.get(browser._active.get('browser')) if browser.running() else None
-        if t and browser.site(t.url)==host or t and action=='search':browser.go(t,url)
+        if t and browser.site(t.url)==host or t and action!='open':browser.go(t,url)
         else:t=browser.open_tab(url)
-        browser.shown+=1
-        return there(t,'Opened '+host+'.')
+        browser.shown+=1;out=there(t,'Opened '+host+'.')
+        if action!='research':return out
+        import webread
+        end=time.monotonic()+12
+        while True:
+            seen,found=set(),[]
+            for i in t.items:
+                to=browser.urllib.parse.urlsplit(i['href']);q=browser.urllib.parse.parse_qs(to.query).get('uddg');link=q[0] if q else i['href']
+                if i['kind']=='link' and link.startswith('http') and not re.search(r'(?:^|\.)duck(?:duckgo|\.ai|\.com)',browser.site(link)) and len(i['name'])>14 and link.split('#')[0] not in seen:seen.add(link.split('#')[0]);found.append((i['name'],link))
+            if len(found)>3 or time.monotonic()>end:break
+            if mind.stopped():raise ValueError('Stopped.')
+            time.sleep(.6);browser.look(t)
+        if not found:return dict(out,message='The search shows no results yet. This is the page now.')
+        return webread.research(text,found)
     t=browser.current()
     if action=='look':return there(t,'Looked.',False)
     if action=='see':
@@ -497,10 +544,20 @@ def surf(mind,action,number,text):
         with browser._lock:browser.arrange()
         return there(tabs[number-1],'This tab is in front now.',False)
     page=dict(name='NEXUS Browser',title=browser.site(t.url))
+    if action=='attach':
+        import study
+        files=[near(mind,meant(mind,p)) for p in text.splitlines() if p.strip()]
+        if not 1<=len(files)<=10:raise ValueError('Give the path of the file, one in each line, up to 10.')
+        for f in files:
+            if not f.is_file():raise ValueError(f'"{f.name}" is a folder. Give files.')
+            if study.private(f):raise ValueError(f'"{f.name}" looks private. He attaches that himself.')
+        if not t.chooser and not 1<=number<=len(t.items):return there(t,'Nothing was attached. Give the number of the attach or upload button from this list.',False)
+        name='' if t.chooser else t.items[number-1]['name']
+        return mind.session.review('web',('attach',t.id,t.url,number,name,tuple((f,f.stat().st_size,f.stat().st_mtime_ns) for f in files)),mind.ticket,tab=mind.tab)
     if action in ('type','click') and not 1<=number<=len(t.items):return there(t,'Nothing was pressed, that number is not on the page. This is the page now, choose from this list.',False)
     if action=='type':
         nyx.safe_text(text)
-        if nyx.has_secret(text) or interaction.private_text(text):raise ValueError('That looks private. He types passwords and codes himself.')
+        if interaction.tells_secret(text):raise ValueError('This text tells a password, a code or a card number. Write it without that. Passwords he types himself.')
         one=browser.item(t,number)
         for address in re.findall(r'[\w.+-]+@[\w.-]+\.\w+',text):
             if not mind.knows(address):raise ValueError('He never said the address '+address+'. Ask him for it.')
@@ -511,6 +568,8 @@ def surf(mind,action,number,text):
         return dict(message='Typed into "'+one['name'][:50]+'". Press enter or the button when it has to be sent.')
     if action=='enter':
         one=getattr(mind,'field',None)
+        # In the line of the receivers, Enter only confirms the address.
+        if one and re.match(r'(?:to|b?cc)\b.*recipients?$|recipients?$',one['name'],re.I):browser.enter(t);return dict(message='The address stands there.')
         if not one or not one['search']:return mind.session.review('web',('enter',t.id,t.url,0,'Enter'),mind.ticket,tab=mind.tab)
         browser.enter(t);return there(t,'Pressed Enter.')
     if action!='click':raise ValueError('Unknown action.')
@@ -525,21 +584,109 @@ def surf(mind,action,number,text):
     browser.press(t,number,one['name'])
     out=there(t,'Pressed "'+one['name'][:60]+'".')
     new=[d for d in browser.downloads if d['id'] not in before]
+    if t.chooser:out['message']+=' It asks for a file now. Use attach with number 0 and the path.'
     if new:out['message']+=' The download of '+new[0]['name']+' has started. It goes to '+str(browser.loads())+'.'
     return out
+# ---- A whole mail in one step. He sees all of it on one card, NEXUS fills it in, attaches the files, waits for them and sends it once.
+def letter(mind,text):
+    import browser,study
+    head,mark,body=text.replace('\r','').partition('\n---\n');said={k:[] for k in ('to','cc','bcc','subject','attach')};draft=False
+    for l in head.split('\n'):
+        m=re.fullmatch(r'\s*(to|cc|bcc|subject|attach|draft)\s*:?\s*(.*?)\s*',l,re.I)
+        if not m:
+            if l.strip():raise ValueError('Write the mail as lines "to: ...", "subject: ...", "attach: path" (one line for each file), then a line with only ---, then the text. Not understood: '+l.strip()[:60])
+            continue
+        if m[1].casefold()=='draft':draft=True
+        elif m[2]:said[m[1].casefold()].append(m[2])
+    people={k:[a.strip(' <>') for l in said[k] for a in re.split(r'[,;\s]+',l) if a.strip(' <>')] for k in ('to','cc','bcc')}
+    if not mark or not body.strip() or not people['to']:raise ValueError('A mail needs "to:", a line with only ---, and its text below.')
+    for a in [a for l in people.values() for a in l]:
+        if not re.fullmatch(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+',a):raise ValueError('"'+a[:60]+'" is no address.')
+        if not mind.knows(a):raise ValueError('He never said the address '+a+'. Ask him for it.')
+    subject=' '.join(' '.join(said['subject']).split())[:200]
+    if interaction.tells_secret(subject+'\n'+body):raise ValueError('This text tells a password, a code or a card number. Write it without that.')
+    files=[near(mind,meant(mind,p)) for p in said['attach']]
+    for f in files:
+        if not f.is_file():raise ValueError(f'"{f.name}" is a folder. Give files, or make a zip first.')
+        if study.private(f):raise ValueError(f'"{f.name}" looks private. He attaches that himself.')
+    if sum(f.stat().st_size for f in files)>25*2**20:raise ValueError('Gmail takes at most 25 MB in one mail.')
+    draft=draft or bool(re.search(r"\b(?:do ?n.?t|not|without) (?:\w+ ){0,2}send|\bdraft\b|before (?:it is |you )?sen[dt]|let me (?:check|see|read)",mind.said,re.I))
+    v=('draft' if draft else 'mail','','https://mail.google.com/',0,subject,(people,body.strip(),tuple((f,f.stat().st_size,f.stat().st_mtime_ns) for f in files)))
+    if draft and trust.free():return web_do(v,mind.stopped)
+    return mind.session.review('web',v,mind.ticket,tab=mind.tab)
+def field_named(t,pattern,seconds,stopped=lambda:False,kinds=('field',)):
+    """(number, control) once it stands there. Gmail needs its time on a slow line."""
+    import browser
+    end=time.monotonic()+seconds
+    while True:
+        if stopped():raise ValueError('Stopped.')
+        try:
+            seen=browser.look(t);found=next(((n,i) for n,i in enumerate(t.items,1) if i['kind'] in kinds and re.search(pattern,i['name'],re.I)),None)
+            if found:return found
+            if 'accounts.google' in t.url or 'signing in' in str(seen.get('note')):raise PermissionError
+        except ValueError:pass
+        except PermissionError:raise ValueError('Gmail is not signed in in the browser of NEXUS. He does that once: menu of the browser, Sign in to Google.') from None
+        if time.monotonic()>end:raise ValueError('Gmail did not show the new mail in time. The internet may be slow. Look at the page.')
+        time.sleep(.5)
+def fill_letter(v,stopped=lambda:False):
+    import browser
+    act,_,_,_,subject,(people,body,files)=v
+    for f,size,when in files:
+        if not f.is_file() or (f.stat().st_size,f.stat().st_mtime_ns)!=(size,when):raise ValueError(f'"{f.name}" changed since the card was shown. Nothing was sent.')
+    url='https://mail.google.com/mail/?'+browser.urllib.parse.urlencode(dict(view='cm',fs='1',tf='cm',to=','.join(people['to']),**({'cc':','.join(people['cc'])} if people['cc'] else {}),**({'bcc':','.join(people['bcc'])} if people['bcc'] else {}),su=subject))
+    t=browser.open_tab(url,show=True);browser.settle(t);n,_=field_named(t,r'message body|^body',75,stopped);browser.write(t,n,body)
+    if files:
+        n,i=field_named(t,r'^attach files',20,stopped,('button',));browser.press(t,n,i['name']);browser.give(t,[f for f,*_ in files]);end=time.monotonic()+60+sum(s for _,s,_ in files)/20000
+        while True:
+            if stopped():raise ValueError('Stopped.')
+            time.sleep(1)
+            # Loaded up means: every name stands there, and no bar runs any more.
+            try:there=browser.run(t,'''(()=>{const s=(document.body.innerText||'')+[...document.querySelectorAll('[aria-label]')].map(e=>e.getAttribute('aria-label')).join(' ');return{text:s.slice(0,60000),busy:!!document.querySelector('[role=progressbar]:not([aria-valuenow="100"])')||/Uploading|Attaching/i.test(s)}})()''') or {}
+            except ValueError:there={}
+            if not there.get('busy') and all(f.name in there.get('text','') for f,*_ in files):break
+            if time.monotonic()>end:raise ValueError('The files did not finish loading up in time. The mail stands in the browser as a draft, nothing was sent.')
+    return t
 def web_card(value):
     import browser
-    act,tab,url,number,name=value
+    if value[0] in ('mail','draft'):
+        import file_requests
+        people,body,files=value[5];return value,'Send this mail?' if value[0]=='mail' else 'Write this mail?',dict(scope='Gmail in NEXUS',button='Send it' if value[0]=='mail' else 'Write it',warning=value[0]=='mail',explanation='NEXUS fills it in, loads the files up and sends it once, from the Gmail account that is signed in in the browser of NEXUS.' if value[0]=='mail' else 'It is only written, not sent.',rows=[dict(label=k.capitalize(),value=', '.join(l)) for k,l in people.items() if l]+[dict(label='Subject',value=value[4] or '(none)'),dict(label='Text',value=body)]+[dict(label='File',value=f.name+', '+file_requests.size(s)) for f,s,_ in files])
+    act,tab,url,number,name,*more=value
     where=browser.site(url)
+    if act=='attach':
+        one=len(more[0])==1
+        return value,'Put '+(more[0][0][0].name if one else str(len(more[0]))+' files')+' on '+where+'?',dict(scope='NEXUS Browser',button='Attach',warning=False,explanation='The file leaves this PC and goes to that site.' if one else 'The files leave this PC and go to that site.',rows=[dict(label='File',value=inside(f)+', '+(f'{size/2**20:.1f} MB' if size>=2**20 else f'{max(1,size//1024)} KB')) for f,size,_ in more[0]]+[dict(label='Page',value=url[:200])])
     title={'open':'Open '+where+'?','enter':'Send this on '+where+'?','click':'Press "'+name[:60]+'" on '+where+'?'}[act]
     return value,title,dict(scope='NEXUS Browser',button={'open':'Open it','enter':'Send it','click':'Press it'}[act],warning=act!='open',explanation='You did not name this site.' if act=='open' else 'This can send, buy, change or delete something. Look at the page first.',rows=[dict(label='Page',value=url[:200])])
-def web_do(value):
+def web_do(value,stopped=lambda:False):
     import browser
-    act,tab,url,number,name=value
+    if value[0] in ('mail','draft'):
+        t=fill_letter(value,stopped);own=re.search(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+',t.title);whose=' From the account '+own[0]+'.' if own else ''
+        if value[0]=='draft':return dict(message='The mail stands in the browser, filled in completely, with '+str(len(value[5][2]))+' files. It is not sent.'+whose)
+        n,i=field_named(t,r'^send\b',15,stopped,('button',));r=web_do(('click',t.id,t.url,n,i['name']));return dict(r,message=r['message']+whose)
+    act,tab,url,number,name,*more=value
     if act=='open':browser.settle(browser.open_tab(url,show=True));return dict(message='Opened '+browser.site(url)+'.')
     t=browser.current(tab)
-    if t.url!=url:raise ValueError('The page changed since the card was shown. Nothing was pressed.')
+    # A mail program changes the end of its address each time it saves the draft. For a file only the page itself has to be the same.
+    if t.url!=url and not (act=='attach' and t.url.split('#')[0]==url.split('#')[0]):raise ValueError('The page changed since the card was shown. Nothing was pressed.')
+    if act=='attach':
+        for f,size,when in more[0]:
+            if not f.is_file() or (f.stat().st_size,f.stat().st_mtime_ns)!=(size,when):raise ValueError(f'"{f.name}" changed since the card was shown. Nothing was attached.')
+        if name:browser.press(t,number,name)
+        browser.give(t,[f for f,*_ in more[0]]);browser.settle(t)
+        return dict(message='The page has '+', '.join(f.name for f,*_ in more[0])+' now and loads it up. Look at the page: only when its name stands there without a progress bar it may be sent.')
     if act=='enter':browser.enter(t)
     else:browser.press(t,number,name)
     browser.settle(t)
+    if SENDS.search(name) or act=='enter':
+        # Sent twice is worse than sent late. So he learns what became of it, and is told not to press again.
+        for _ in range(8):
+            try:seen=browser.look(t)
+            except ValueError:seen={}
+            told=SENT.search(str(seen.get('text',''))[:6000]);gone=act=='click' and t.items and not any(i['name']==name for i in t.items)
+            if told or gone:return dict(message='It is sent'+(': the page says "'+told[0][:60]+'"' if told else ', its button is gone')+'. Do not send it again.')
+            time.sleep(.5)
+        return dict(message='Pressed "'+name[:60]+'". Nothing on the page confirms it yet. It may still be on its way: look once, and never press it a second time. If it stays unclear, tell him so.')
     return dict(message='Pressed "'+name[:60]+'". The page is now "'+t.title[:80]+'".')
+SENDS=re.compile(r'^\W*(?:send|submit|post|publish|reply)\b',re.I)
+SENT=re.compile(r'\b(?:message|e?-?mail|reply|form|answer|comment|post)\s+(?:was |has been |is )?(?:sent|submitted|posted)\b|\b(?:sent|submitted|posted) successfully|\bsuccessfully (?:sent|submitted|posted)|\bthank you for (?:your|signing)[^.\n]{0,40}',re.I)

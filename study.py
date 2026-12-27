@@ -145,16 +145,21 @@ def read(path,wish=''):
     return dict(message=f'{path.name}, part {n} of {parts}.'+more,localText=text[(n-1)*PART:n*PART])
 
 # ---- What went wrong or was corrected before
+LONG=200                # of a long wish its beginning is kept
 def before(said,most=2):
+    import journal
     words=terms(said)
     if len(words)<1:return []
     out=[]
     for r in reversed(_load('experience.json')):
-        w=terms(r.get('said',''));same=len(words&w)/max(1,len(words|w))
+        w=terms(r.get('said',''));same=len(words&w)/max(1,len(w) if len(r.get('said',''))>=LONG else len(words|w))
+        # What only failed may be repaired in a newer NEXUS.
+        if r.get('build') and r['build']!=journal.BUILD:continue
         if same>=.5 and (len(words&w)>=2 or words==w):out.append((same,r))
     out.sort(key=lambda x:-x[0]);tell=[]
     for _,r in out[:most]:
         if r.get('fix'):tell.append(f'''He said "{r['said']}". You did: {r.get('did') or 'only an answer'}. That was wrong, he then said: "{r['fix']}".'''+(f" What worked: {r['way']}." if r.get('way') else ''))
+        elif not r.get('way'):tell.append(f'''"{r['said']}": this did not work last time: {r.get('did')} ({r.get('error','')}). No way was found yet. Do not begin with it again.''')
         else:tell.append(f'''"{r['said']}": this did not work: {r.get('did')}. This did: {r.get('way')}.''')
     return tell
 def experience(row):
@@ -168,13 +173,27 @@ def corrected(previous,said,way):
 def after(mind,previous=None):
     """Called when an answer is ready. previous: the sentence before."""
     said=mind.said.strip();short=lambda steps:', then '.join(s['title'][:90] for s in steps)[:260]
-    if len(said)>200 or nyx.has_secret(said) or mind.error:return
+    if nyx.has_secret(said) or mind.error:return
     good=[s for s in mind.steps if s['state']=='done'];bad=[s for s in mind.steps if s['state']=='failed']
     if corrected(previous,said,short(good[-3:])):return
-    if bad and good and mind.steps[-1]['state']=='done':experience(dict(said=said,did=short(bad[:3]),way=short(good[-3:])))
+    if not bad or nyx.has_secret(short(bad)+short(good)):return
+    import journal
+    # What followed the last failure is what helped.
+    last=max(i for i,s in enumerate(mind.steps) if s['state']=='failed');worked=[s for s in mind.steps[last+1:] if s['state']=='done']
+    if worked:
+        way=short(worked[:3] if len(said)>LONG else good[-3:])
+        experience(dict(said=said[:LONG],did=short(bad[:3]),way=way,**(dict(error=plain_error(mind.steps[last].get('result','')),cure=c) if (c:=next((s['title'][:120] for s in worked if not re.match(r'(?:NEXUS: )?look',s['title'],re.I)),'')) else {})))
+    elif good:experience(dict(said=said[:LONG],did=short(bad[-3:]),error=str(bad[-1].get('result',''))[:120],way='',build=journal.BUILD))
+def plain_error(text):return re.sub(r'\d+|"[^"]*"','#',str(text))[:120]
+def cure(message):
+    """What helped the last time after this message."""
+    want=plain_error(message)
+    return next((r['cure'] for r in reversed(_load('experience.json')) if r.get('cure') and r.get('error')==want),'') if want else ''
 
 # ---- Earlier days, from his own log
 def past(words,day=''):
+    # The day often stands where the words belong.
+    if not str(day).strip() and re.fullmatch(r'\s*(?:today|yesterday|\d{4}-\d\d-\d\d)\s*',str(words),re.I):words,day='',words
     import journal
     from datetime import date,timedelta
     said=' '.join(str(day).casefold().split());when={'today':date.today(),'yesterday':date.today()-timedelta(days=1)}.get(said);want=when.isoformat() if when else said if re.fullmatch(r'\d{4}-\d\d-\d\d',said) else ''

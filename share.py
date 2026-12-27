@@ -20,16 +20,17 @@ def folder():return nyx.DATA/'share'
 def inbox():
     import explorer
     return explorer.storage()/'Downloads'
-def homes():
-    """The addresses of this PC in his own networks. The VPN and the inner networks of Windows are left out."""
+def routes():
+    """The addresses of this PC in his own networks, each with its router ('' without one). The VPN and the inner networks of Windows are left out."""
     try:text=subprocess.run([Path(os.environ.get('SystemRoot','C:/Windows'))/'System32'/'ipconfig.exe'],capture_output=True,timeout=8,creationflags=QUIET).stdout.decode('oem','replace')
     except (OSError,subprocess.SubprocessError,LookupError):return []
     found=[]
     for block in re.split(r'\n(?=\S)',text):
         if re.search(r'WSL|Hyper-V|VMnet1\b|vpn|tunnel',block,re.I):continue
         m=re.search(r'IPv4[^:\n]*:\s*([\d.]+)[^\n]*\n[^:\n]*:\s*(255\.[\d.]+)',block)
-        if m and m[2]!='255.255.255.255' and ipaddress.ip_address(m[1]).is_private and not m[1].startswith('169.254'):found.append(m[1])
+        if m and m[2]!='255.255.255.255' and ipaddress.ip_address(m[1]).is_private and not m[1].startswith('169.254'):r=re.search(r'(?<![\d.])\d+\.\d+\.\d+\.\d+',block[m.end():]);found.append((m[1],r[0] if r else ''))
     return found
+def homes():return [ip for ip,_ in routes()]
 def near(ip):
     """Is this an address at home?"""
     try:a=ipaddress.ip_address(ip)
@@ -114,7 +115,13 @@ def packed(paths):
     if not out:raise ValueError('There is no file to send.')
     return out
 KINDS={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.gif':'image/gif','.webp':'image/webp','.mp4':'video/mp4','.mp3':'audio/mpeg','.pdf':'application/pdf','.txt':'text/plain','.apk':'application/vnd.android.package-archive','.zip':'application/zip'}
+def own():
+    """His paired iPhone with the NEXUS page: no app, nothing to accept, straight through the home Wi-Fi."""
+    import phone
+    return dict(id='nexus-phone',name='iPhone',model='NEXUS page',kind='mobile',ip='',port=0,protocol='nexus',at=time.monotonic()) if phone.kept().get('key') and phone._server else None
 def chosen(key):
+    mine=own();said=str(key).casefold().strip()
+    if mine and (key=='nexus-phone' or re.fullmatch(r'(?:my |the )?(?:iphone|phone|mobile|handy)(?: \(nexus\))?',said)):return mine
     with _lock:
         d=devices.get(key);said=' '.join(str(key).casefold().split());l=sorted(devices.values(),key=lambda d:-d['at'])
         if not d and said:
@@ -133,6 +140,15 @@ def move(way,device,files):
 def send(key,paths=(),text=''):
     """Starts a transfer. The other side has to accept it."""
     d=chosen(key)
+    if d['id']=='nexus-phone':
+        import explorer,phone
+        files=[]
+        for p in paths:
+            f=explorer.full(p)
+            if f.is_dir():
+                to=explorer.storage()/'Downloads';to.mkdir(parents=True,exist_ok=True);f=Path(shutil.make_archive(str(explorer.free_name(to/(f.name+'.zip')).with_suffix('')),'zip',f))
+            files.append(f)
+        m=move('out',d,[(f.name,f.stat().st_size) for f in files] or [('Message',len(text))]);phone.drop(files,text);m.update(state='done',done=m['size'],say='It stands on his phone page.');return m
     if text:data=text.encode('utf8');files=[(data,'message.txt',len(data))]
     else:files=packed(paths)
     m=move('out',d,[(n if not text else 'Message',s) for _,n,s in files]);threading.Thread(target=carry,args=(d,files,text,m),daemon=True).start();return m
@@ -353,12 +369,16 @@ def ask_card():
     a=asking
     return None if not a or a['answer'] is not None else {k:a[k] for k in ('id','name','model','ip','size','text')}|dict(files=a['files'][:200],count=len(a['files']))
 def state():
-    now=time.monotonic()
-    with _lock:return dict(visible=bool(_on.get('servers')),name=me()['alias'],devices=[{**{k:v for k,v in d.items() if k!='at'},'fresh':now-d['at']<180} for d in sorted(devices.values(),key=lambda d:d['name'].casefold())],moves=[{k:v for k,v in m.items() if k!='stop'} for m in reversed(moves)],asking=ask_card())
+    import fastlane
+    now=time.monotonic();own_=own()
+    with _lock:return dict(fast=fastlane.state(),visible=bool(_on.get('servers')),name=me()['alias'],devices=[{**{k:v for k,v in d.items() if k!='at'},'fresh':now-d['at']<180} for d in [*filter(None,[own_]),*sorted(devices.values(),key=lambda d:d['name'].casefold())]],moves=[{k:v for k,v in m.items() if k!='stop'} for m in reversed(moves)],asking=ask_card())
 def handle(s,b):
     do=b.get('do');t=lambda k,most=2000:b[k] if isinstance(b.get(k),str) and len(b[k])<=most else ''
     if do=='state':return state()
     if do=='visible':return visible(b.get('on') is True)
+    if do=='fast':
+        import fastlane
+        fastlane.switch(b.get('on') is True);return state()
     if do=='look':return look()|state()
     if do=='add':
         if not near(t('ip')):raise ValueError('Write the address like 192.168.1.20. It stands in LocalSend on the other device, under the little i.')
@@ -387,16 +407,18 @@ def for_mind(mind,do,device,what):
     if do in ('devices','state'):
         if do=='devices' and not any(time.monotonic()-d['at']<120 for d in devices.values()):look()
         r=state();return dict(message=f"{len(r['devices'])} devices."+('' if r['devices'] else ' On the other device LocalSend has to be open, in the same Wi-Fi.'),localText='\n'.join([d['name']+', '+(d['model'] or d['kind']) for d in r['devices']]+[f"{m['way']}: {m['count']} files, {m['device']}: {m['state']} {m['say']}" for m in r['moves'][:6]]+['Receiving is '+('on' if r['visible'] else 'off. He switches it on in the window "Send".')]))
-    if not devices:look()
-    d=chosen(device)
+    if not devices and not own():look()
+    d=chosen(device);import trust
+    # Onto his own paired phone, and nowhere else, it goes without a question when he wants it like that.
+    straight=d['id']=='nexus-phone' and trust.free()
     if do=='message':
         if not what.strip() or nyx.has_secret(what):raise ValueError('Write the message. Keys and passwords do not go this way.')
-        return mind.session.review('share',(d['id'],(),what[:5000]),mind.ticket,tab=mind.tab)
+        return approved((d['id'],(),what[:5000])) if straight else mind.session.review('share',(d['id'],(),what[:5000]),mind.ticket,tab=mind.tab)
     import hands,interaction
     paths=[str(hands.near(mind,hands.meant(mind,p.strip()))) for p in what.split('\n') if p.strip()]
     if not paths:raise ValueError('Which file? Give its path.')
     if any(interaction.SENSITIVE.search(Path(p).name) or Path(p).suffix.casefold() in ('.pem','.env','.key') for p in paths):raise ValueError('That looks private. He sends it himself in the window "Send".')
-    return mind.session.review('share',(d['id'],tuple(paths),''),mind.ticket,tab=mind.tab)
+    return approved((d['id'],tuple(paths),'')) if straight else mind.session.review('share',(d['id'],tuple(paths),''),mind.ticket,tab=mind.tab)
 def card(v):
     import file_requests
     key,paths,text=v;d=chosen(key);files=packed(paths) if not text else []

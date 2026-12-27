@@ -18,7 +18,7 @@ DATA = HOME_DATA = Path(os.getenv('LOCALAPPDATA') or Path.home()/'.config')/'Nex
 FLASH, PRO = 'deepseek-flash', 'deepseek-v4-pro'
 VOICE = '3a282488a59c4557b2ae958250d3d9a5'
 DOLLAR=1000000
-CAP, FLOOR = DOLLAR*16//10, DOLLAR//2  # USD millionths. The cap never resets on restart. By NitroCrack on 25 December 2026: spend up to $1.60 in total, always leave $0.50.
+FLOOR = 0  # USD millionths that always stay. By NitroCrack on 28 December 2026: use all of it. The limit is the real money in his account, not a sum counted here.
 SYSTEM = (
     "You are NYX, a calm adaptive assistant. Address the user only as NitroCrack. "
     "Be relaxed in everyday chat, precise during operations and analytical for code. "
@@ -69,7 +69,7 @@ def key(provider):
     return read_key(ROOT/'deepseek-api.env','DEEPSEEK_API_KEY')
 
 
-ASSIGNED = re.compile(r'''(?:password|passcode|passphrase|\bpin|api[ _-]?key|secret|token)\w*\s*[:=]{1,2}\s*
+ASSIGNED = re.compile(r'''(?:password|passcode|passphrase|\bpin|api[ _-]?key|secret|token)\w*\s*[:=]{1,2}\s*(?!["']?(?:\$|<|\{|%|\*{3}|x{3}|change|your|example|os\.|env|getenv|process\.))
     (?:(["'])[^"'\n]{4,}\1|(?=[^\s"'(){}\[\],;.]*\d)[^\s"'(){}\[\],;.]{4,})''',re.I|re.X)
 
 def has_secret(text):
@@ -190,12 +190,12 @@ def ledger():
 
 def spending():
     if not (DATA/'usage.sqlite3').exists():
-        return dict(spent=0, today=0, month=0, held=0, cap=CAP)
+        return dict(spent=0, today=0, month=0, held=0)
     with closing(ledger()) as db:
         day=datetime.now().date().isoformat()
         values=db.execute("""SELECT sum(cost),sum(cost*(day=?)),sum(cost*(substr(day,1,7)=?)),
                           sum(cost*held) FROM usage""",(day,day[:7])).fetchone()
-        return dict(zip(('spent','today','month','held'),(v or 0 for v in values)),cap=CAP)
+        return dict(zip(('spent','today','month','held'),(v or 0 for v in values)))
 
 
 _swept=set()
@@ -209,11 +209,9 @@ def sweep():
 def reserve(cost,available):
     with closing(ledger()) as db:
         db.execute('BEGIN IMMEDIATE')
-        total,held=db.execute('SELECT coalesce(sum(cost),0),coalesce(sum(cost*held),0) FROM usage').fetchone()
-        if total+cost>CAP:
-            raise ValueError('DeepSeek development cap reached. Local controls remain available.')
+        held=db.execute('SELECT coalesce(sum(cost*held),0) FROM usage').fetchone()[0]
         if available-held-cost<FLOOR:
-            raise ValueError('Blocked to protect the $0.50 DeepSeek reserve.')
+            raise ValueError(f'The DeepSeek credit is used up (${max(0,available)/DOLLAR:.2f} left). Add money at platform.deepseek.com, then I can think again. Direct orders still work.')
         row=db.execute('INSERT INTO usage(day,cost,held) VALUES (?,?,1)',(datetime.now().date().isoformat(),cost))
         db.commit()
         return row.lastrowid
@@ -241,7 +239,7 @@ def balance(headers):
 
 
 # One balance reading serves a few quick messages. Everything booked since then is taken off first.
-RECHECK,NEAR=300,FLOOR+DOLLAR//4
+RECHECK,NEAR=300,FLOOR+DOLLAR//50
 _reading=None
 def booked():
     with closing(ledger()) as db:return db.execute('SELECT coalesce(sum(cost),0) FROM usage').fetchone()[0]
@@ -254,8 +252,40 @@ def available(headers):
         if left>=NEAR:return left
     before=booked()
     value=balance(headers)
+    before=follow(value,before,now)
     _reading=(now,value,before,DATA)
     return value
+
+def follow(value,book,now):
+    """The account is always right. When the book drifted away from it, the book is put right, so "today" is true too.
+    The account shows a cost some minutes late, so only readings that lie apart count. More money than before means that he topped it up."""
+    global _anchor
+    if not _anchor or _anchor[3]!=DATA or value>_anchor[1]:_anchor=(now,value,book,DATA);return book
+    if now-_anchor[0]<900:return book
+    drift=(_anchor[1]-value)-(book-_anchor[2])
+    if abs(drift)>=DOLLAR//100:
+        with closing(ledger()) as db:db.execute('INSERT INTO usage(day,cost,held) VALUES (?,?,0)',(datetime.now().date().isoformat(),drift))
+        book+=drift
+    _anchor=(now,value,book,DATA);return book
+_anchor=None
+def credit():
+    """What he sees: the real money in the account, read now, less what was spent in the seconds since."""
+    global _reading
+    token=key('deepseek');now=time.monotonic();live=False
+    if not token:return dict(spending(),left=None,live=False,ago=None)
+    try:
+        if not _reading or _reading[3]!=DATA or now-_reading[0]>12:
+            before=booked();value=balance({'Authorization':'Bearer '+token});before=follow(value,before,now);_reading=(now,value,before,DATA)
+        live=True
+    except (OSError,ValueError,http.client.HTTPException):pass
+    r=_reading if _reading and _reading[3]==DATA else None
+    return dict(spending(),left=max(0,r[1]-max(0,booked()-r[2])) if r else None,live=live,ago=round(time.monotonic()-r[0]) if r else None,each=usual())
+def usual():
+    """What one of his last jobs cost on average, so "about 40 more jobs" can be said."""
+    import journal
+    try:costs=[r['cost'] for r in journal.rows()[-400:] if r.get('how')=='mind' and type(r.get('cost')) is int and r['cost']>0][-20:]
+    except (OSError,ValueError,KeyError):costs=[]
+    return round(sum(costs)/len(costs)) if costs else None
 
 def forget_balance():
     global _reading
@@ -347,7 +377,9 @@ def deepseek(job):
     # One step of an approved goal has its own rules and its own single function.
     stepping=job.value.get('goal') is True
     thinking=job.value.get('brain') is True
-    enabled=stepping or thinking or not image and not pro and not job.value.get('talkOnly')
+    # An adviser only thinks and writes. It has no hands.
+    bare=thinking and job.value.get('bare') is True
+    enabled=not bare and (stepping or thinking or not image and not pro and not job.value.get('talkOnly'))
     system=SYSTEM+(assistant_tools.INSTRUCTIONS if enabled else ' Conversation only. No device actions.')
     if stepping:
         import goal
@@ -367,12 +399,12 @@ def deepseek(job):
     if thinking:messages=job.value['messages']
     effort=job.value.get('effort') if thinking else None
     if effort:messages=[m if m['role']!='assistant' or 'reasoning_content' in m else dict(m,reasoning_content='') for m in messages]
-    maximum=4096 if long else 9000 if effort else 3600 if thinking else 2048 if pro else 512
+    maximum=4096 if long else 6000 if bare else 14000 if effort else 9000 if thinking else 2048 if pro else 512
     params=dict(model=job.model,messages=messages,stream=True,stream_options={'include_usage':True},
                 max_tokens=maximum,thinking={'type':'enabled' if pro and not thinking or effort else 'disabled'},**({'reasoning_effort':effort} if effort else {}))
     if thinking:import brain
     if enabled:params.update(tools=goal.TOOLS if stepping else brain.TOOLS if thinking else assistant_tools.TOOLS,tool_choice='required' if stepping else 'auto')
-    tool=brain.Calls() if thinking else assistant_tools.ToolStream(goal.validate if stepping else assistant_tools.validate)
+    tool=brain.Calls() if thinking and not bare else assistant_tools.ToolStream(goal.validate if stepping else assistant_tools.validate)
     body=json.dumps(params,ensure_ascii=False).encode()
     headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'}
     # Before the request, book the most it can cost: peak hours, nothing repeated, the longest answer. The real cost replaces it afterwards.
@@ -385,13 +417,14 @@ def deepseek(job):
     ceiling=math.ceil((input_limit*inp+maximum*out)/100)
     money=available(headers)
     if job.stop.is_set():return
-    slot=reserve(ceiling,money)
     double=peak()
+    pictures=bool(image)+sum(isinstance(m.get('content'),list) for m in messages if thinking)
+    words=body if not pictures else re.sub(rb'data:image/[^"]*',b'',body)
+    # Booked is what it will probably cost, not the highest price thinkable: that one closed the door while there was money.
+    slot=reserve(min(ceiling,likely(job.model,words,pictures,1600,double) or ceiling),money)
     job.cost=ceiling
     job.held=True
     waits=25 if pro or thinking else 20 if image or long else 8
-    pictures=bool(image)+sum(isinstance(m.get('content'),list) for m in messages if thinking)
-    words=body if not pictures else re.sub(rb'data:image/[^"]*',b'',body)
     conn,open_already=dial(waits)
     kept=False
     try:
@@ -413,8 +446,10 @@ def deepseek(job):
                 settle(slot,0)
                 job.cost=0
                 job.held=False
+            if response.status==402:raise ValueError('The DeepSeek credit is used up. Add money at platform.deepseek.com, then I can think again. Direct orders still work.')
             raise ValueError(f'DeepSeek HTTP {response.status}. No retry.')
-        for _ in range(10000):
+        # Each word is a line of its own with an empty one behind it. A whole program or workbook needs tens of thousands.
+        for _ in range(80000):
             if job.stop.is_set():return
             line=response.readline(131073)
             if not line or len(line)>131072:break
@@ -529,13 +564,13 @@ def warm_voice():
     try:keep_line(open_line())
     except OSError:pass
 
-def fish(text,own=False):
+def fish(text,own=False,kind='pcm'):
     text=safe_text(text)
     if len(text)>500 or re.search(r'[\u0600-\u06ff]',text):
         raise ValueError('Use short English sentences for speech.')
     token=key('fish')
     if not token:raise SpeechError('key')
-    body=json.dumps(dict(text=text,reference_id=VOICE,format='pcm',sample_rate=24000,latency='balanced'))
+    body=json.dumps(dict(text=text,reference_id=VOICE,format=kind,latency='balanced',**(dict(sample_rate=24000) if kind=='pcm' else dict(mp3_bitrate=64))))
     headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','model':'s3-pro-free'}
     for attempt in range(2):
         conn,kept=voice_line(attempt>0,own)

@@ -14,7 +14,7 @@ class Balance(unittest.TestCase):
         self.read=Mock(return_value=1400000)
         for name,value in [('nyx.DATA',Path(temp.name)),('nyx.balance',self.read)]:
             guard=patch(name,value);guard.start();self.addCleanup(guard.stop)
-        nyx.forget_balance()
+        nyx.forget_balance();nyx._anchor=None
         self.addCleanup(nyx.forget_balance)
 
     def test_three_quick_messages_ask_once_and_each_cost_is_taken_off(self):
@@ -31,7 +31,7 @@ class Balance(unittest.TestCase):
         nyx.forget_balance()
         nyx.available({})
         self.assertEqual(self.read.call_count,3)
-        nyx.settle(nyx.reserve(660000,1400000),660000)
+        nyx.settle(nyx.reserve(1390000,1400000),1390000)
         nyx.available({})
         self.assertEqual(self.read.call_count,4)
 
@@ -42,11 +42,11 @@ class Balance(unittest.TestCase):
 
     def test_a_dollar_stays_a_dollar_whatever_the_reserve_is(self):
         answer=Mock(status=200);answer.read.return_value=b'{"is_available":true,"balance_infos":[{"currency":"USD","total_balance":"1.19"}]}'
-        with patch('http.client.HTTPSConnection') as http,patch('nyx.FLOOR',250000):
+        with patch('http.client.HTTPSConnection') as http:
             http.return_value.getresponse.return_value=answer
             self.assertEqual(REAL({}),1190000)
-    def test_limits_hold_however_often_a_reading_is_reused(self):
-        for start,expected in ((1700000,'cap'),(1100000,'reserve')):
+    def test_the_real_money_is_the_only_limit(self):
+        for start in (600000,1100000):
             with self.subTest(start=start):
                 (nyx.DATA/'usage.sqlite3').unlink(missing_ok=True)
                 nyx.forget_balance()
@@ -58,8 +58,20 @@ class Balance(unittest.TestCase):
                     nyx.settle(slot,5000)
                     real[0]-=5000
                 else:self.fail('no limit stopped the spending')
-                self.assertGreaterEqual(real[0],nyx.FLOOR)
-                self.assertLessEqual(start-real[0],nyx.CAP)
+                self.assertGreaterEqual(real[0],nyx.FLOOR);self.assertLess(real[0],10000)
+        with self.assertRaisesRegex(ValueError,'credit is used up .*0.00 left.*platform.deepseek.com'):nyx.reserve(5000,2000)
+    def test_the_counter_shows_the_account_and_the_book_follows_it(self):
+        self.read.return_value=600000
+        with patch('nyx.key',return_value='k'):
+            c=nyx.credit();self.assertEqual((c['left'],c['live'],c['ago']),(600000,True,0));nyx.settle(nyx.reserve(3000,600000),4000);self.assertEqual(nyx.credit()['left'],596000);self.assertEqual(self.read.call_count,1)
+            # Another program used the same key: 50000 are gone, the book only knows 4000.
+            self.read.return_value=550000;later=time.monotonic()+1000
+            with patch('time.monotonic',return_value=later):c=nyx.credit();self.assertEqual((c['left'],c['today']),(550000,50000))
+            # He topped it up: that is no negative cost.
+            self.read.return_value=5550000
+            with patch('time.monotonic',return_value=later+1000):c=nyx.credit();self.assertEqual((c['left'],c['today']),(5550000,50000))
+            self.read.side_effect=OSError()
+            with patch('time.monotonic',return_value=later+2000):c=nyx.credit();self.assertEqual((c['left'],c['live'],c['ago']),(5550000,False,1000))
 
 class Prices(unittest.TestCase):
     def test_repeated_text_and_quiet_hours_cost_less(self):

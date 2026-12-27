@@ -44,8 +44,8 @@ def proposal(v):
 def validate(v):
     if isinstance(v,dict) and v.get('brain') is True:
         # Written by brain.py on this PC: the prompt, the conversation and results, already without keys.
-        if set(v)-{'effort'}!={'brain','text','provider','messages','again'} or v.get('effort','low') not in ('low','high') or v['provider'] not in ('flash','pro') or not isinstance(v['messages'],list):raise ValueError('Invalid content.')
-        if len(json.dumps([m for m in v['messages'] if not isinstance(m.get('content'),list)]))>160000:raise ValueError('This conversation is too long. Start a new chat.')
+        if set(v)-{'effort','bare'}!={'brain','text','provider','messages','again'} or v.get('effort','low') not in ('low','high') or v['provider'] not in ('flash','pro') or not isinstance(v['messages'],list):raise ValueError('Invalid content.')
+        if len(json.dumps([m for m in v['messages'] if not isinstance(m.get('content'),list)]))>240000:raise ValueError('This conversation is too long. Start a new chat.')
         return v
     if not isinstance(v,dict) or set(v)-{'text','image','provider','history','talkOnly','lastApp','lastAction','long','goal'}:raise ValueError('Invalid content.')
     provider=v.get('provider','nvidia')
@@ -230,7 +230,8 @@ class Job:
         self.model=route(value,cloud)
         self.cost=0
         self.held=False
-        self.deadline=25 if self.model==nyx.PRO or value.get('brain') or value.get('long') else 20 if 'image' in value else 10 if self.model==nyx.FLASH else 5
+        # A plan is thought through before its first word, so it may take longer than an answer.
+        self.deadline=75 if value.get('bare') else 25 if self.model==nyx.PRO or value.get('brain') or value.get('long') else 20 if 'image' in value else 10 if self.model==nyx.FLASH else 5
         self.suggestion=None
         self.action=None
         self.text=''
@@ -252,7 +253,7 @@ class Job:
             self.first=time.monotonic()-self.start
             if self.cloud and self.first>self.deadline:raise TimeoutError()
         self.text+=text
-        if len(self.text)>16000:raise ValueError('Reply too long.')
+        if len(self.text)>30000:raise ValueError('Reply too long.')
     def run(self):
         try:
             stream(self)

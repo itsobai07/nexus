@@ -18,7 +18,9 @@ class Windows(Base):
         r=self.say('hey make that files thing bigger for me',('do',dict(sentence='maximize files')),'[calm] Big.',page=PAGE);self.assertEqual(r['ui'],[dict(do='maximize',at='files')])
         r=self.say('hey what is in front of you there',('nexus',dict(action='look',value='files')),'[calm] A report and a picture.',page=PAGE)
         self.assertIn('holiday.jpg',json.dumps(self.script.seen[-1]));self.assertNotIn('holiday.jpg',json.dumps(self.script.seen[0]))
-        r=self.say('hey make the settings thing bigger',('nexus',dict(action='maximize',value='settings')),'[worried] Not open.',page=PAGE);self.assertEqual((r['ui'],r['steps'][0]['state']),([],'failed'))
+        # A closed window opens first. Making one small that is not there still fails.
+        r=self.say('hey make the settings thing bigger',('nexus',dict(action='maximize',value='settings')),'[calm] Big.',page=PAGE);self.assertEqual(([u['do'] for u in r['ui']],r['steps'][0]['state']),(['open','maximize'],'done'))
+        r=self.say('hey put the settings thing away',('nexus',dict(action='minimize',value='settings')),'[worried] Not open.',page=PAGE);self.assertEqual((r['ui'],r['steps'][0]['state']),([],'failed'))
 
 class Admin(Base):
     def setUp(self):

@@ -34,3 +34,4 @@ BUILD.Kali=(box,w)=>{let part='Tools',book=null,now=null,have=null,menu=[],mine=
  w.fresh=()=>part==='Yours'?show1(part):fresh();w.section=show1;w.useFile=n=>{kaliFile=n;at='file';step='';last=null;if(!mine.includes(n))mine.unshift(n);if(book)show1('Tools')};drawState();show1(part);fresh();watchState()}
 /* From Files: look at a file in Kali. */
 async function toKali(path){try{toast('The file goes to Kali.');const r=await api('kali',{do:'bring',path},200000);kaliFile=r.file;open('Kali').useFile(r.file)}catch(e){toast(e.message)}}
+BUILD.Kali.parts=['Tools', 'Courses', 'Yours', 'All of Kali']

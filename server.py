@@ -2,12 +2,12 @@ import json,os,signal,sys,threading,secrets,time,subprocess,urllib.parse,re
 from dataclasses import replace
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-import actions,brain,browser,journal,learned,rsalab,kali,phone,share,desk,door,explorer,hands,routines,store,trust,taskman,terminal,icons,stage,livemap,earthview,tasks,nyx,catalog,operations,file_requests,intent,monitor,workspaces,diagnostics,panels,interaction,errors,commands,understand,run,timers,followup,spoken,control,making,goal,shell
+import actions,brain,browser,journal,learned,rsalab,kali,phone,share,desk,door,explorer,hands,routines,store,trust,taskman,terminal,icons,stage,livemap,earthview,tasks,nyx,catalog,operations,file_requests,intent,monitor,workspaces,diagnostics,panels,interaction,errors,commands,understand,run,timers,followup,spoken,control,making,goal,shell,workshop
 
 ROOT=Path(__file__).resolve().parent
 WEB=ROOT/'web'
 ASSETS={'/':'index.html',**{'/'+name:name for name in ['style.css','app.js','state.js','globe.js','voice.js','controller.js','icons.js','format.js','speech.js','handsfree.js']},
-        '/desk':'desk/desk.html',**{'/desk/'+name:'desk/'+name for name in ['desk.css','three.js','scene.js','hud.js','voice.js','nyx.js','door.js','desk.js','apps.js','files.js','lock.js','body.js','world.js','earth.js','hls.js','motion.js','cameras.js','guard.js','manager.js','rsa.js','kali.js','share.js','phone.js','terminal.js','reach.js']}}
+        '/desk':'desk/desk.html',**{'/desk/'+name:'desk/'+name for name in ['desk.css','tick.js','three.js','scene.js','hud.js','voice.js','nyx.js','door.js','desk.js','apps.js','files.js','lock.js','body.js','world.js','earth.js','hls.js','motion.js','cameras.js','guard.js','manager.js','rsa.js','kali.js','share.js','phone.js','terminal.js','reach.js']}}
 def allowed(headers,addr,token):
     return (headers.get('Host')==addr and headers.get('Origin')=='http://'+addr
         and secrets.compare_digest(headers.get('X-NX','').encode(),token.encode()))
@@ -30,14 +30,14 @@ def checked(p):
         'language':lambda v:v=='en',
         'station':lambda v:type(v)==bool,
         'reviewVoice':lambda v:type(v)==bool,
-        'route':lambda v:v in ('flash','pro','nvidia','local'),
+        'route':lambda v:v in ('auto','flash','pro','nvidia','local'),'freedom':lambda v:v in ('risky','ask'),
         'micId':lambda v:isinstance(v,str) and len(v)<=256,
         'offline':lambda v:type(v)==bool,
         'model':lambda v:isinstance(v,str) and models.route(dict(model=v),False)==v,
         'limit':lambda v:type(v)==int and 50<=v<=100,
         'drive':lambda v:isinstance(v,str) and len(v)<=1 and v in 'DEFGHIJKLMNOPQRSTUVWXYZ',
         'log':lambda v:type(v)==bool,
-        'speak':lambda v:type(v)==bool,'mute':lambda v:type(v)==bool,
+        'cage':lambda v:type(v)==bool,'speak':lambda v:type(v)==bool,'mute':lambda v:type(v)==bool,
         'routine':lambda v:isinstance(v,list) and len(v)<=3 and len(set(v))==len(v)
           and all(n in ('Chrome','Files','Notepad','Downloads') for n in v)
     }
@@ -77,6 +77,8 @@ class Session:
         self.stayed=False
         self.trial=None         # number of the job he tests with this sentence
         self.talks={}           # tab: brain.Talk, the conversation of that tab
+        self.desktop=dict(at=0,page={},map={})      # the living desktop page: when it was seen, what is open, and what there is in NEXUS
+        self.errand=None        # what it does for a sentence that came from another place, such as his iPhone
         self.asking=(None,None)
         self.trusting=(None,None)   # card id and the job its button "Always allow" would free
         self.expired=None
@@ -162,6 +164,9 @@ class Session:
     def dispatch(self,op,b):
         handler=OPERATIONS.get(op)
         if not handler:raise ValueError('Unknown request.')
+        if op=='status' and '--desk' in sys.argv:
+            import away
+            away.sign(phone.busy)
         if not door.allows(op):raise ValueError('NEXUS is locked.' if door.who=='locked' else 'Not for guests.')
         # Whatever comes to the front now was asked for here, so it belongs on the stage.
         if op in ('command','confirm','resolve') and stage.on():stage.expect()
@@ -173,9 +178,38 @@ class Session:
 
     def reached(self,b):
         """The desktop page did what NYX asked and says what is there now."""
-        job=self.job
+        job,errand=self.job,self.errand
+        if errand and errand['id']==b.get('id') and isinstance(b.get('out'),dict) and b.get('n') in range(len(errand['ui'])):errand['out'][b['n']]=b['out'];errand['done'].set()
         if isinstance(job,brain.Mind) and job.id==b.get('id') and isinstance(b.get('out'),dict):job.reached(b.get('n'),b['out'])
         return {}
+
+    def living(self):
+        """The desktop of NEXUS, when it is open right now and can do something."""
+        return self.desktop['page'] if door.full() and time.monotonic()-self.desktop['at']<6 else None
+    def seen_desktop(self,b):
+        """What the desktop page says about itself. NYX knows NEXUS from here, so he can never know less than what is really there."""
+        page,book=b.get('page'),b.get('map');d=self.desktop
+        d.update(at=time.monotonic(),page={k:brain.clean(v,300) for k,v in page.items() if k in ('open','front','look') and isinstance(v,str)} if isinstance(page,dict) else {})
+        if isinstance(book,dict):d['map']={brain.clean(w,40):{brain.clean(p,60):brain.clean(about,600) for p,about in list(parts.items())[:40] if isinstance(about,str)} for w,parts in list(book.items())[:40] if isinstance(parts,dict)}
+    def outside(self):
+        """What the desktop has to do for a sentence from another place."""
+        e,job=self.errand,self.job
+        if e:return dict(id=e['id'],ui=[u for u in e['ui'] if u['n'] not in e['out']])
+        if isinstance(job,brain.Mind) and job.tab=='phone' and not job.done:
+            left=[u for u in list(job.ui) if u.get('n') is not None and u['n'] not in job.replies]
+            if left:return dict(id=job.id,ui=left)
+    def carry_out(self,ui,seconds=9):
+        """Let the desktop do what a rule decided, and hear that it really happened."""
+        if not self.living():raise ValueError(brain.CLOSED)
+        e=self.errand=dict(id=secrets.token_hex(10),ui=[dict(u,n=n) for n,u in enumerate(ui)],out={},done=threading.Event());end=time.monotonic()+seconds
+        try:
+            while len(e['out'])<len(ui):
+                if time.monotonic()>end:raise ValueError('The desktop of NEXUS did not answer, so it may not be done.')
+                e['done'].wait(.05);e['done'].clear()
+            bad=next((o['failed'] for o in e['out'].values() if o.get('failed')),None)
+            if bad:raise ValueError(str(bad)[:300])
+        finally:
+            if self.errand is e:self.errand=None
 
     def settings(self,b):
         try:
@@ -221,7 +255,8 @@ class Session:
                 undo=self.last[0] if self.last and self.last[1] and time.monotonic()<=self.last[2] else None,
                 emergency=self.stop_signal,cached=models.cached_tags(),speech='whisper.cpp' if voice.engine() else 'Windows speech',
                 cloud=models.count(),paired=bool(self.peer),version=self.version)
-        if b.get('desk') is True and tab:info.update(share=share.ask_card(),phone=phone.here(),events=routines.events(),browser=browser.shown,music=control.music())
+        if b.get('desk') is True and tab:
+            self.seen_desktop(b);info.update(outside=self.outside(),wantsMap=not self.desktop['map'],share=share.ask_card(),phone=phone.here(),events=routines.events(),browser=browser.shown,music=control.music())
         now=telemetry.snapshot()
         if stage.on():now=dict(now,apps=[dict(r,staged=r['hw'] in stage._mine) for r in now['apps']])
         return {**info,**now}
@@ -355,13 +390,13 @@ class Session:
         begun=time.monotonic();scene=journal.before() if b.get('mind') is True else None
         page=b.get('page')
         actions.at_home(isinstance(page,dict) and page.get('reach') is True and not actions.OTHERS.search(said))
-        try:result=run.own_window(said,b.get('page')) or self.carry(turn,said)
+        try:result=run.own_window(said,b.get('page'),self.desktop['map']) or self.carry(turn,said)
         except (ValueError,OSError) as error:
             journal.rules(said,dict(message=str(error),failed=True),time.monotonic()-begun,job=self.trial)
             raise
         if isinstance(result,dict) and not result.get('job'):journal.rules(said,result,time.monotonic()-begun,self.plan,self.trial,scene)
         # What the rules did alone is part of the conversation too, so "it" and "again" mean the same thing to the mind.
-        if run.thinks(turn) and isinstance(result,dict) and not result.get('job'):self.talk(turn.tab).heard(said,result.get('message') or ('A card asks him: '+result['pending']['title'] if result.get('pending') else 'Started.'))
+        if run.thinks(turn) and isinstance(result,dict) and not result.get('job'):self.talk(turn.tab).heard(said,result['message']+(' (the one inside NEXUS)' if result.get('ui') else ' (the one of Windows, not of NEXUS)' if result['message'] in ('Settings is open.','File Explorer is open.','Task Manager is open.') else '') if result.get('message') else ('A card asks him: '+result['pending']['title'] if result.get('pending') else 'Started.'))
         return result
 
     def answer_card(self,b,said):
@@ -583,7 +618,7 @@ class Session:
         if kind in ('power','bin','closeall','keys'):return control.card(kind,v)
         if kind in ('hands','shortcut','files'):return hands.card(kind,v)
         if kind in ('store','update'):return store.card(v) if kind=='store' else livemap.watch().update_card(v)
-        if kind=='web':return hands.web_card(v)
+        if kind in ('web','work'):return (hands.web_card if kind=='web' else workshop.card)(v)
         if kind=='end':return taskman.card(v)
         if kind=='term':return terminal.card(v if isinstance(v,tuple) else terminal.checked(v))
         if kind=='fans':return v,'Read the fans as administrator?',dict(scope='This PC',button='Read them',explanation='Only a program with administrator rights may ask your laptop for its fan speed. Windows asks you once more itself, for Windows PowerShell from Microsoft. Press Yes there. It only reads and changes nothing.')
@@ -634,7 +669,7 @@ class Session:
         # A job he allowed for good with the button on an earlier card.
         # From his phone every card is asked for, also the ones he allowed for good at the desk.
         job=trust.job(kind,v) if not guest and not card and tab!='phone' else None
-        if job and job in trust.allowed():return run.carry_out(self,kind,v,ticket,tab)
+        if job and job in trust.allowed() or not guest and not card and not trust.risky(kind,v) and trust.free():return run.carry_out(self,kind,v,ticket,tab)
         with self.lock:
             if ticket!=self.version:raise ValueError('Cancelled.')
             if guest:
@@ -666,6 +701,8 @@ def leave(s,b):
     browser.hide()
     s.cancel()
     # What he said on his phone goes on, also when the desk locks.
+    import away
+    away.close_in(phone.busy)
     kept=s.talks.get('phone');s.talks.clear()
     if kept:s.talks['phone']=kept
     return dict(who=door.who)
@@ -675,13 +712,13 @@ OPERATIONS={
     'lines':lambda s,b:spoken.TOUCH,'icons':lambda s,b:icons.wanted(b),'world':lambda s,b:livemap.look(b),'web':lambda s,b:browser.handle(b),'files':explorer.handle,'trust':lambda s,b:trust.handle(b),'routines':lambda s,b:routines.handle(b),'stage':lambda s,b:panels.attention() or {} if b.get('call') is True else stage.setup(b.get('rect'),b.get('front')) or dict(floats=stage.floats()),
     'command':Session.command,'confirm':Session.confirm,'deny':lambda s,b:s.deny(b.get('id')),'status':Session.status,
     'cancel':Session.interrupt,'voice':Session.hear,'resolve':Session.resolve,'settings':Session.settings,
-    'preferences':Session.preferences,'revoke':Session.revoke,'watch':lambda s,b:s.ui.poll(b),'toggle':lambda s,b:panels.toggle(),
+    'preferences':Session.preferences,'revoke':Session.revoke,'watch':lambda s,b:s.ui.poll(b),'toggle':lambda s,b:door.toggle(),
     'features':lambda s,b:dict(actions=[dict(action=k,label=l,hint=h) for k,(l,h) in operations.REGISTRY.items()]),
     'diagnostics':lambda s,b:dict(titles=diagnostics.TITLES,installed=diagnostics.installed()),
     'workspaces':lambda s,b:workspaces.public(),'monitor':lambda s,b:monitor.snapshot(b.get('refresh') is True),
     'catalog':lambda s,b:catalog.public(b.get('refresh') is True),'alias':lambda s,b:catalog.alias(b.get('id'),b.get('alias')),
     'prefer':lambda s,b:catalog.remember(b.get('id')),
-    'memory':lambda s,b:nyx.memory(b),'usage':lambda s,b:nyx.spending(),'log':lambda s,b:journal.handle(b),'learned':lambda s,b:learned.handle(b),'rsa':lambda s,b:rsalab.handle(s,b),'kali':lambda s,b:kali.handle(s,b),'share':lambda s,b:share.handle(s,b),'phone':lambda s,b:phone.handle(s,b),'reached':Session.reached,'taskman':lambda s,b:taskman.handle(b),'terminal':terminal.handle}
+    'memory':lambda s,b:nyx.memory(b),'usage':lambda s,b:nyx.credit(),'log':lambda s,b:journal.handle(b),'learned':lambda s,b:learned.handle(b),'rsa':lambda s,b:rsalab.handle(s,b),'kali':lambda s,b:kali.handle(s,b),'share':lambda s,b:share.handle(s,b),'phone':lambda s,b:phone.handle(s,b),'reached':Session.reached,'taskman':lambda s,b:taskman.handle(b),'terminal':terminal.handle}
 session=Session()
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
@@ -807,7 +844,8 @@ def serve(dispatch):
         panels.marker=f'NEXUS // Command [{http.server_port}]'
         panels.station=session.dispatch('settings',{}).get('station',False)
         if '--desk' in sys.argv:
-            door.who='locked'
+            import away
+            door.who='locked';away.live=True
             url+='/desk'
             stage.tidy()
             nyx.sweep()

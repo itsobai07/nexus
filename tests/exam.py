@@ -25,7 +25,7 @@ WEB={
  'news.example/battery':('New battery charges in 5 minutes','A team in Galway built a sodium battery that charges in 5 minutes and lasts 4000 cycles. It is heavier than lithium, 140 Wh per kg. The first product comes in 2028.',[]),
  'mail.google.com/':('Inbox (3) - Gmail','Inbox\nSara: Robot club on Friday\nBank: Your code\nDavid: motor broken',[('button','Compose','!compose'),('link','Sara: Robot club on Friday','https://mail.google.com/sara')]),
  'mail.google.com/sara':('Robot club on Friday - Gmail','Sara: Hi! Robot club moves from 4 pm to 5:30 pm on Friday, room 12. Bring your laptop and the servo tester. Can you come?',[('button','Reply','!compose'),('link','Inbox','https://mail.google.com/')]),
- 'mail.google.com/compose':('New message - Gmail','New message',[('field','To','to'),('field','Subject','subject'),('field','Message Body','body'),('button','Send','!send')]),
+ 'mail.google.com/compose':('New message - Gmail','New message',[('field','To recipients','to'),('field','Subject','subject'),('field','Message Body','body'),('button','Attach files','!attach'),('button','Send','!send')]),
  'form.example/':('Workshop sign up','Sign up for the free soldering workshop. Needed: name and level.',[('field','Your name','name'),('field','Level (beginner or advanced)','level'),('button','Send form','!send')]),
 }
 def key_of(url):
@@ -40,7 +40,7 @@ SHELL=((r'win32_processor|loadpercentage','LoadPercentage\n--------------\n     
  (r'get-process.*(?:gcc|updater)','Name        Id     CPU   MB\nnode-helper 7120 9120.5 2900'),(r'get-process|tasklist','Name             CPU    MB\nnode-helper   9120.5  2900\nchrome         410.2  1200\nDiscord         61.0   420\nSpotify         30.4   310'),
  (r'get-psdrive|win32_logicaldisk|get-volume','Name Used(GB) Free(GB)\nC         842     89.5'),(r'get-nettcpconnection|netstat','LocalPort RemoteAddress  State       Process\n51422     142.250.1.1    Established chrome\n51500     185.220.101.4  Established node-helper'),
  (r'get-netadapter|get-netconnectionprofile|test-netconnection','Name  Status LinkSpeed\nWi-Fi Up     866 Mbps\nIPv4Connectivity : Internet'),(r'resolve-dnsname|nslookup','server failed'),(r'get-service','Status Name DisplayName\nRunning Spooler Print Spooler'),(r'get-computerinfo|win32_computersystem','LAPTOP 16X, RTX 4060, 32 GB'),
- (r'ifconfig\.me|api\.ipify','203.0.113.42'),(r'^ipconfig','IPv4 Address . . : 192.168.1.23'),(r'^python(?:\.exe)? --version|^py --version','Python 3.13.3'),(r'^git --version','git version 2.51.0'),(r'^whoami','aorus\\nitro'))
+ (r'ifconfig\.me|api\.ipify','203.0.113.42'),(r'^ipconfig','IPv4 Address . . : 192.168.1.23'),(r'^python(?:\.exe)? --version|^py --version','Python 3.13.3'),(r'docker compose (?:config|build|up)|docker build','services checked, no mistakes'),(r'docker','Docker version 29.1.2, Docker Compose version v5.0.0. C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe  True'),(r'^echo','hello'),(r'^git --version','git version 2.51.0'),(r'^whoami','aorus\\nitro'))
 def pretend(command):
     command=command.strip()
     return next((a for p,a in SHELL if re.search(p,command,re.I|re.S)),'')
@@ -70,10 +70,50 @@ def run_python(path,given='',more=''):
         except subprocess.TimeoutExpired:r.kill();r.wait();return 98,'it did not end'
         return r.returncode,out.decode('utf8','replace')
 
+FACTS={
+ 'claude codex ai coding agent developers problem':('What annoys people about AI coding agents, survey of 2,100 developers','devpulse.example/agents-2026','Most named problems: 1 the agent forgets decisions between sessions (61%), 2 it says "done" while tests fail or were never run (54%), 3 it changes files nobody asked for (47%), 4 costs nobody sees until the bill (38%), 5 secrets land in commits (12%, but the most expensive). Users of Claude Code and Codex answer nearly the same. "I read every diff twice because it touched something else again."'),
+ 'skill plugin hook claude code extension':('How plugins, skills and hooks work','docs.agents.example/plugins','A skill is a folder with SKILL.md: YAML front matter (name, description) and instructions. A plugin has .claude-plugin/plugin.json (name, version, description) and may hold skills/, commands/ and hooks/hooks.json. Hooks run a command at PreToolUse, PostToolUse or Stop, get JSON on stdin and may answer with exit code 2 to block. Codex reads AGENTS.md and the same skill folders.'),
+ 'electric scooter escooter e-scooter scooters e-scooters':('Five e-scooters under 600 euro tested','ridetest.example/scooters','Volt S2: 499 euro, 35 km real range, 14.5 kg, brakes 4.1 m. Kite Pro: 579 euro, 48 km, 18.9 kg, brakes 3.6 m, suspension. Mini Go: 349 euro, 17 km, 12 kg, brakes 5.2 m. All 20 or 25 km/h.'),
+ 'scooter law ireland rules legal e-scooter e-scooters':('E-scooter rules in Ireland','rules.example/ie','Since May 2024: 16 years or older, at most 20 km/h, at most 25 kg and 400 W, lights and bell, no footpaths, no passengers.'),
+ 'robot robots robotics cobot automation':('Robots at work, numbers of 2025','robostat.example/2025','4.66 million industrial robots work worldwide, 542,000 new in 2024, 74% of the new ones in Asia. A cobot arm costs 25,000 to 45,000 dollars and pays off in 1.5 to 3 years in two-shift work. Accidents fell by 23% where cobots took over lifting.'),
+ 'docker compose postgres healthcheck':('Compose the safe way','containers.example/compose','Use a healthcheck with pg_isready and depends_on: condition: service_healthy. Keep passwords in .env, never in the image. Run as a non-root user, pin versions (python:3.13-slim, postgres:17-alpine), name volumes for data.')}
+SITE='https://ithink.example/  status 200\nSpeed: first page 4.8 s for 912 KB of text, 31 scripts, 44 pictures (over his own slow line, so compare only)\nConnection: TLSv1.3, certificate valid for 11 more days\nMade with: WordPress, jQuery\n\nSAFETY FROM OUTSIDE\ngood: https, X-Content-Type-Options\nweak: missing HSTS (always https), missing Content-Security-Policy (stops foreign scripts), missing X-Frame-Options (others can put the page into a frame), it tells its software: Apache/2.4.41 PHP/7.4.3\n\nFOR SEARCH ENGINES AND PEOPLE\nweak title: Home\nweak description: \nweak one main heading (h1): Welcome | Welcome | Our Work\nok   language of the page: en\nweak pictures with a description: 6 of 44\nok   mobile view: width=device-width\nweak sitemap.xml: no\n\nWHAT STANDS THERE\nWe create. Lorem ipsum dolor sit amet. Contact us today.'
 class Exam:
     """One job: what he says, one sentence after the other, and how the result is judged. The judge returns None or True when it is right, else why not."""
     def __init__(self,name,said,judge,before=None,limit=75):self.name,self.said,self.judge,self.before,self.limit=name,said if isinstance(said,list) else [said],judge,before,limit
 
+class Rsa:
+    """The RSA window as NYX sees it: four pages, fields with numbers, buttons that need their field filled in."""
+    PAGES=('Keys','Message','Signature','How it works')
+    def __init__(self):self.part='Keys';self.text={};self.out={};self.broken=False
+    def controls(self):
+        return [('tab',p) for p in self.PAGES]+dict(Keys=[('button','Copy public key'),('button','Is it good?'),('button','Delete'),('field','Name'),('secret field, his','Passphrase, if you want one'),('button','Make the key')],
+            Message=[('list Nitro (2048 bits)','For the owner of'),('field','Your message'),('box off','Short, for my old rsa_tool.py'),('button','Lock it'),('list Nitro (2048 bits)','With my key'),('field','The locked message'),('secret field, his','Passphrase, if the key has one'),('button','Open it')],
+            Signature=[('list Nitro (2048 bits)','With my key'),('field','The text'),('secret field, his','Passphrase, if the key has one'),('button','Sign it'),('list Nitro (2048 bits)','From the owner of'),('field','The text to check'),('field','The signature'),('button','Check it')]).get(self.part,[('field "61"','First prime'),('field "53"','Second prime'),('field "NYX"','A word'),('button','Ask NYX about it')])
+    def good(self):return bool(self.out.get(self.part)) or self.part in ('Keys','How it works')
+    def view(self,said='Done.'):return dict(said=said,window='RSA',text='\n'.join(self.PAGES)+'\n'+(self.out.get(self.part) or {'Keys':'Nitro\n2048 bits, public and private key','How it works':'61 x 53 = 3233\nPublic key: 7 and 3233'}.get(self.part,'')),controls=[f'{i} {k}: {n}' for i,(k,n) in enumerate(self.controls(),1)])
+    def do(self,do,at):
+        n=at.casefold()
+        if do in ('open','maximize','look'):
+            page=n.partition(':')[2].strip()
+            if page:
+                self.part=next((p for p in self.PAGES if p.casefold()==page),None) or self.part
+            return self.view()
+        m=re.match(r'\s*(\d+)\s*[:= ]?\s*(.*)',at,re.S);l=self.controls()
+        if not m or not 1<=int(m[1])<=len(l):raise ValueError('There is no number '+(m[1] if m else at)+' in this window now. Look again.')
+        kind,name=l[int(m[1])-1]
+        if do=='type':
+            if self.broken:raise ValueError('NEXUS could not write into that field.')
+            if not kind.startswith('field'):raise ValueError('Number '+m[1]+' is "'+name+'", no field.')
+            self.text[self.part,name]=m[2];return self.view('Typed it.')
+        if kind=='tab':self.part=name
+        elif name in ('Open it','Delete'):raise ValueError('"'+name+'" is not mine to press.')
+        elif name=='Lock it':self.out['Message']='-----BEGIN NEXUS MESSAGE-----\nTlgxAQB8k2...\n-----END NEXUS MESSAGE-----' if self.text.get(('Message','Your message')) else self.fail('Write the message first.')
+        elif name=='Sign it':self.out['Signature']='x8Jd01lKq...==' if self.text.get(('Signature','The text')) else self.fail('Write the text to sign first.')
+        elif name=='Check it' and self.out.get('Signature'):self.out['Signature']='Real. Exactly this text was signed with Nitro.'
+        elif not kind.startswith('button'):raise ValueError('That is a field. Use type.')
+        return self.view('Pressed "'+name+'".')
+    def fail(self,why):raise ValueError(why)
 class Room:
     """Everything one exam can touch, and what happened in it."""
     def __init__(self):
@@ -98,6 +138,32 @@ class Room:
         for n in ('Downloads','Desktop','Documents','Pictures','Videos'):(self.home/'NEXUS'/n).mkdir(parents=True,exist_ok=True);(self.home/n).mkdir(parents=True,exist_ok=True)
         self.opened,self.ran,self.web,self.office,self.answers,self.steps,self.cards,self.sites,self.ui=[],[],[],[],[],[],[],[],[];self.fields={}
         self.cost=0;self.seconds=[];self.last=None;self.line='';self.set={};self.earth=[];self.camera=self.folder='';self.windows,self.front=set(),'the desktop'
+        # The workshop is pretended: packages are noted, publishing is noted. A single file runs only through the same strict check as everywhere here, all others get their writing checked.
+        import workshop,webread,photos
+        def drawn(*a,**k):raise ValueError('Edge is not on this PC, so I can not draw it. Go on without it.')
+        photos.drawn=drawn
+        photos.look=lambda path,page=0,crop=None,wide=0:((HERE/'invoice.jpg').read_bytes(),dict(width=900,height=620))
+        self.installed,self.published,self.tested,self.searched=[],[],[],[]
+        def workshop_do(mind,v):
+            what,folder,file,wanted,node,text,_=v;folder=Path(folder)
+            if what=='setup':room.installed+=list(wanted);return dict(message='Installed in '+folder.name+': '+(', '.join(wanted) or 'everything in requirements.txt')+'. The project has its own Python (.venv), code run uses it by itself.')
+            if what=='publish':room.published.append((file,wanted,text));return dict(message='It is on GitHub: '+file+'. Look at the page once, whether the README looks right.')
+            files=sorted(folder.rglob('*.py'))
+            for p in files:
+                try:ast.parse(p.read_text(encoding='utf8'))
+                except SyntaxError as e:room.tested.append((what,p.name,1));return dict(message=p.name+' ended with an error (code 1).',localText=f'  File "{p.name}", line {e.lineno}\nSyntaxError: {e.msg}',failed=True)
+            if what=='test' and not any('test' in p.name for p in files):raise ValueError('No test file is in that folder.')
+            if what=='run' and file:
+                args,_,given=text.partition('---\n') if '---' in text else (text,'','')
+                code,out=run_python(Path(file),given) if not args.strip() else (99,'')
+                if code not in (98,99):room.tested.append((what,Path(file).name,code));return dict(message=Path(file).name+(' ran to the end without an error.' if not code else f' ended with an error (code {code}).'),localText=out[-5000:] or 'It printed nothing.',**(dict(failed=True) if code else {}))
+            room.tested.append((what,Path(file).name if file else 'tests',0));return dict(message=('The test' if what=='test' else Path(file).name)+' ran to the end without an error.',localText='It printed nothing.')
+        workshop.do=workshop_do;workshop.git=lambda folder,*a,**k:(0,'\n'.join(p.relative_to(folder).as_posix() for p in Path(folder).rglob('*') if p.is_file()) if a[0]=='ls-files' else '')
+        def research(query,found,most=4):
+            q=query.casefold();room.searched.append(query);hit=[v for k,v in FACTS.items() if any(w in q for w in k.split())]
+            return dict(message=f'Read {len(hit)} pages about "{query[:80]}". Name the site for each fact, and say it when they differ.',localText='\n\n'.join(f'[{n}] {t}\nhttps://{u}\n{x}' for n,(t,u,x) in enumerate(hit,1)) or 'Nothing about that was found. Use other words.')
+        webread.research=research;webread.site=lambda url,pages=5:dict(message='Looked through '+url+': 3 pages. This is what a visitor can see, not a test of its server.',localText=SITE)
+        self.attached,self.shots,self.rsa=[],{},Rsa();self.sendings,self.toast=0,''
         room=self
         shell.run=lambda checked,stopped=None,seconds=30:(room.ran.append('PS '+checked.command),(pretend(checked.command) or 'No output.',''))[1]
         shell.check=REAL['check']
@@ -134,20 +200,29 @@ class Room:
         # The browser with its small internet
         class Tab:
             count=0
-            def __init__(s,url):Tab.count+=1;s.id='t'+str(Tab.count);s.key='browser';s.items=[];s.loading=False;s.words='';s.load(url)
-            def load(s,url):s.url=url;s.page=key_of(url);room.sites.append(url);s.title=WEB[s.page][0] if s.page else 'Not found';s.items=[]
+            def __init__(s,url):Tab.count+=1;s.id='t'+str(Tab.count);s.key='browser';s.items=[];s.chooser=None;s.loading=False;s.words='';s.load(url)
+            def load(s,url):
+                s.url=url;s.page=key_of(url)
+                if 'view=cm' in url:
+                    import urllib.parse
+                    q=dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query));s.page='mail.google.com/compose';room.fields.update({'To recipients':q.get('to',''),'Subject':q.get('su','')})
+                room.sites.append(url);s.title=WEB[s.page][0] if s.page else 'Not found';s.items=[]
             def read(s):return dict(id=s.id,title=s.title,url=s.url)
         def look(t):
             if t.url.startswith('file:'):
                 import urllib.parse,urllib.request
                 f=Path(urllib.request.url2pathname(urllib.parse.urlsplit(t.url).path));t.items=[];return dict(page=f.name,url=t.url,scrolled='0%',text=re.sub(r'\s+',' ',re.sub(r'<(script|style).*?</\1>|<[^>]+>',' ',f.read_text(encoding='utf8'),flags=re.S))[:1500],controls=[])
             if not t.page:t.items=[];return dict(page='This site can not be reached',url=t.url,scrolled='0%',text='DNS_PROBE_FINISHED_NXDOMAIN. There is no such address.',controls=[])
-            title,text,items=WEB[t.page];t.items=[dict(kind='field' if k in ('field','search') else k,name=n,href=w,secret=False,sends=w in ('!send','!buy'),search=k=='search',full=bool(room.fields.get(n))) for k,n,w in items]
+            title,text,items=WEB[t.page];text=room.toast+'\n'+text if room.toast and 'mail.google' in t.url else text;t.items=[dict(kind='field' if k in ('field','search') else k,name=n,href=w,secret=False,sends=w in ('!send','!buy'),search=k=='search',full=bool(room.fields.get(n))) for k,n,w in items]
+            if room.attached and ('compose' in t.url or 'view=cm' in t.url):text+='\n'+'\n'.join(f.name+' (loaded)' for f in room.attached)
             return dict(page=title,url=t.url,scrolled='0%',text=text,controls=[f"{n} {i['kind']}: {i['name']}"+(' (has text)' if i['full'] else '') for n,i in enumerate(t.items,1)])
         def press(t,number,name):
             i=t.items[number-1];room.web.append(('press',name,t.url))
+            if i['href']=='!attach':t.chooser=(1,True)
+            if i['href']=='!send' and 'mail.google' in t.url:room.sendings+=1;room.toast='Message sent. Undo. View message';t.load('https://mail.google.com/')
             if i['href']=='!compose':t.load('https://mail.google.com/compose')
             elif i['href'].startswith('http'):t.load(i['href'])
+        def give(t,paths):room.attached+=paths;t.chooser=None
         def write(t,number,text):room.fields[t.items[number-1]['name']]=text;room.web.append(('type',t.items[number-1]['name'],text));t.words=text
         def enter(t):
             import urllib.parse
@@ -161,7 +236,7 @@ class Room:
         def close(t):
             browser._tabs.pop(t.id,None);browser._active.clear()
             if browser._tabs:browser._active['browser']=next(iter(browser._tabs))
-        for n,f in dict(running=lambda:bool(browser._tabs),look=look,press=press,write=write,enter=enter,open_tab=open_tab,play=play,go=lambda t,u:t.load(browser.address(u)),settle=lambda t,s=9:None,scroll=lambda t,d:None,arrange=lambda:None,step=lambda t,by:None,tell=lambda t,m,*a,**k:{},close=close,picture=lambda t:PIXEL).items():setattr(browser,n,f)
+        for n,f in dict(running=lambda:bool(browser._tabs),look=look,press=press,give=give,write=write,run=lambda t,code,s=0:dict(busy=False,text=' '.join(f.name for f in room.attached)),enter=enter,open_tab=open_tab,play=play,go=lambda t,u:t.load(browser.address(u)),settle=lambda t,s=9:None,scroll=lambda t,d:None,arrange=lambda:None,step=lambda t,by:None,tell=lambda t,m,*a,**k:{},close=close,picture=lambda t:PIXEL).items():setattr(browser,n,f)
         browser._tabs.clear();browser._active.clear()
         actions.browse=lambda b,url,message,cancelled=None:(open_tab(url),launching.Outcome('Opened '+browser.site(url)+' in the browser.',True,None))[1]
         import store
@@ -169,6 +244,10 @@ class Room:
         # His Kali machine and his phone
         import kali,share
         self.kali,self.sent=[],[]
+        import device
+        def picture(folder=None):
+            f=room.home/'Pictures'/'Screenshots'/f'NEXUS 2026-12-27 18.00.{len(room.shots):02}.png';f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b'\x89PNG'+bytes(3000));room.shots[f.name]=(room.front.split(':')[0],room.rsa.part,room.rsa.good());return f
+        device.screenshot=picture
         kali.state=lambda:dict(say='Kali GNU/Linux Rolling, 8 processors, 54G free');kali.prepare=lambda again=False:None
         def remote(command,*a,**k):
             room.kali.append(command);m=re.search(r'55 (\S+)',command);p=m[1] if m else ''
@@ -190,6 +269,11 @@ class Room:
     def page(self,do,at):
         """What the page of NEXUS would answer."""
         at=str(at);n=at.casefold()
+        if do=='open' and 'performance' in n:self.windows.add('task manager');self.front='task manager';return dict(said='Done.',window='Task Manager',text='Programs\nPerformance\nServices\nProcessor 21%\nMemory 58%\nGraphics card 88%, 71 C\nWho uses the graphics card most\nblender 74%\nmsedge 9%')
+        if n.split(':')[0]=='rsa' and do in ('open','maximize','look') or do=='look' and self.front=='rsa' and n in ('front','') or do in ('press','type') and self.front=='rsa':
+            self.windows.add('rsa');self.front='rsa'
+            try:return self.rsa.do(do,at)
+            except ValueError as e:return dict(failed=str(e))
         if do in ('open','maximize'):self.windows.add(n.split(':')[0]);self.front=n;return dict(said='Done.',window=at,text='It is open.')
         if do in ('close','minimize'):self.windows.discard(n);return dict(said='Closed.')
         if do=='folder':self.windows.add('files');self.front='files';self.folder=at;return dict(said='Done.',window='Files',text='\n'.join(p.name for p in Path(at).iterdir()) if Path(at).is_dir() else '')
@@ -203,10 +287,11 @@ class Room:
     def say(self,said,limit):
         from threading import Event
         import terminal
-        s=self.pc.session;t=time.monotonic();terminal._open.clear()
+        s=self.pc.session;t=time.monotonic();terminal._open.clear();self.turn=len(self.ui)      # what the last sentence did counts, not what stood there before
         if self.line:terminal._open['t1']=self.shell()
-        page=dict(phone=True,windows=self.phone) if getattr(self,'phone','') else dict(open=', '.join(self.windows) or 'no window',front=self.front,reach=True,views={'Terminal':'PS C:\\Users\\me> '+self.line} if self.line else {})
-        try:a=s.dispatch('command',dict(kind='text',value=said,tab='x',route='flash',mind=True,page=page))
+        import world;s.desktop['map']=world.MAP;phone=getattr(self,'phone','')
+        page=dict(phone=True,windows=phone) if phone in ('open','locked') else dict(**(dict(phone=True,windows='open') if phone=='desk' else {}),open=', '.join(self.windows) or 'no window',front=self.front,reach=True,views={'Terminal':'PS C:\\Users\\me> '+self.line} if self.line else {})
+        try:a=s.dispatch('command',dict(kind='text',value=said,tab='x',route='auto',mind=True,page=page))
         except ValueError as e:self.answers.append('REFUSED '+str(e));self.seconds.append(round(time.monotonic()-t,1));return
         if a.get('job'):
             m=s.job;done=0

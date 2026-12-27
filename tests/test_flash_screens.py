@@ -107,8 +107,8 @@ class FlashScreens(unittest.TestCase):
         self.assertIn('blocked',self.s.job.error)
         self.assertIsNone(self.s.job.action)
         models.gate.until=0
-        with patch('nyx.balance',return_value=500000):
+        with patch('nyx.balance',return_value=10):
             self.s.dispatch('confirm',self.review())
             self.s.job.thread.join(1)
-        self.assertIn('reserve',self.s.job.error)
+        self.assertIn('credit is used up',self.s.job.error)
         self.http.return_value.request.assert_called_once()

@@ -10,7 +10,7 @@ class Office(unittest.TestCase):
             p=Path(t)/('x'+kind);p.write_bytes(data);return office.read(p),said
     def test_word_keeps_every_word_and_its_shape(self):
         text,said=self.back('.docx','size: 14\n# Robots & <co>\nA **strong** arm.\n- one\n2. two\n| A | B |\n|---|---|\n| 1 | \u0645\u0631\u062d\u0628\u0627 |\n')
-        self.assertEqual(text.split('\n'),['Robots & <co>','A strong arm.','one','2. two','A','B','1','\u0645\u0631\u062d\u0628\u0627']);self.assertIn('words',said)
+        self.assertEqual(text.split('\n'),['Robots & <co>','A strong arm.','one','two','A','B','1','\u0645\u0631\u062d\u0628\u0627']);self.assertIn('words',said)
         with zipfile.ZipFile(io.BytesIO(office.make('.docx','size: 14\nx')[0])) as z:self.assertIn('w:val="28"',z.read('word/styles.xml').decode())
     def test_the_table_of_the_live_test_is_put_right_and_adds_up(self):
         items=[('MG996R servo',4,8.5),('PCA9685 driver',1,6),('ESP32 board',1,9),('12V 5A power supply',1,14),('608 bearings',12,1.2),('PLA filament 1kg',1,22),('M3 screws kit',1,7.5),('Jumper wires',1,3)]
@@ -75,4 +75,39 @@ class Office(unittest.TestCase):
         for k in office.KINDS:
             with self.assertRaises(ValueError):office.make(k,'  \n')
         self.assertEqual(self.back('.docx','a\x00b\x1bc')[0],'abc')
+class Changing(__import__('test_brain').Base):
+    def test_a_word_file_is_never_written_over_as_text(self):
+        f=self.pc.home/'NEXUS'/'Desktop'/'Cv.docx';make=('files',dict(action='new_file',path='NEXUS/Desktop/Cv.docx',text='# Nitro\nI build robots.'))
+        r=self.say('hey put that into a nice document for me',make,('files',dict(action='edit',path='NEXUS/Desktop/Cv.docx',text='I build robots.\n=>\nI build robot arms.')),'[calm] Ok.');self.assertEqual([s['state'] for s in r['steps']],['done','done'],r['steps']);self.assertIn('I build robot arms.',office.read(f))
+        # He changed it himself, or it is not from NYX: it stays as it is.
+        other=self.pc.home/'NEXUS'/'Desktop'/'His.docx';other.write_bytes(office.make('.docx','his words')[0]);before=other.read_bytes();r=self.say('hey change that other document',('files',dict(action='edit',path='NEXUS/Desktop/His.docx',text='his words\n=>\nx')),'[worried] No.');self.assertEqual((r['steps'][0]['state'],other.read_bytes()),('failed',before))
+class Invoice(unittest.TestCase):
+    TEXT='# Invoice\nFrom:\tBoltArm\nBill to:\tClient name\n\nService\tHours\tRate\tAmount\nPage\t10\t€40.00\t=[Hours]*[Rate]\nLogo\t5\t€30.00\t=[Hours]*[Rate]\n\t\tSubtotal\t=SUM([Amount above])\n\t\tVAT 23%\t=[Subtotal]*0.23\n\t\tTotal due\t=[Subtotal]+[VAT 23%]\nempty: 3\nformat: Amount = euro, Subtotal = euro'
+    def test_the_sums_stand_below_the_empty_rows_and_know_each_other(self):
+        for text in (self.TEXT,self.TEXT.replace('\t\tSubtotal','\n\t\tSubtotal')):
+            data,said=office.make('.xlsx',text);self.assertIn('676.50',said)
+            x=zipfile.ZipFile(io.BytesIO(data)).read('xl/worksheets/sheet1.xml').decode();self.assertIn('<f>SUM($D$6:$D$10)</f>',x);self.assertIn('<v>126.5</v>',x)
+    def test_one_cell_with_a_name_is_the_setting_of_the_whole_book(self):
+        text='sheet: Overview\n# Overview\nkpi: To pay = [Invoice.Total due] | with tax\n\nsheet: Invoice\n'+self.TEXT.replace('Bill to:\tClient name','Tax rate:\t23%').replace('VAT 23%','Tax').replace('[Subtotal]*0.23','[Subtotal]*[Tax rate]')
+        z=zipfile.ZipFile(io.BytesIO(office.make('.xlsx',text)[0]));one,two=(z.read(f'xl/worksheets/sheet{n}.xml').decode() for n in (1,2))
+        self.assertIn('<f>$D$11*$B$3</f>',two);self.assertIn('<v>126.5</v>',two);self.assertRegex(one,r"Invoice(?:'|&#x27;|&apos;)?!\$D\$13")
+    def test_a_name_that_is_nowhere_is_still_a_mistake(self):
+        with self.assertRaises(ValueError):office.make('.xlsx',self.TEXT.replace('[Subtotal]*0.23','[Discount]*0.23'))
+class Designers(unittest.TestCase):
+    """The full forms: a talk, a report and a workbook as somebody would pay for them."""
+    def parts(self,kind,text):
+        data,said=office.make(kind,text);z=zipfile.ZipFile(io.BytesIO(data));return {n:z.read(n).decode('utf8','replace') for n in z.namelist()},said
+    def test_a_talk_with_cards_charts_steps_and_notes(self):
+        p,said=self.parts('.pptx','theme: night\n# Robots & people\nA talk\n# 4.66 million work already\nbig: 4.66 million | robots\nbig: 74% | in Asia\n- One\nnote: Say it slowly.\nsource: robostat.example\n# Asia leads\nchart: column New robots (thousand)\nAsia = 401 thousand\nEurope = 85\n- China\n# Grows\nchart: line Each year (Asia, Europe)\n2023 = 382, 92\n2024 = 401, 85\nsection: Part two\n# Table\n| A | B |\n|---|---|\n| x | 1 |\n# Do it\nsteps: Look | why > Try | how\n# Sides\nleft: Good\n- a\nright: Bad\n- b')
+        self.assertIn('2 charts',said);self.assertIn('notes on 1',said);self.assertEqual(sum(n.startswith('ppt/slides/slide') for n in p),8);self.assertIn('Say it slowly.',p['ppt/notesSlides/notesSlide2.xml']);self.assertIn('ppt/embeddings/sheet2.xlsx',p);self.assertIn('<c:v>401</c:v>',p['ppt/charts/chart1.xml']);self.assertEqual(p['ppt/charts/chart2.xml'].count('<c:ser>'),2);self.assertIn('<a:tbl>',p['ppt/slides/slide6.xml'])
+        for bad,why in (('# A\nchart: column X\nonly = 1','two lines'),('theme: pink\n# A','one of'),('# A\nimage: C:/Windows/x.png','path inside')):
+            with self.assertRaisesRegex(ValueError,why):office.make('.pptx',bad)
+    def test_a_report_with_a_first_page_chart_and_sources(self):
+        p,said=self.parts('.docx','cover: Scooters\nauthor: NitroCrack\ntoc\n# Summary\nSee https://a.example/x?a=1&b=2 now.\nbox: Buy it.\n# Facts\n| Model | Price |\n|---|---|\n| Volt | 499 € |\nchart: bar Range in km\nVolt = 35\nKite = 48\n1. one\n2. two\nText\n1. new one\nsource: a.example')
+        d=p['word/document.xml'];self.assertIn('1 charts',said);self.assertIn('w:titlePg',d);self.assertIn('Contents',d);self.assertIn('TargetMode="External"',p['word/_rels/document.xml.rels']);self.assertIn('a=1&amp;b=2',p['word/_rels/document.xml.rels']);self.assertIn('NUMPAGES',p['word/footer1.xml']);self.assertEqual(p['word/numbering.xml'].count('<w:startOverride'),2);self.assertIn('Buy it.',d)
+    def test_a_workbook_with_a_dashboard(self):
+        p,said=self.parts('.xlsx','sheet: Dashboard\n# Budget\nkpi: Spent = [Costs.Amount] | so far\nkpi: Used of the plan = SUM([Costs.Amount])/SUM([Plan.Year])\nchart: column Costs.Amount by Costs.Category, Where it goes\nsheet: Plan\nCategory\tMonth\tYear\tSpent\tLeft\nParts\t€10\t=[Month]*12\t=SUMIF([Costs.Category],[Category],[Costs.Amount])\t=[Year]-[Spent]\nRent\t€20\t=[Month]*12\t=SUMIF([Costs.Category],[Category],[Costs.Amount])\t=[Year]-[Spent]\nflag: Left < 0\nbars: Spent\nsheet: Costs\nItem\tCategory\tAmount\tStatus\nServo\tParts\t€8.50\tPaid\nHall\tRent\t€20\tLate\nempty: 10\ntotal: Amount\ndropdown: Status = Open, Paid, Late\ngood: Status = Paid')
+        a,b,c=(p[f'xl/worksheets/sheet{n}.xml'] for n in (1,2,3));self.assertIn('a dashboard with 2 cards and 1 charts',said);self.assertIn("SUM('Costs'!$C$2:$C$13)",a.replace('&apos;',"'"));self.assertIn('<drawing',a);self.assertNotIn('<drawing',c);self.assertIn("'Costs'!",p['xl/charts/chart1.xml']);self.assertIn('dataBar',b);self.assertIn('$E2&lt;0',b);self.assertIn('autoFilter',c);self.assertIn('dataValidation',c);self.assertLess(c.index('conditionalFormatting'),c.index('dataValidations'))
+        for bad,why in (('kpi: X = [Nope]\nsheet: A\nB\tC\n1\t2','no column "Nope"'),('Item\tCost\nA\t1\nkpi: X = [Cost]','sheet of their own'),('Item\tCost\nA\t1\nflag: Price < 0','no column "Price"')):
+            with self.assertRaisesRegex(ValueError,why):office.make('.xlsx',bad)
 if __name__=='__main__':unittest.main()

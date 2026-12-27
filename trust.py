@@ -23,6 +23,16 @@ def job(kind,value):
     if kind=='make':return 'make'
     return None
 
+def free():
+    """His choice in Settings, NYX: only risky things ask. Then work in apps, his own programs and changes that "undo" takes back run at once.
+    Sending, paying, deleting, installing programs, administrator and ending programs ask in every case."""
+    try:return json.loads((nyx.DATA/'preferences.json').read_text(encoding='utf8')).get('freedom')=='risky'
+    except (OSError,ValueError,AttributeError):return False
+def risky(kind,value):
+    """Does this card stay even then?"""
+    if kind=='files':return value[0] not in ('move','rename','edit','tidy')
+    if kind in ('close','make','hands'):return job(kind,value) is None and kind=='close'
+    return kind not in ('layout','fill')
 def words(name):
     what,_,app=name.partition(':')
     app=app[:1].upper()+app[1:]

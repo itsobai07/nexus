@@ -1,5 +1,5 @@
 """The phone server, attacked from every side. The iPhone is made of paper here: a key of its own that signs like Face ID does."""
-import hashlib,http.client,json,os,socket,threading,time,unittest
+import hashlib,http.client,json,os,socket,ssl,threading,time,unittest
 from pathlib import Path
 from unittest.mock import patch
 from cryptography.hazmat.primitives import hashes
@@ -58,13 +58,9 @@ class Phone(Base):
         for op in ('command','confirm','terminal','files2','share','phone','../state','kali'):self.ask(op,status=404)
     def test_other_pages_and_addresses_are_refused(self):
         self.pair()
-        for head in (dict(Origin='https://evil.example'),dict(Origin=None),dict(Origin='null'),dict(Host='evil.example'),dict(Tailscale_Funnel_Request='?1')):self.ask('state',status=403,**head)
+        for head in (dict(Origin='https://evil.example'),dict(Origin=None),dict(Origin='null'),dict(Host='evil.example'),dict(Host='evil.example',X_Forwarded_Host=p.LOCAL)):self.ask('state',status=403,**head)
         self.ask('',path='/',method='GET',status=403,Sec_Fetch_Site='cross-site');page=self.ask('',path='/',method='GET');self.assertIn(b'NEXUS',page);csp=self.head.headers['Content-Security-Policy'];self.assertIn("script-src 'self'",csp);self.assertNotIn('unsafe',csp);self.assertNotIn(b'style="',page);self.assertNotIn(b' onclick',page)
         for path in ('/server.py','/../phone.py','/desk.html','/desk','/phone.json','//etc/passwd'):self.ask('',path=path,method='GET',status=404)
-        # Outside of tests it only answers through Tailscale, and only its owner.
-        with patch.object(p,'LOCAL',None):
-            p.keep(host='laptop.tail1.ts.net',owner='nitro@example.com');h={'Host':'laptop.tail1.ts.net','Origin':'https://laptop.tail1.ts.net'}
-            self.ask('hello',status=403,**h);self.ask('hello',status=403,Tailscale_User_Login='other@example.com',**h);self.ask('hello',Tailscale_User_Login='nitro@example.com',**h)
     def test_the_key_is_checked_strictly(self):
         self.pair();self.ask('bye');good=lambda **m:self.paper.face(self.ask('hello')['ask'],**m)
         bad=[lambda:good(origin='https://evil.example'),lambda:good(type='webauthn.create'),lambda:good(crossOrigin=True),lambda:good(challenge=k.pack(os.urandom(32))),lambda:dict(good(),signature=k.pack(os.urandom(70))),lambda:dict(good(),id=k.pack(b'another')),lambda:{},lambda:dict(good(),data='%%%')]
@@ -78,13 +74,25 @@ class Phone(Base):
         p.keep(wrong=[],closed=None);v=good();self.ask('login',dict(key=v));self.ask('login',dict(key=v),400);login=good();self.ask('away',dict(on=True,key=login),400);self.assertEqual(self.did_,[])
         self.paper.count=7;self.ask('login',dict(key=good()));self.paper.count=6;p.keep(wrong=[],closed=None);self.ask('login',dict(key=good()),400)
     def test_the_key_alone_is_not_enough_without_the_paired_phone(self):
-        self.pair();self.jar.clear();self.ask('login',dict(key=self.paper.face(self.ask('hello')['ask'])),400);self.jar['nxd']='x'*43;self.ask('login',dict(key=self.paper.face(self.ask('hello')['ask'])),400)
+        self.pair();asks=[self.ask('hello')['ask'] for _ in range(8)];self.jar.clear();self.ask('login',dict(key=self.paper.face(asks.pop())),400);self.jar['nxd']='x'*43
+        # Anybody in the Wi-Fi can knock: no question for him, and he can not lock the real phone out.
+        while asks:self.ask('login',dict(key=self.paper.face(asks.pop())),400)
+        h=self.ask('hello');self.assertEqual((h['paired'],h['closed'],'ask' in h),(True,False,False));self.assertFalse(p.kept().get('wrong'))
     def test_guessing_closes_the_door(self):
         p.new_code()
         for i in range(4):self.ask('pair',dict(code='AAAA AAA'+str(i+2)),400)
         self.ask('pair',dict(code='BBBBBBBB'),400);self.assertTrue(self.ask('hello')['closed']);self.ask('pair',dict(code=p.new_code()),403);self.assertTrue(p.handle(self.s,dict(do='state'))['closed']);p.handle(self.s,dict(do='forget'));self.assertFalse(self.ask('hello')['closed']);self.pair()
     def test_a_code_is_short_lived_and_works_once(self):
         c=p.new_code();a=self.ask('pair',dict(code=c));p._code['end']=0;self.ask('paired',dict(key=self.paper.make(a)),400);c=p.new_code();a=self.ask('pair',dict(code=c));b=self.ask('pair',dict(code=c));self.ask('paired',dict(key=self.paper.make(a)),400);self.ask('paired',dict(key=self.paper.make(b)));self.ask('paired',dict(key=self.paper.make(b)),400)
+    def test_his_voice_comes_small_and_silence_has_a_reason(self):
+        import errors,spoken
+        self.pair();asked=[]
+        def fish(text,own=False,kind='pcm'):asked.append(kind);yield b'ID3';yield b'sound'
+        with patch.object(nyx,'fish',fish),patch.object(spoken,'saved',lambda t:None):self.assertEqual(self.ask('voice',dict(text='A new line.')),b'ID3sound')
+        self.assertEqual((asked,self.head.headers['Content-Type']),(['mp3'],'audio/mpeg'))
+        with patch.object(spoken,'saved',lambda t:b'\1\2'*50):self.assertEqual(self.ask('voice',dict(text='Known.'))[:4],b'RIFF')
+        def quiet(text,own=False,kind='pcm'):raise nyx.SpeechError('limit');yield b''
+        with patch.object(nyx,'fish',quiet),patch.object(errors,'record') as log,patch.object(spoken,'saved',lambda t:None):self.assertIn('busy',self.ask('voice',dict(text='Another.'),503)['error']);self.assertIn('limit',str(log.call_args))
     def test_the_session_ends(self):
         self.pair();p._session['last']-=p.IDLE+1;self.ask('state',status=401);self.ask('login',dict(key=self.paper.face(self.ask('hello')['ask'])));p._session['start']-=p.LONGEST+1;self.ask('state',status=401)
     def test_too_much_and_nonsense(self):
@@ -117,6 +125,44 @@ class Phone(Base):
         for bad in ('../../x','x'*16,'%2e%2e'):self.ask('',path='/file/'+bad,method='GET',status=404)
         self.assertEqual(self.ask('',path='/up?name=..%2F..%2Fevil%3A.txt',raw=b'hello')['name'],'evil_.txt');f=explorer.storage()/'Downloads'/'evil_.txt';self.assertEqual(f.read_bytes(),b'hello');self.assertEqual(self.ask('',path='/up?name=evil%3A.txt',raw=b'again')['name'],'evil_ (2).txt');self.ask('',path='/up?name=..',raw=b'x',status=413)
         if os.name=='nt':self.assertIn('ZoneId=3',Path(str(f)+':Zone.Identifier').read_text())
+    def test_a_screenshot_stands_in_the_chat_and_opens_inside_the_page(self):
+        self.pair();self.talk('show me what is on my screen right now bro',('do',dict(sentence='take a screenshot')),'[happy] Here it is.');self.wait(lambda:p._chat[-1]['who']=='nyx');m=self.ask('state')['chat'][-1];self.assertEqual([(f['name'][-4:],set(f)) for f in m['files']],[('.png',{'id','name','where','size','at'})]);self.assertNotIn(str(self.pc.home),str(m));self.assertIn('do not copy',str(self.script.seen[-1]))
+        self.assertEqual(self.ask('',path='/see/'+m['files'][0]['id'],method='GET'),b'x');self.assertEqual((self.head.headers['Content-Type'],self.head.headers['Content-Disposition']),('image/png','inline'))
+        # Only pictures are shown like that. A page or a script never runs here.
+        base=explorer.storage()/'Desktop';base.mkdir(parents=True,exist_ok=True);(base/'a.html').write_text('<script>1</script>');(base/'b.svg').write_text('<svg/>')
+        others=[f for f in self.ask('files')['files'] if f['name'][-4:]!='.png'];self.assertEqual(len(others),2)
+        for f in others:self.ask('',path='/see/'+f['id'],method='GET',status=404)
+        self.ask('bye');self.ask('',path='/see/'+m['files'][0]['id'],method='GET',status=403)
+    def test_watching_the_laptop(self):
+        import screen
+        self.ask('',path='/live',method='GET',status=403);self.pair();shots=[]
+        with patch.object(screen,'jpeg',lambda wide,part,q:shots.append(part) or (b'\xff\xd8picture',2560,1600)):
+            self.assertEqual(self.ask('',path='/live',method='GET'),b'\xff\xd8picture');mark=self.head.headers['X-Mark'];self.ask('',path='/live?was='+mark+'&l=.2&t=.2&r=.6&b=.6',method='GET',status=204);self.assertEqual(shots,[(0,0,1,1),(.2,.2,.6,.6)])
+            for odd in ('l=x','l=.9&r=.1','l=-5&r=99'):self.ask('',path='/live?'+odd,method='GET');self.assertEqual(shots[-1],(0,0,1,1),odd)
+            self.locked=True;self.assertIn('Windows is locked',self.ask('',path='/live',method='GET',status=409)['error']);self.ask('',path='/live?of=web',method='GET',status=409)
+    def test_his_finger_needs_his_face_and_ends_by_itself(self):
+        import control
+        self.pair();p._hand[0]=0;sent=[];x=patch.object(control,'_send',lambda *a:sent.append(len(a)));x.start();self.addCleanup(x.stop);self.addCleanup(p._hand.__setitem__,0,0)
+        for op,b in (('touch',dict(x=.5,y=.5,kind='tap')),('press',dict(text='hi')),('press',dict(key='enter'))):self.ask(op,b,400)
+        self.ask('hand',dict(on=True),400);self.ask('hand',dict(on=True,key=self.key('open')),400);self.assertEqual(sent,[]);self.ask('hand',dict(on=True,key=self.key('hand')));self.assertTrue(self.ask('state')['hand'])
+        with patch.object(p.ctypes,'windll',type('W',(),dict(user32=type('U',(),dict(SetThreadDpiAwarenessContext=lambda *a:1,SetCursorPos=lambda *a:1,GetSystemMetrics=lambda *a:100))()))()) if os.name!='nt' else patch('ctypes.windll.user32.SetCursorPos',lambda *a:1):self.ask('touch',dict(x=.5,y=.5,kind='tap'))
+        self.ask('press',dict(text='Hi \u2713'));self.ask('press',dict(key='enter'));self.assertGreaterEqual(len(sent),6)
+        for bad in (dict(x=2,y=0,kind='tap'),dict(x='1',y=0,kind='tap'),dict(x=.1,y=.1,kind='format')):self.ask('touch',bad,400)
+        for bad in (dict(key='win'),dict(text=''),dict(text='a\x1bb'),dict(text='x'*2001),{}):self.ask('press',bad,400)
+        self.locked=True;self.ask('press',dict(text='1234'),400);self.locked=False;p._hand[0]=time.monotonic()-1;self.ask('press',dict(text='hi'),400)
+    def test_files_go_both_ways_without_an_app(self):
+        import share
+        self.pair();f=explorer.storage()/'Desktop'/'Plan.pdf';f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b'x'*50)
+        self.assertEqual(share.state()['devices'][0]['name'],'iPhone');m=share.send('nexus-phone',[str(f)]);self.assertEqual(m['state'],'done');c=self.ask('state')['chat'][-1];self.assertEqual((c['who'],c['files'][0]['name']),('drop','Plan.pdf'));self.assertEqual(self.ask('',path='/file/'+c['files'][0]['id'],method='GET'),b'x'*50)
+        for said in ('my iphone','phone','iPhone'):self.assertEqual(share.chosen(said)['id'],'nexus-phone',said)
+        # A photo beside a sentence: NYX hears where it lies, and the chat shows it once.
+        v=self.ask('',path='/up?name=IMG.jpg&to=nyx',raw=b'jpg');self.assertEqual(len(self.ask('state')['chat']),1)
+        self.script=__import__('test_brain').Script('[calm] A servo.');x=patch.object(__import__('models'),'Job',self.script);x.start();self.addCleanup(x.stop);self.ask('say',dict(text='bro what is that thing there',files=[v['id'],'nonsense'*2]),400);self.ask('say',dict(text='bro what is that thing there',files=[v['id']]));self.wait(lambda:p._chat[-1]['text']=='A servo.');self.assertIn('NEXUS/Downloads/IMG.jpg',str(self.script.seen[-1]));self.assertEqual(self.ask('state')['chat'][-2]['files'][0]['name'],'IMG.jpg')
+        p.handle(self.s,dict(do='forget'));self.assertIsNone(share.own());self.assertRaises(ValueError,p.drop,[f])
+    def test_the_page_holds_no_download_link(self):
+        # On a Home Screen page an iPhone opens such a link without a way back.
+        import re
+        text=(Path(p.__file__).parent/'web'/'phone'/'phone.js').read_text(encoding='utf8');self.assertFalse(re.findall(r"href\s*=\s*'/(?:file|see)/",text));self.assertIn('navigator.share',text)
     def test_the_laptop(self):
         self.pair();door.who='owner';self.ask('lock',dict(what='nexus'));self.assertEqual(door.who,'locked');self.ask('open',{},400);self.assertEqual(door.who,'locked');self.ask('open',dict(key=self.key('open')));self.assertEqual(door.who,'owner')
         self.ask('away',dict(on=True),400);self.assertNotIn('away',self.did_);self.ask('away',dict(on=True,key=self.key('away')));self.assertEqual((door.who,self.did_[-1]),('locked','away'));self.ask('lock',dict(what='windows'));self.assertEqual(self.did_[-1],'lock')
@@ -139,8 +185,96 @@ class Guard(unittest.TestCase):
             self.assertTrue(away.trusted('NEXUS // Command [1]','msedge.exe'));self.assertTrue(away.trusted('Windows Security','CredentialUIBroker.exe'))
             for title,program in (('NEXUS','msedge.exe'),('Inbox','chrome.exe'),('',''),('Program Manager','explorer.exe'),('Task Manager','Taskmgr.exe')):self.assertFalse(away.trusted(title,program))
         with patch.object(away.panels,'marker',''):self.assertFalse(away.trusted('anything','x.exe'))
+class Cage(unittest.TestCase):
+    """The lock of NEXUS nobody gets past. No real hook, no real lock: a pretend guard notes what it would do."""
+    def setUp(self):
+        self.row=dict(hw=1,active=True);self.locked=False;self.alarms=[];self.covered=[];self.busy=False;test=self
+        class G:
+            def __init__(s,**k):s.how=k;s.ready=threading.Event();s.ready.set();s.ok=True;s.over=False
+            def start(s):pass
+            def alarm(s):test.alarms.append(1);away.let_out('touched')
+            def end(s):s.over=True
+        for x in (patch.object(away,'live',True),patch.object(away.tasks,'win',True),patch.object(away,'Guard',G),patch.object(away,'helper',lambda:type('H',(),dict(poll=lambda s:None,kill=lambda s:None))()),patch.object(away,'windows_locked',lambda:self.locked),patch.object(away.panels,'panel',lambda rows:self.row),patch.object(away.tasks,'apps',lambda:[]),patch.object(away,'cover',self.covered.append),patch.object(away,'logging_in',lambda:False),patch.object(away,'wanted',lambda:True),patch.object(journal,'add',lambda **k:None)):x.start();self.addCleanup(x.stop)
+        self.was=door.who;self.addCleanup(lambda:(setattr(door,'who',self.was),away.let_out()));door.who='locked';wait=threading.Event.wait;x=patch.object(threading.Event,'wait',lambda e,s=None:wait(e,.01 if s==1 else s));x.start();self.addCleanup(x.stop)
+    def until(self,f):
+        end=time.monotonic()+3
+        while not f() and time.monotonic()<end:time.sleep(.01)
+        self.assertTrue(f())
+    def test_it_stays_shut_until_he_opens_nexus(self):
+        self.assertTrue(away.close_in(lambda:self.busy));self.assertTrue(away.caged());self.assertTrue(away._cage['guard'].how['soft']);guard=away._cage['guard']
+        with self.assertRaisesRegex(ValueError,'locked'):door.leave_nexus()
+        with self.assertRaisesRegex(ValueError,'locked'):door.toggle()
+        time.sleep(.1);self.assertEqual((self.alarms,away.caged()),([],True));door.who='owner';self.until(lambda:not away.caged());self.assertTrue(guard.over);self.assertEqual(self.alarms,[])
+    def test_whoever_gets_past_it_meets_the_lock_of_windows(self):
+        away.close_in(lambda:self.busy);self.row=dict(hw=1,active=False);self.until(lambda:self.alarms);self.assertGreaterEqual(len(self.covered),3)
+        # Its window is gone: nothing covers Windows any more.
+        self.alarms.clear();self.row=dict(hw=1,active=True);away.close_in(lambda:self.busy);self.row=None;self.until(lambda:self.alarms)
+    def test_a_frozen_page_never_shuts_him_out(self):
+        with patch.object(away,'FROZEN',8):
+            away.close_in(lambda:self.busy)
+            for _ in range(20):away.sign();time.sleep(.01)
+            self.assertEqual((self.alarms,away.caged()),([],True));self.until(lambda:self.alarms);self.assertFalse(away.caged())
+            # Behind the lock of Windows nothing has to answer.
+            self.alarms.clear();self.locked=False;away.close_in(lambda:self.busy);self.locked=True;time.sleep(.25);self.assertEqual(self.alarms,[])
+    def test_the_first_lock_after_the_start_closes_by_itself_but_only_once(self):
+        with patch.object(away,'begun',False):
+            row,self.row=self.row,None;away.sign();self.assertFalse(away.caged());self.row=row;away.sign();self.assertTrue(away.caged())
+            # He opened Windows with his PIN after an alarm: NEXUS does not shut him in again.
+            away.let_out();away.sign();self.assertFalse(away.caged())
+        with patch.object(away,'begun',False):door.who='owner';away.sign();door.who='locked';away.sign();self.assertFalse(away.caged())
+    def test_nyx_may_work_for_the_phone_and_a_locked_windows_is_fine(self):
+        self.busy=True;self.row=dict(hw=1,active=False);away.close_in(lambda:self.busy);time.sleep(.15);self.assertEqual(self.alarms,[]);self.busy=False;self.locked=True;time.sleep(.15);self.assertEqual(self.alarms,[]);self.assertTrue(away.caged())
+    def test_it_never_starts_in_a_test_or_when_he_does_not_want_it(self):
+        for name,value in (('live',False),('wanted',lambda:False)):
+            with patch.object(away,name,value):self.assertFalse(away.close_in())
+        door.who='owner';self.assertFalse(away.close_in());self.assertFalse(away.caged())
 class Key(unittest.TestCase):
     def test_broken_cbor_never_hangs(self):
         for raw in (b'',b'\xff',b'\x5f',b'\x9b'+b'\xff'*8,b'\xa1',b'\xbf',b'\x81'*50,b'\x58\xff\x00',b'\x1b'):
             with self.assertRaises((ValueError,IndexError)):k.cbor(raw)
+class Wifi(Base):
+    """The real door: with NEXUS's certificate, in the home network only."""
+    def setUp(self):
+        super().setUp();self.routes=[('127.0.0.1','127.0.0.1')];self.mac='aa'
+        for x in (patch.object(p,'LOCAL',None),patch.object(p,'_server',None),patch.object(p,'_code',None),patch.object(p,'network',lambda:tuple((ip,self.mac) for ip,_ in self.routes)),patch.object(p.socket,'gethostname',lambda:'Laptop-1'),patch.object(journal,'add',lambda **e:None)):x.start();self.addCleanup(x.stop)
+        p.s_[0]=self.s;p.connect();p.run_server(0);self.port=p._server.server_address[1];p.keep(host=f'laptop-1.local:{self.port}');server_=p._server;self.addCleanup(lambda:(server_.shutdown(),server_.server_close()))
+    def line(self):s=socket.socket();s.settimeout(5);s.connect(('127.0.0.1',self.port));return s
+    def hello(self,host=None,trusted=True):
+        c=ssl.create_default_context(cadata=(p.papers()/'nexus.crt').read_bytes()) if trusted else ssl.create_default_context();h=http.client.HTTPSConnection('laptop-1.local',self.port,timeout=5)
+        h.sock=c.wrap_socket(self.line(),server_hostname='laptop-1.local');h.request('POST','/api/hello',b'{}',{'Host':host or p.host(),'Origin':p.origin()});r=h.getresponse();b=r.read();h.close();return r.status,b
+    def plain(self):
+        with self.line() as h:
+            h.sendall(b'GET / HTTP/1.1\r\nHost: x\r\n\r\n');out=b''
+            try:
+                while piece:=h.recv(65536):out+=piece
+            except OSError:pass
+            return out
+    def test_a_phone_that_trusts_nexus_comes_in(self):
+        self.assertEqual(self.hello()[0],200);self.assertEqual(self.hello(host='evil.example')[0],403)
+        with self.assertRaises(ssl.SSLCertVerificationError):self.hello(trusted=False)
+    def test_nobody_gets_in_from_another_network(self):
+        self.mac='bb'
+        with self.assertRaises(OSError):self.hello()
+        self.assertTrue(p.facts()['elsewhere']);self.mac='aa';self.routes=[('192.168.1.5','192.168.1.1')]
+        with self.assertRaises(OSError):self.hello()
+        self.routes=[]
+        with self.assertRaises(OSError):self.hello()
+        self.assertFalse(p.at_home('127.0.0.1','8.8.8.8'))
+    def test_the_plain_door_gives_only_the_root_and_only_while_pairing(self):
+        self.assertEqual(self.plain(),b'');r=p.handle(self.s,dict(do='code'));self.assertEqual(r['root'],'http://'+p.host());out=self.plain();self.assertTrue(out.endswith((p.papers()/'nexus.crt').read_bytes()));self.assertNotIn(b'PRIVATE',out);p._code['end']=0;self.assertEqual(self.plain(),b'')
+    def test_the_certificate_stays_and_a_new_one_means_pairing_again(self):
+        was=(p.papers()/'nexus.crt').read_bytes();p.connect();self.assertEqual((p.papers()/'nexus.crt').read_bytes(),was)
+        p.keep(key=dict(id='x'),device='y',host='old-name.local:47811');p.connect();self.assertIsNone(p.kept().get('key'))      # a new name needs a new key
+        p.keep(key=dict(id='x'),device='y');p.connect();self.assertTrue(p.kept().get('key'))
+        (p.papers()/'nexus.pem').unlink();p.connect();self.assertNotEqual((p.papers()/'nexus.crt').read_bytes(),was);self.assertIsNone(p.kept().get('key'))
+    def test_no_network_no_switch(self):
+        self.routes=[]
+        with self.assertRaisesRegex(ValueError,'home network'):p.connect()
+    def test_a_crowd_does_not_fill_the_laptop(self):
+        lines=[self.line() for _ in range(60)]
+        end=time.monotonic()+5
+        while p._server.seats._value and time.monotonic()<end:time.sleep(.01)
+        self.assertEqual(p._server.seats._value,0);[l.close() for l in lines];end=time.monotonic()+5
+        while p._server.seats._value<40 and time.monotonic()<end:time.sleep(.01)
+        self.assertEqual(self.hello()[0],200)
 if __name__=='__main__':unittest.main()

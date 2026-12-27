@@ -22,7 +22,7 @@ READING={k.casefold():v for k,v in {
     'Get-ScheduledTask':_p('TaskName','TaskPath'),'Get-Printer':_p('Name'),'Get-CimInstance':_p('ClassName','Property'),'Get-Location':_p(),'Get-AppxPackage':_p('Name'),
     'ForEach-Object':_p(),'ConvertTo-Json':_p('Depth','Compress'),'ConvertTo-Csv':_p('NoTypeInformation'),'Format-Wide':_p('Property','Column'),'Get-Unique':_p(),'Out-Null':_p(),
     'Get-NetTCPConnection':_p('State','LocalPort','RemotePort','OwningProcess'),'Get-NetUDPEndpoint':_p('LocalPort','OwningProcess'),'Get-PnpDevice':_p('Class','Status','FriendlyName','PresentOnly'),
-    'Get-TimeZone':_p(),'Get-Culture':_p(),'Get-Uptime':_p(),'Get-Command':_p('Name'),'Get-MpComputerStatus':_p(),'Get-NetConnectionProfile':_p(),'Get-NetAdapterStatistics':_p('Name')}.items()}
+    'Get-TimeZone':_p(),'Get-Culture':_p(),'Get-Uptime':_p(),'Get-Command':_p('Name'),'Get-MpComputerStatus':_p(),'Get-MpPreference':_p(),'Get-MpThreatDetection':_p(),'Get-NetFirewallProfile':_p('Name'),'Get-NetConnectionProfile':_p(),'Get-NetAdapterStatistics':_p('Name')}.items()}
 ALIASES=dict(gps='get-process',ps='get-process',gsv='get-service',gci='get-childitem',ls='get-childitem',dir='get-childitem',gc='get-content',cat='get-content',type='get-content',gi='get-item',gp='get-itemproperty',sls='select-string',gcim='get-ciminstance',
     select='select-object',where='where-object',sort='sort-object',group='group-object',measure='measure-object',foreach='foreach-object',ft='format-table',fl='format-list',fw='format-wide',date='get-date',pwd='get-location',**{'?':'where-object','%':'foreach-object'})
 # A small calculation such as { $_.WorkingSet64/1MB } only reads. It may stand in these commands or alone, never where a path or a class is chosen.
@@ -41,7 +41,7 @@ NEVER=[(re.compile(p,re.I),why) for p,why in (
     (r'\b(?:iex|invoke-expression|invoke-command|icm|start-job|register-\w+|add-type|new-object|start-bitstransfer|mshta|rundll32|regsvr32|wscript|cscript|certutil|bitsadmin)\b','it can start other code that no card shows'),
     (r'(?:^|[;|&(\s])(?:powershell|pwsh|cmd|bash|wsl|python|node)(?:\.exe)?(?=\s|$)','it starts another command line inside this one'),
     (r'-e(?:nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{16}|frombase64string|\[system\.convert\]|\[scriptblock\]|\[(?:system\.)?reflection','it hides what it does'),
-    (r'mppreference|advfirewall|netfirewall|set-executionpolicy|disable-|bitlocker|manage-bde|\bsc(?:\.exe)?\s+(?:stop|delete|config)|windefend|tamper|\buac\b|enablelua','it turns off protection of this PC'),
+    (r'(?<!get-)mppreference|advfirewall(?!\s+(?:show|\w+\s+show)\b)|(?<!get-)netfirewall|set-executionpolicy|(?<![-\w])disable-\w|(?<!get-)bitlocker|manage-bde(?!\s+-status\b)|\bsc(?:\.exe)?\s+(?:stop|delete|config)|windefend|tamper|\buac\b|enablelua','it turns off protection of this PC'),
     (r'\b(?:format-volume|clear-disk|initialize-disk|remove-partition|diskpart|bcdedit|vssadmin|cipher\s+/w|reagentc|format\s+[a-z]:)','it can destroy a whole drive'),
     (r'\b(?:get-credential|convertfrom-securestring|cmdkey|vaultcmd|mimikatz|sekurlsa|export-pfxcertificate|unprotect)\b|\\sam\b|ntds\.dit|netsh\s+wlan\s+show','it reads passwords'),
     (r'\b(?:shutdown(?:\.exe)?\s+[/-]|stop-computer|restart-computer)','NYX has its own way to do that. Say "shut down my pc", so that "cancel" can still stop it'),

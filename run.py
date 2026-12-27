@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re,secrets,time
 from pathlib import Path
-import share,terminal
+import share,terminal,workshop
 import brain,hands,routines,store,os,commands,control,filling,goal,making,shell,phrasing,sums,device as pc,organizer,timers
 import actions,catalog,diagnostics,file_requests,interaction,monitor,nyx,operations,taskman,tasks,telemetry,workspaces
 
@@ -151,15 +151,25 @@ def twin(sentence,mind):
     if not m or not isinstance(mind.page,dict) or mind.page.get('reach') is not True or re.search(r'\bwindows\b|command prompt|\bcmd\b|powershell',mind.said,re.I):return None
     name={'file explorer':'files','explorer':'files','task manager':'task manager'}.get(m['name'].casefold(),'terminal')
     return dict(message='The '+name.title()+' of NEXUS is open. That is the one he means, do not open the one of Windows too.',ui=[dict(do='open',at=name)])
-def own_window(text,page):
+PAGE=re.compile(r"(?:(?:please|can you|could you|nyx|now)[, ]+)*(?:open|show me|show|go to|take me to) (?:the |your |my )?(?:nexus )?(?P<name>[\w ]{2,40}?) (?P<kind>panel|settings?|page|tab|section)(?: (?:inside|in|of|on) (?:of )?(?:you|nexus|here))?(?:[, ]+please)?[.! ]*",re.I)
+def own_window(text,page,book=None):
     """A window inside NEXUS that is open comes before a Windows window of the same name."""
     m=OWN.fullmatch(text.strip())
-    if not m or not isinstance(page,dict):return None
+    if not isinstance(page,dict):return None
+    if not m:
+        # A page of a window by its own name. What there is comes from the desktop itself.
+        import brain
+        m=PAGE.fullmatch(text.strip());where=m and page.get('reach') is True and not re.search(r'\bwindows\b',text,re.I) and brain.place(m['name']+(' settings' if m['kind'].startswith('setting') else ''),book or {},True)
+        return dict(message=where[1]+' is open in '+where[0]+'.',ui=[dict(do='open',at=brain.spot(where))]) if where and where[1] else None
     name=m['name'].casefold().replace('taskmanager','task manager')
     if name.endswith('explorer'):name='files'
     op,did=OPS[m['op'].casefold().replace(' ','').replace('ise','ize')]
     # These two are made by NEXUS. The Windows ones open with their full name.
-    if op=='open' and page.get('reach') is not True:return None
+    if op=='open' and page.get('reach') is not True:
+        if page.get('phone'):
+            import brain
+            raise ValueError(brain.CLOSED)
+        return None
     if op!='open' and name not in str(page.get('open','')).casefold().split(', '):return None
     # "Close apps" can also mean all his apps.
     if name=='apps' and op=='close' and not m['window']:return None
@@ -181,8 +191,12 @@ def perform(mind,sentence):
         name=site.casefold().removeprefix('www.')
         if name.split('.')[-1] in ('com','org','net','io','dev','ai','de','co','app','edu','gov','info','me','tv') and not re.match(r'type into the ',sentence,re.I) and name not in actions.SITES.values() and not mind.knows(name.split('.')[-2]):
             return mind.session.review('site',('Chrome','https://'+site),mind.ticket,tab=mind.tab,card=True)
-    own=own_window(sentence,mind.page) or twin(sentence,mind)
+    # When he himself said Windows, his own word decides, not how the AI wrote it down.
+    named=re.search(r'\bwindows\b',sentence+' '+mind.said,re.I) and not re.search(r'\bnexus\b',sentence,re.I) and re.match(r'(?:open|show|start)\b',sentence,re.I)
+    own=None if named else own_window(sentence,mind.page,mind.session.desktop['map']) or twin(sentence,mind)
     if own:
+        # With the desktop there, he hears whether it really happened.
+        if mind.page.get('reach') is True:return dict(mind.reach(own['ui'][0]['do'],own['ui'][0]['at']),message=own['message'])
         mind.ui+=own['ui']
         return own
     try:return mind.session.carry(turn_of(mind),sentence)
@@ -196,6 +210,8 @@ def fill_fields(mind,app,fields):
     row=interaction.current(live.row) if live and live.tab==mind.tab and time.monotonic()<live.expires else None
     fits=[r for r in operations.window_matches(app) if interaction.eligible(r)]
     if not row or fits and row['id'] not in [r['id'] for r in fits]:
+        import hands
+        if not fits and (other:=hands.where_else(app)):raise ValueError(other)
         if len(fits)!=1:return private('Which window? '+(', '.join(r['title'][:60] for r in fits[:5]) or 'No open window is called '+app)+'.')
         ui.bind(mind.session,mind.ticket,mind.tab,fits[0])
         live=ui.live
@@ -225,7 +241,7 @@ def think(t,text):
 
 def thinks(t):
     """The mind needs the cloud and permission to act."""
-    return not t.depth and t.body.get('mind') is True and t.body.get('route') in ('flash','pro') and t.body.get('talkOnly') is not True
+    return not t.depth and t.body.get('mind') is True and t.body.get('route') in ('auto','flash','pro') and t.body.get('talkOnly') is not True
 
 def instead(t,text,undo=False,window=None):
     """Do this in place of the last action. The new sentence goes through every normal check."""
@@ -316,7 +332,12 @@ def screenshot(t):
     t.session.remember_undo('the screenshot')
     try:t.target=file_requests.FileRef.capture(path)
     except (OSError,ValueError):pass
-    return private('Saved '+path.name+' in Pictures/Screenshots. It stays on this PC.',say='Screenshot saved.')
+    # With its path he can attach or open it, without looking for it first.
+    where='Its path: '+(path.relative_to(operations.HOME).as_posix() if path.is_relative_to(operations.HOME) else str(path))
+    if t.tab=='phone':
+        import phone
+        phone.offer(path);return private('Saved '+path.name+' in Pictures/Screenshots of Windows. He sees it on his iPhone under your answer: do not copy or send it.',say='Screenshot saved.',localText=where)
+    return private('Saved '+path.name+' in Pictures/Screenshots of Windows. It stays on this PC.',say='Screenshot saved.',localText=where)
 
 def set_timer(t,seconds,label):
     t.session.back()
@@ -721,7 +742,7 @@ def resume_goal(t,note):
 def powershell(s,command,said,ticket,tab):
     """Reading runs at once, everything else shows the exact command first."""
     try:checked=shell.check(command)
-    except ValueError as error:return private(str(error),say="I can't run that command.")
+    except ValueError as error:return private(str(error),say="I can't run that command.",failed=True)
     if checked.level=='ask':return s.review('shell',(checked,said),ticket,tab=tab)
     return run_shell(s,checked,ticket,tab)
 
@@ -795,6 +816,7 @@ def chat(t,text,raw,talking):
     if reply:return dict(message=reply)
     s,body=t.session,t.body
     route=body.get('route','local')
+    if route=='auto':route='flash'
     if route=='local':return s.begin({'text':text,'history':body.get('history',[]),'model':body.get('model')},False,t.ticket)
     if route not in ('flash','pro','nvidia'):raise ValueError('Unknown route.')
     history=nyx.conversation_history(body.get('history',[]))
@@ -975,7 +997,8 @@ def set_volume(s,value,ticket,tab):
     return dict(message=message)
 APPROVED['volume']=set_volume
 APPROVED['fans']=lambda s,v,ticket,tab:dict(message=pc.fans())
-APPROVED['web']=lambda s,v,ticket,tab:hands.web_do(v)
+APPROVED['web']=lambda s,v,ticket,tab:hands.web_do(v,lambda:s.version!=ticket)
+APPROVED['work']=lambda s,v,ticket,tab:workshop.approved(s,v,ticket)
 APPROVED['term']=lambda s,v,ticket,tab:terminal.enter_now(v) if isinstance(v,tuple) else terminal.run_line(v)
 APPROVED['share']=lambda s,v,ticket,tab:share.approved(v)
 APPROVED['end']=lambda s,v,ticket,tab:taskman.end(v)

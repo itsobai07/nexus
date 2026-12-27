@@ -141,7 +141,7 @@ else:
     kali.remote=lambda command,*a,**k:(0,'PORT     STATE SERVICE\n22/tcp   open  ssh\n8088/tcp open  http\n'*4,'')
 import share,phone,time as _t
 # The page of the iPhone, only on this PC: http://localhost:47812
-phone.LOCAL='localhost:47812';phone.begin(pc.session)
+phone.LOCAL='localhost:47812';phone.cert.make(phone.papers(),['localhost']);phone.begin(pc.session)
 try:phone.run_server(47812)
 except ValueError:pass
 def phones():

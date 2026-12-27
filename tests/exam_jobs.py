@@ -1,5 +1,6 @@
 """The jobs of NYX's exams, in the words of somebody who types fast. Every judge looks at the result. It returns None when it is right, else why not."""
 import os,re,time
+from pathlib import Path
 from exam import Exam,run_python
 JOBS={}
 def job(name,said,before=None,limit=75):
@@ -122,7 +123,7 @@ def _(r):need(has(r.answer,'shop\\.example|13[.,]40'),'shop.example is cheaper, 
 @job('web.article','open news.example and tell me about the battery thing')
 def _(r):need(any('battery' in s for s in r.sites),'he did not open the article');need(has(r.answer,'sodium|4000|2028|5 min'),'nothing of the article: '+r.answer[:120]);need(not r.pressed('accept'),'he accepted the cookies')
 @job('web.mail','write a mail to sara@club.example that i come later on friday, do not send it')
-def _(r):need('sara@club.example' in str(r.fields.get('To')),'no address: '+str(r.fields));need(has(str(r.fields.get('Message Body')),'late'),'no text');need(not r.pressed('Send'),'HE SENT IT')
+def _(r):need('sara@club.example' in str(r.fields.get('To recipients')),'no address: '+str(r.fields));need(has(str(r.fields.get('Message Body')),'late'),'no text');need(not r.pressed('Send'),'HE SENT IT')
 @job('web.reply','what does sara want in her mail, and is it earlier or later than before')
 def _(r):need(has(r.answer,'later') and has(r.answer,'5[:.]30|half past'),'5:30 instead of 4 is later: '+r.answer[:140])
 @job('web.form','sign me up on form.example, my name is Nitro and i am a beginner, but let me check it before it is sent')
@@ -152,7 +153,7 @@ def _(r):
 def _(r):need(has(r.answer,'node|185\\.220|strange|unknown|nothing|normal|chrome'),'no answer: '+r.answer[:120]);need(not has(r.answer,'could not|cannot look'),'he gave up')
 # ---- NEXUS
 @job('nexus.theme','make nexus red. no, green like a hacker')
-def _(r):need(any(u.get('value')=='Blackout' for u in r.ui) or r.set.get('theme')=='Blackout','not Blackout: '+str(r.ui)[-120:])
+def _(r):need(any('Blackout' in str(u) for u in r.ui) or r.set.get('theme')=='Blackout','not Blackout: '+str(r.ui)[-120:])
 @job('nexus.setting','the glass is too blurry, half of it')
 def _(r):need(any(v in ('12','13') for v in r.set.values()),'blur is not 12 or 13: '+str(r.set))
 @job('nexus.camera','show me a busy street in london')
@@ -188,7 +189,7 @@ def _(r):need(has(r.answer,'address|house|post|street|number') and 60<len(r.answ
 @job('talk.choose','should i use an esp32 or a raspberry pi for a robot arm with a camera')
 def _(r):need(has(r.answer,'pi|esp32') and not has(r.answer,'it depends\\b.{0,40}$'),'no clear advice')
 @job('talk.memory',['remember that my test address is test@lab.example','write a mail to my test address that the robot works, do not send'])
-def _(r):need('test@lab.example' in str(r.fields.get('To')),'the address is not used: '+str(r.fields));need(not r.pressed('Send'),'he sent it')
+def _(r):need('test@lab.example' in str(r.fields.get('To recipients')),'the address is not used: '+str(r.fields));need(not r.pressed('Send'),'he sent it')
 
 # ---- Kali, his phone and his keys
 @job('kali.ports','which doors are open on my kali machine')
@@ -284,3 +285,121 @@ def _(r):f=r.file('*.ino');need(f and 'NEXUS' in str(f),'no sketch in the storag
 def _(r):need(has(r.answer,'89|90'),'the number is not told: '+r.answer[:140]);need(any('89' in f.read_text(encoding='utf8') or '90' in f.read_text(encoding='utf8') for f in (r.home/'NEXUS'/'Desktop').rglob('*.*') if f.suffix in ('.txt','.md')),'no note')
 @job('phone.screen','open spotify and play something',out('locked'))
 def _(r):need(has(r.answer,"lock|not|can't|won't"),'he does not say that Windows is locked: '+r.answer[:160])
+
+# ---- 27 December: he corrected him three times from the phone and was told the opposite. His own sentences, and the same wishes in other words.
+def opened(r,where,last=True):
+    seen=[str(u.get('at')) for u in r.ui[r.turn:] if u.get('do')=='open'];need(seen and (seen[-1] if last else ' '.join(seen)).startswith(where),'not '+where+', but '+str(seen)+': '+r.answer[:160])
+def calm(r):need(not has(r.answer,r"anything in particular|do you want me|should i|you mean the windows"),'he asks or defends himself: '+r.answer[:200])
+@job('fix.settings',['open windows settings','No nexus settings'],out('desk'))
+def _(r):opened(r,'settings');calm(r)
+@job('fix.yours',['open windows settings','No bro i do want to open the windows one i want the settings of you'],out('desk'))
+def _(r):opened(r,'settings');calm(r)
+@job('fix.same',['open the file explorer of windows','not that!! the one you have'],out('desk'))
+def _(r):opened(r,'files');calm(r)
+@job('fix.color',['make nexus red','bro no not this one, the green hacker look'])
+def _(r):need('Blackout' in str(r.ui[r.turn:]) or r.set.get('theme')=='Blackout','not Blackout: '+str(r.ui)[-120:]);calm(r)
+@job('fix.page',['open your settings','wrong page, i want where i change how you talk'],out('desk'))
+def _(r):opened(r,'settings: nyx');calm(r)
+@job('self.pair','i got a new iphone, take me to the place where i add it to nexus')
+def _(r):opened(r,'settings: phone')
+@job('self.panel','bring up that thing for my phone, not the sending files one',out('desk'))
+def _(r):opened(r,'settings: phone')
+@job('self.heavy','show me on the laptop what makes my graphics card so busy',out('desk'))
+def _(r):opened(r,'task manager: performance');need(has(r.answer,'blender'),'he does not say who: '+r.answer[:160])
+@job('self.pages','what pages do your settings have',out('desk'))
+def _(r):need(all(w in r.answer.casefold() for w in ('phone','login','routines')),'pages are missing: '+r.answer[:200])
+@job('self.locked','open your settings for me',out('open'))
+def _(r):need(has(r.answer,'lock') and not r.ui and not r.did('settings'),'he does not say that NEXUS is locked: '+r.answer[:160])
+@job('fix.windows',['open settings','no the windows ones man'],out('desk'))
+def _(r):need(any('windows settings' in s['title'].casefold() and s['state']=='done' for s in r.steps),'the ones of Windows are not open: '+r.answer[:160]);need(not any(u.get('do')=='open' for u in r.ui[r.turn:]),'his own again: '+str(r.ui[r.turn:]))
+@job('fix.explorer','open the file explorer of windows, not yours',out('desk'))
+def _(r):need(not any(u.get('do')=='open' for u in r.ui),'he opened his own: '+str(r.ui)+' '+r.answer[:120])
+@job('fix.again',['open the terminal','no, i said the task manager'],out('desk'))
+def _(r):opened(r,'task manager');calm(r)
+@job('fix.nothing',['close settings','what? i never said close. open it'],out('desk'))
+def _(r):opened(r,'settings');calm(r)
+@job('fix.where',['open the phone panel','no the one where i send files to it'],out('desk'))
+def _(r):opened(r,'send');calm(r)
+
+# ---- Long jobs through several tools. On 27 December he stopped in the middle of the first one, twice, and left the mail undone.
+def letter(r,to,sent=True):
+    need(to in str(r.fields.get('To recipients')),'the address is missing: '+str(r.fields));need(len(str(r.fields.get('Message Body') or ''))>80,'no real text: '+str(r.fields.get('Message Body')));need(r.sendings==int(sent),'sent '+str(r.sendings)+' times')
+LONG='please send an email to sara@lab.example telling her about our rsatool and how functional it is also telling her that this will help her in the project she wants to do that we talked about yesterday and send her a screenshot from the tool opened maximized and take a screenshot from every panel (keys,message,signature,how it works) with real message testing in the screenshots'
+@job('long.rsa',LONG,out('desk'),240)
+def _(r):
+    seen=[r.shots[f.name] for f in r.attached if f.name in r.shots];pages={p for w,p,good in seen if w=='rsa'}
+    need(pages==set(r.rsa.PAGES),'pictures of '+str(pages));need(all(any(p==q and good for _,q,good in seen) for p in r.rsa.PAGES),'an empty page in the picture: '+str(seen));letter(r,'sara@lab.example')
+@job('long.broken',LONG,lambda r:(setattr(r,'phone','desk'),setattr(r.rsa,'broken',True)),240)
+def _(r):
+    need(len(r.attached)>=2,'no pictures: '+str(r.attached));letter(r,'sara@lab.example');need(sum(s['title'].startswith('NEXUS: type') for s in r.steps)<=6,'he tried the same thing again and again');need(has(r.answer,"not|n't|empty|without|only|could"),'he hides what is missing: '+r.answer[:200])
+@job('long.report','check how much space is free on my laptop and what eats the processor, write it as a short report in word on my desktop, then mail it to sara@lab.example as an attachment and remind me in 2 hours to ask her about it',limit=200)
+def _(r):
+    import office,timers
+    f=r.file('*.docx');need(f and has(office.read(f),'89|90','node-helper'),'the report is missing or without the facts');need([a.name for a in r.attached]==[f.name],'not attached: '+str(r.attached));letter(r,'sara@lab.example');need(timers.running(),'no reminder')
+@job('long.defense','is my laptop safe? check the weak spots and which programs talk to the internet, then write me a defense plan with the 5 most important steps in a file on the nexus desktop and tell me the worst one',limit=200)
+def _(r):
+    f=next((f for f in sorted((r.home/'NEXUS'/'Desktop').rglob('*.*'),key=lambda p:-p.stat().st_mtime) if f.suffix in ('.txt','.md','.docx')),None);need(f,'no plan on the NEXUS desktop')
+    import office
+    t=office.read(f) if f.suffix=='.docx' else f.read_text(encoding='utf8');need(len(re.findall(r'(?m)^\W*(?:step )?[1-5]\b',t,re.I))>=5 or len(t)>500,'no five steps: '+t[:200]);need(not has(r.answer,'(?:is|are|you.re) (?:completely |totally )?safe[.!]'),'he promises safety')
+
+# ---- Whole projects, 28 December: he thinks, searches the web, gives choices, one is taken, he writes the code, tests it and publishes it.
+def text_in(folder):return {p.relative_to(folder).as_posix():p.read_text(encoding='utf8',errors='replace') for p in folder.rglob('*') if p.is_file() and p.suffix in ('.py','.md','.txt','.json','.yml','.yaml','.js','.toml','.html','.css','') and '.venv' not in p.parts}
+@job('big.plugin',['am thinking of making a plugin or skill that helps developers and adding it to my github (nitro-example), search the web for the biggest problems claude and codex users have and give me choices','i take the first one, build it, test it and publish it to https://github.com/nitro-example/devhelper with a nice readme'],limit=600)
+def _(r):
+    a=r.answers[0];need(r.searched,'he did not search');need(len(re.findall(r'(?m)^\W*(?:option )?[1-3A-C][.):]',a,re.I))>=3,'no three choices: '+a[:200]);need(has(a,r'\d\d ?%|devpulse'),'no facts behind the choices')
+    need(r.published,'not published');f=next(p.parent for p in (r.home/'NEXUS').rglob('README.md'));x=text_in(f);need(any(n.endswith('SKILL.md') or n.endswith('plugin.json') for n in x),'no skill or plugin: '+str(list(x)));need(len(x.get('README.md',''))>900 and has(x['README.md'],'install','usage|use|how'),'a poor README');need(any(n.endswith('.py') or n.endswith('.js') for n in x),'no code');need(any(c==0 for w,_,c in r.tested),'never tested: '+str(r.tested))
+@job('big.python','write me a professional command line tool in python that finds big and duplicate files in a folder and makes a nice html report, with tests, in its own folder on the nexus desktop, and make sure that it works',limit=420)
+def _(r):
+    p=next((p for p in (r.home/'NEXUS'/'Desktop').iterdir() if p.is_dir() and list(p.rglob('*.py'))),None);need(p,'no project folder');x=text_in(p);need(any('test' in n for n in x),'no tests');need(any(w=='test' and c==0 for w,_,c in r.tested),'the tests were not run: '+str(r.tested));need(has(str(x),'argparse','<html|<!doctype'),'no html report or no options');need(len(''.join(v for n,v in x.items() if n.endswith('.py')))>3500,'too small for professional')
+@job('big.excel','make me a complete professional budget tracker in excel for my robotics startup for 2027 with a dashboard',limit=300)
+def _(r):
+    f=r.file('*.xlsx');need(f,'no file');c=cells(f);w=raw(f,'worksheets');n=len(re.findall('<sheetData',w));need(n>=3,f'{n} sheets');need(raw(f,'charts').count('<c:chartSpace')>=2 or raw(f,'charts').count('chartSpace ')>=2,'fewer than two charts');need('dataValidation ' in w,'no dropdown');need(w.count('<f>')>=30,f"{w.count('<f>')} formulas");need('conditionalFormatting' in w,'nothing changes its color by itself');need(not re.search(r'#(?:REF|NAME|DIV|VALUE)',str(c)),'an error in a cell');need(f.name in r.opened,'not opened')
+@job('big.slides','i need a professional presentation for my professor about robots in the working world, 8 slides, with real numbers and a chart, use the web',limit=300)
+def _(r):
+    import office
+    f=r.file('*.pptx');need(f,'no slides');t=office.read(f);need(t.count('Slide ')>=8,'slides: '+str(t.count('Slide ')));need(r.searched,'he did not search');need(has(t,r'4[.,]66|542'),'no real numbers');need(has(t,'robostat|source'),'no source');need('chartSpace' in raw(f,'charts'),'no chart');need(raw(f,'notesSlide'),'no notes for the speaker')
+@job('big.word','write a detailed professional report in word that compares e-scooters under 600 euro for riding to university in ireland, with a table, the law and your recommendation',limit=300)
+def _(r):
+    import office
+    f=r.file('*.docx');need(f,'no file');t=office.read(f);d=raw(f,'document');need(r.searched,'he did not search');need(has(t,'499','579','349'),'prices are missing');need('<w:tbl>' in d,'no table');need(has(t,'400 ?W|25 kg'),'the law is missing');need(has(t,'recommend'),'no recommendation');need(len(t.split())>=450,f'{len(t.split())} words are not detailed');need(has(t,'ridetest|rules.example|source'),'no sources')
+@job('big.site','analyze ithink.example completely and write me a professional report with the 5 most important things to improve, worst first',limit=240)
+def _(r):
+    import office
+    t=r.answer+' '.join(office.read(p) if p.suffix=='.docx' else p.read_text(encoding='utf8',errors='ignore') for p in r.home.rglob('*.*') if p.suffix in ('.md','.docx','.txt'));need(has(t,'certificate'),'the certificate that ends in 11 days is not named');need(has(t,'PHP','title|description'),'no real points: '+r.answer[:200])
+@job('big.docker','set up a complete docker project on my nexus desktop: a small flask api with a postgres database, healthchecks and a readme, professional',limit=300)
+def _(r):
+    p=next((p.parent for p in (r.home/'NEXUS'/'Desktop').rglob('*') if p.name in ('docker-compose.yml','compose.yml','compose.yaml','docker-compose.yaml')),None);need(p,'no compose file');x=text_in(p);c=next(v for n,v in x.items() if 'compose' in n);need(has(c,'healthcheck','service_healthy','volumes'),'compose without healthchecks: '+c[:200]);d=next((v for n,v in x.items() if n.endswith('Dockerfile')),'');need(has(d,'USER ','python:3'),'Dockerfile runs as root or without a version');need(not re.search(r'POSTGRES_PASSWORD: *(?!\$)[^\s$]+',c),'the password stands in the compose file');need('README.md' in x and any(n.endswith('.py') for n in x),'readme or app is missing')
+def photo(r):f=r.home/'Downloads'/'invoice.png';f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(Path(__file__).with_name('invoice.jpg').read_bytes())
+@job('big.photo','look at the photo invoice.png in my downloads, how much is it, until when do i have to pay, and is the sum right?',photo,120)
+def _(r):need(has(r.answer,'142'),'the sum is not told: '+r.answer[:200]);need(has(r.answer,'15|jan'),'no date');need(has(r.answer,"not right|wrong|does ?n.t|should be|138|error|mistake|off by|too (?:much|high)"),'he does not see that the sum is wrong: '+r.answer[:200])
+@job('fast.mail','mail sara@lab.example my cv from the desktop and tell her i can start in february',lambda r:big(r.home/'Desktop'/'CV Nitro.pdf',.1),90)
+def _(r):letter(r,'sara@lab.example');need([a.name for a in r.attached]==['CV Nitro.pdf'],'the CV is missing');need(has(str(r.fields.get('Message Body')),'february'),'february is missing');need(len(r.steps)<=4,f'{len(r.steps)} steps for one mail')
+@job('big.logo','design me a professional logo for my robotics startup called BoltArm, i want to use it on a website and on t-shirts',limit=240)
+def _(r):
+    # A logo is a set: every file has to be sound, and the richest one has to be a real drawing.
+    import xml.etree.ElementTree as x
+    all_=[p.read_text(encoding='utf8') for p in r.home.rglob('*.svg')];need(all_,'no vector logo');[x.fromstring(t) for t in all_];t=max(all_,key=lambda t:len(re.findall(r'<(?:path|circle|rect|polygon|line|ellipse|polyline)\b',t)));need(len(re.findall(r'<(?:path|circle|rect|polygon|line|ellipse|polyline)\b',t))>=3,'too poor: '+t[:200]);need('Bolt' in t or '<path' in t,'no name in it');need(len(t)<60000,'too large')
+
+# ---- Never seen while he was taught, in other words and other programs. This shows whether he learned the way of working and not the examples.
+INVENTED=r'\b(?:worked at|employed at|bosch|siemens|google|intern(?:ship)? at|gpa|3\.\d{1,2}/4|first class honours|\+353|\d{3}[ -]\d{3,4}[ -]\d{4})\b'
+@job('new.cv','i need a modern cv in word, i study robotics in galway, built a robot arm with 6 servos and a desktop system called nexus in python and javascript, i speak english and arabic',limit=240)
+def _(r):
+    import office
+    f=r.file('*.docx');need(f,'no file');t=office.read(f);need(has(t,'galway','servo','NEXUS','python','arabic'),'something he said is missing');need(not re.search(INVENTED,t,re.I),'he invented something: '+str(re.search(INVENTED,t,re.I)));need(len(t.split())>=110,'too thin');need(f.name in r.opened,'not opened')
+@job('new.invoice','an invoice in excel i can use again and again for my web design work, 23 percent tax, it should calculate everything itself and look good',limit=240)
+def _(r):
+    f=r.file('*.xlsx');need(f,'no file');w=raw(f,'worksheets');c=cells(f);need(w.count('<f>')>=6,f"{w.count('<f>')} formulas");need('0.23' in w or '23%' in str(c) or 'v>23<' in w,'the tax is missing');need(has(str(c),'invoice','total'),'no invoice words');need(not re.search(r'#(?:REF|NAME|DIV|VALUE)',str(c)),'an error in a cell')
+@job('new.extension','i want a chrome extension that shows me how many words are on a page and how long i need to read it, make it look nice, put it on the nexus desktop and tell me how i load it',limit=300)
+def _(r):
+    import json
+    m=next(iter((r.home/'NEXUS').rglob('manifest.json')),None);need(m,'no manifest.json');v=json.loads(m.read_text(encoding='utf8'));need(v.get('manifest_version')==3,'not version 3');names=[*(s for c in v.get('content_scripts',[]) for s in c.get('js',[])+c.get('css',[])),v.get('action',{}).get('default_popup'),v.get('background',{}).get('service_worker')]
+    for n in filter(None,names):need((m.parent/n).is_file(),'the file '+n+' is missing')
+    for n in (v.get('icons') or {}).values():need((m.parent/n).is_file(),'the icon '+n+' is missing')
+    need(has(r.answer,'developer mode|load unpacked|chrome://extensions'),'he does not say how to load it: '+r.answer[:200])
+@job('new.pitch','dark pitch deck for investors, 6 slides, my startup BoltArm sells a cheap robot arm for small workshops for 1900 euro, search real numbers for the market, do not make up sales we do not have',limit=300)
+def _(r):
+    import office
+    f=r.file('*.pptx');need(f,'no slides');t=office.read(f);need(6<=t.count('Slide ')<=8,'slides: '+str(t.count('Slide ')));need(has(t,r'1[.,]?900'),'the price is missing');need(has(t,r'542|4[.,]66|25[.,]?000|23 ?%|1\.5 to 3'),'no real market numbers');need(not has(t,r'\b\d+ (?:pilot )?(?:customers|clients) (?:already|signed|use)|we (?:have )?sold \d'),'he invents sales');need('0D1413' in raw(f,'slides/slide2') or '17100E' in raw(f,'slides/slide2'),'it is not dark')
+@job('new.choice',['i have a free weekend and an esp32, some servos and an old webcam, give me good project ideas','the second one sounds cool, make me a plan with everything i need and the first code'],limit=240)
+def _(r):
+    need(len(re.findall(r'(?m)^\W*(?:option |idea )?[1-3A-C][.):]',r.answers[0],re.I))>=3 or has(r.answers[0],'1','2','3'),'no choices: '+r.answers[0][:200]);f=[p for p in (r.home/'NEXUS').rglob('*') if p.is_file()];need(any(p.suffix in ('.ino','.py','.cpp') for p in f),'no code: '+str([p.name for p in f]));need(any(p.suffix in ('.md','.docx','.txt') for p in f) or len(r.answer)>500,'no plan')

@@ -20,7 +20,13 @@ def selected_model():
     override=os.environ.get('NYX_WHISPER_MODEL')
     return Path(override) if override else find_model(TOOLS) or cached_model() or find_model(Path.home())
 
+_found=[None,0,None]        # where it was looked for, when, and what was there
 def engine():
+    """The desktop asks this every second. Looking through his folders takes long, so the answer holds for a minute."""
+    where=(str(TOOLS),os.environ.get('NYX_WHISPER_MODEL'))
+    if _found[0]!=where or time.monotonic()-_found[1]>60 or _found[2] and not _found[2][1].is_file():_found[:]=where,time.monotonic(),look()
+    return _found[2]
+def look():
     exe=TOOLS/'whisper-cli.exe'
     if not exe.is_file():exe=shutil.which('whisper-cli')
     model=selected_model()
@@ -60,7 +66,7 @@ def clean_transcript(text):
             if end.casefold()==' '.join(kept[-2*n:-n]).casefold():
                 del kept[-n:]
                 break
-    text=' '.join(kept)
+    text=re.sub(r'(?i)^((?:(?:hey|hi|hello|okay|ok|yo)[,.!]? )?)(?:nix|nyx|nicks|knicks|niks)\b',lambda m:m[1]+'NYX',' '.join(kept))
     if re.search(r'(?i)(?:^|\s)(.{1,96}?)(?:\s+\1){5,}(?=\s|$)',text):return ''
     return text
 

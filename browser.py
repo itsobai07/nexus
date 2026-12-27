@@ -40,6 +40,7 @@ class Tab:
         self.key=key
         self.id,self.target,self.session,self.hw,self.url=secrets.token_hex(6),target,session,hw,url
         self.title,self.loading,self.items=site(url),True,[]
+        self.chooser=None       # the page waits for files: the element that wants them, and whether it takes several
     def read(self):return dict(id=self.id,title=self.title[:140] or site(self.url),url=self.url[:600],site=site(self.url),loading=self.loading)
 
 class Engine:
@@ -122,6 +123,9 @@ def happened(engine,message):
     elif kind in ('Page.frameStartedLoading','Page.frameStoppedLoading','Page.loadEventFired'):
         for t in _tabs.values():
             if t.session==message.get('sessionId') and values.get('frameId',t.target)==t.target:t.loading=kind=='Page.frameStartedLoading'
+    elif kind=='Page.fileChooserOpened':
+        for t in _tabs.values():
+            if t.session==message.get('sessionId') and values.get('backendNodeId'):t.chooser=(values['backendNodeId'],values.get('mode')=='selectMultiple')
     elif kind=='Browser.downloadWillBegin':
         downloads.insert(0,dict(id=values['guid'],name=str(values.get('suggestedFilename'))[:160],state='loading',part=0,size=0,got=0,speed=0,began=time.time(),where=str(loads()),site=site(str(values.get('url') or ''))));del downloads[40:]
     elif kind=='Browser.downloadProgress':
@@ -456,7 +460,22 @@ def press(t,number,name):
     at=run(t,SPOT+f'({number-1})')
     if not at:raise ValueError('That is gone. Look again.')
     time.sleep(.12)
-    for kind in ('mouseMoved','mousePressed','mouseReleased'):tell(t,'Input.dispatchMouseEvent',type=kind,x=at['x'],y=at['y'],**({} if kind=='mouseMoved' else dict(button='left',clickCount=1)))
+    # A page that wants a file would open a window of Windows, where NYX has no hands. The question comes here instead.
+    # shortcut: a chooser that comes later than this, or from a frame of another site, still opens the window of Windows. Listen longer when a site needs it.
+    t.chooser=None;tell(t,'Page.setInterceptFileChooserDialog',enabled=True)
+    try:
+        for kind in ('mouseMoved','mousePressed','mouseReleased'):tell(t,'Input.dispatchMouseEvent',type=kind,x=at['x'],y=at['y'],**({} if kind=='mouseMoved' else dict(button='left',clickCount=1)))
+        for _ in range(30 if FILES.search(name) else 6):
+            if t.chooser:break
+            time.sleep(.05)
+    finally:tell(t,'Page.setInterceptFileChooserDialog',enabled=False)
+FILES=re.compile(r'attach|upload|file|photo|picture|image|browse|document|\b(?:add|insert|choose|media|import)\b',re.I)
+def give(t,paths):
+    """The files go straight into the page that asked for them."""
+    if not t.chooser:raise ValueError('The page does not ask for a file there. Look at the page and take its attach or upload button.')
+    node,several=t.chooser
+    if len(paths)>1 and not several:raise ValueError('This page takes one file at a time.')
+    tell(t,'DOM.setFileInputFiles',20,files=[str(p) for p in paths],backendNodeId=node);t.chooser=None
 def write(t,number,text):
     one=item(t,number)
     if one['kind']!='field':raise ValueError('That is no field. Look again.')
