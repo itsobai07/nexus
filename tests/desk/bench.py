@@ -139,7 +139,11 @@ else:
     kali.mine=lambda:[dict(name='skyscan',where='/home/kali/skyscan',kind='folder',at=1798100000,harm=False),dict(name='robin',where='/home/kali/robin',kind='folder',at=1798000000,harm=False),dict(name='zphisher',where='/home/kali/zphisher',kind='folder',at=1797000000,harm=True)]
     kali.learned=lambda:dict(robin='It searches the dark web through Tor and lets an AI sum up what it finds. Start: python ui.py. Watch out: it needs an AI key and Tor.')
     kali.remote=lambda command,*a,**k:(0,'PORT     STATE SERVICE\n22/tcp   open  ssh\n8088/tcp open  http\n'*4,'')
-import share,time as _t
+import share,phone,time as _t
+# The page of the iPhone, only on this PC: http://localhost:47812
+phone.LOCAL='localhost:47812';phone.begin(pc.session)
+try:phone.run_server(47812)
+except ValueError:pass
 def phones():
     for i,(n,m,k) in enumerate([('Nice Pear','Pixel 9','mobile'),('Kitchen tablet','iPad','mobile'),('Old laptop','Linux','desktop')]):share.devices[str(i)]=dict(id=str(i),name=n,model=m,kind=k,ip='192.168.1.2'+str(i),port=53317,protocol='https',at=_t.monotonic())
     return dict(home=True)

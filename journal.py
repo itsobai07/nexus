@@ -108,7 +108,7 @@ def before():
 def mind(m):
     """A sentence NYX thought about."""
     import brain
-    add(how='mind',job=m.trial,said=m.said,answer=brain.face(m.text)[1],mood=m.mood,error=m.error,steps=[{k:s[k] for k in ('title','state','result','ms') if s.get(k)} for s in m.steps],
+    add(how='mind',via='phone' if m.tab=='phone' else None,job=m.trial,said=m.said,answer=brain.face(m.text)[1],mood=m.mood,error=m.error,steps=[{k:s[k] for k in ('title','state','result','ms') if s.get(k)} for s in m.steps],
         cards=m.asked,seconds=round(time.monotonic()-m.start,1),ai=m.thoughts,again=m.late or None,card_wait=round(m.slept,1) or None,cost=m.cost,model=m.model)
     after(m.scene,m.said)
 def rules(said,result,seconds,running=None,job=None,scene=None):

@@ -184,6 +184,10 @@ def safe(name):
         if RESERVED.match(p):p='_'+p
         parts.append(p if len(p)<=120 else Path(p).stem[:100]+Path(p).suffix[:15])
     return Path(*parts) if parts else None
+def mark(file):
+    """Windows shall know that this came from outside, and warns before a program from there starts."""
+    try:Path(str(file)+':Zone.Identifier').write_text('[ZoneTransfer]\nZoneId=3\n') if os.name=='nt' else None
+    except OSError:pass
 class Door(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1';timeout=30;server_version='NEXUS';sys_version=''
     def setup(self):
@@ -267,9 +271,7 @@ class Door(BaseHTTPRequestHandler):
                     if not piece:raise ValueError('cut')
                     out.write(piece);sha.update(piece);left-=len(piece);m['done']+=len(piece);s['at']=time.monotonic()
             if f['sha'] and re.fullmatch(r'[0-9a-f]{64}',f['sha']) and sha.hexdigest()!=f['sha']:part.unlink();f['state']='bad';m.update(say=f['name'].name+' was damaged on the way.');return self.say(422)
-            # Windows shall know that this came from outside, and warns before a program from there starts.
-            try:Path(str(part)+':Zone.Identifier').write_text('[ZoneTransfer]\nZoneId=3\n') if os.name=='nt' else None
-            except OSError:pass
+            mark(part)
             with _lock:goal=explorer.free_name(target);part.rename(goal)
             s['saved'].append(str(goal));f['state']='done';self.say(200)
         except (OSError,ValueError):

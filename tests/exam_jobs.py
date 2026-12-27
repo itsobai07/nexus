@@ -273,3 +273,14 @@ def _(r):need(all((r.home/'NEXUS'/'Downloads'/n).exists() for n in ('a.jpg','b.p
 def _(r):need(any('Robot_Costs' in o for o in r.opened),'not opened: '+r.answer[:140])
 @job('hard.plan','i have 60 euro. i need 4 servos for 8.50 each, an esp32 for 8.90, a power supply for 14.99 and shipping is 4.50. is it enough and what would you leave out')
 def _(r):need(has(r.answer,r'62[.,]39'),'the sum is 62.39: '+r.answer[:200]);need(has(r.answer,r'2[.,]39|not enough|short|over'),'no clear answer')
+
+# ---- From his iPhone, away from the laptop
+def out(windows):
+    def f(r):r.phone=windows
+    return f
+@job('phone.code','prepare the arduino code for my gripper servo on pin 14 until i am back',out('open'))
+def _(r):f=r.file('*.ino');need(f and 'NEXUS' in str(f),'no sketch in the storage of NEXUS');t=f.read_text(encoding='utf8');need('14' in t and 'attach' in t,'the pin is missing');need(not any(u.get('do') in ('open','folder') for u in r.ui),'he opened windows nobody sees')
+@job('phone.locked','how much space is left on my laptop and put a note file with that number on the nexus desktop',out('locked'))
+def _(r):need(has(r.answer,'89|90'),'the number is not told: '+r.answer[:140]);need(any('89' in f.read_text(encoding='utf8') or '90' in f.read_text(encoding='utf8') for f in (r.home/'NEXUS'/'Desktop').rglob('*.*') if f.suffix in ('.txt','.md')),'no note')
+@job('phone.screen','open spotify and play something',out('locked'))
+def _(r):need(has(r.answer,"lock|not|can't|won't"),'he does not say that Windows is locked: '+r.answer[:160])

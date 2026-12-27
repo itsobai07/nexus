@@ -42,6 +42,18 @@ The Excel file is open, with real formulas. He did not click through menus for t
 
 Also inside: a real terminal with tabs, your own Chrome in a NEXUS window, an RSA workshop, routines ("every morning at 8"), a live view of which program talks to which company, and a lock screen that opens with Windows Hello.
 
+## NYX in your pocket
+
+<p align="center"><img src="docs/github/assets/phone.svg" alt="Four screens of the iPhone page: coming in with Face ID, talking to NYX, approving a mail, and the laptop with Away mode" width="100%"></p>
+
+Going out? NYX stays at the desk and works on. Ask him for code, a mail or a file, and approve his cards with Face ID. It is the same NYX, alive on the phone, not a picture of him.
+
+- **Nothing stands on the open internet.** The page only listens inside your PC. [Tailscale](https://tailscale.com) carries it to your own phone, and nothing is opened in your router.
+- **Away mode** covers the screen and keeps NYX working. If somebody touches the laptop, Windows locks itself.
+- **One paired phone.** Coming in and every card need Face ID. NEXUS only keeps the public half of the key.
+
+How to set it up: [NEXUS on the iPhone](docs/phone.md).
+
 ### Five moods for the room
 
 <p align="center"><img src="docs/github/assets/themes.svg" alt="The five themes: Ember, Breach, Ghost, Blackout and Vault" width="100%"></p>
@@ -88,11 +100,12 @@ NEXUS runs on Python's own library. No install step, no build.
 | His voice | `fish-audio-api.env` with `FISH_AUDIO_API_KEY=...`, one folder above |
 | Talking to him | The whisper.cpp runtime and a model, see [`restore_runtime.py`](restore_runtime.py) |
 | RSA and Send | `pip install cryptography` |
+| Your iPhone | `pip install cryptography` and the free app [Tailscale](https://tailscale.com) on both, see [the guide](docs/phone.md) |
 | Kali | VMware Workstation with your own Kali machine |
 | The Earth | [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view) next to this folder |
 
 > [!NOTE]
-> NEXUS was made for one laptop and one person, and it shows: NYX calls you NitroCrack until you change that in `brain.py`. It is a personal project in development, not a product. Read what a card says before you press it.
+> The phone page is new. It is tested with a virtual key on an iPhone 12 screen, and not yet on many real phones. NEXUS was made for one laptop and one person, and it shows: NYX calls you NitroCrack until you change that in `brain.py`. It is a personal project in development, not a product. Read what a card says before you press it.
 
 ## Look around without touching your PC
 
@@ -101,7 +114,7 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 .\Verify.cmd                           # all tests, no internet, no real files
 ```
 
-938 Python and 93 page tests run on a pretend PC. Another check opens every window at three screen sizes and looks for text that does not fit.
+959 Python and 104 page tests run on a pretend PC. Another check opens every window at three screen sizes and looks for text that does not fit.
 
 <details><summary><b>Where is what</b></summary>
 
@@ -114,7 +127,8 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 | `hands.py`, `browser.py`, `office.py` | His hands in apps, the web and documents |
 | `shell.py`, `terminal.py` | What PowerShell may do, and the real shells |
 | `kali.py`, `share.py`, `rsalab.py` | Kali, Send and RSA |
-| `web/desk/` | The desktop. Plain JavaScript and three.js, one file for each window |
+| `phone.py`, `passkey.py`, `away.py` | The iPhone: its small server, Face ID and the guard of Away mode |
+| `web/desk/`, `web/phone/` | The desktop and the phone page. Plain JavaScript and three.js, one file for each window |
 | `tests/world.py` | The pretend PC |
 </details>
 

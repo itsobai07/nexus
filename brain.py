@@ -233,6 +233,9 @@ def now(session,page=None,said=''):
     state=dict(time=moment.strftime('%A %d %B %Y, %H:%M'),open_windows=[dict(app=r['name'],title=clean(r.get('title') or '',70),state=r.get('state')) for r in windows],
         window_in_use=session.ui.live.row['name'] if session.ui.live and time.monotonic()<session.ui.live.expires else None,
         volume=run.current_volume(),heard=control.heard(.1),timers=[dict(name=t['label'],seconds_left=t['left']) for t in timers.running()],alarms=[timers.said(timers.datetime.fromtimestamp(a['when']))+(': '+a['label'] if a['label'] else '') for a in timers.alarms()][:8])
+    if isinstance(page,dict) and page.get('phone') is True:
+        state['he_writes_from']='his iPhone. He is away and can not see the screen of the laptop. Tell him the result itself in the answer, short. Put files he asks for into NEXUS/Desktop: the phone shows them to him. Do not open windows only to show him something, and nexus actions do not work now.'
+        if page.get('windows')=='locked':state['windows_is_locked']='Programs on the screen can not be used now: no app, no do() that opens or arranges windows. Files, documents, web, reckon, study and reading powershell commands work. If the wish needs the screen, say that in one sentence.'
     if isinstance(page,dict):
         import explorer
         try:state['in_nexus_storage']={n:sum(1 for _ in (explorer.storage()/n).iterdir()) for n in explorer.SHELVES if (explorer.storage()/n).is_dir()}

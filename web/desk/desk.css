@@ -247,3 +247,6 @@ body:not(.desk) #crt{z-index:21}
 .sendside>.acts1,.sadd{align-items:center}.sadd{margin:0}
 #card .acts button.pill:last-child{flex:1 0 auto}
 .knote{white-space:pre-wrap;font-size:14px;line-height:1.55;color:#cfdad3;margin:0 0 10px;overflow-wrap:anywhere;user-select:text}.kall .wide1{grid-column:span 2}@media(max-width:1180px){.kall .wide1{grid-column:auto}}
+/* Phone */
+.pairing1{display:flex;gap:26px;align-items:center;flex-wrap:wrap;padding:14px 0 20px}.qr{width:196px;height:196px;border-radius:12px;background:#fff}.qr path{fill:#000}.pairing1 b{font:400 38px/1.2 var(--code);letter-spacing:.06em;color:var(--orange);user-select:text}.pairing1 p{margin:8px 0 0;color:var(--soft);font-size:14px;max-width:44ch;overflow-wrap:anywhere;user-select:text}#phonemark{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--orange);margin-left:auto;padding-right:16px}#phonemark svg{width:18px;height:18px}
+@media(max-width:1180px),(max-height:700px){.qr{width:132px;height:132px}.pairing1{gap:16px;padding:8px 0 10px}.pairing1 b{font-size:26px}.pairing1 p{font-size:13px;margin-top:5px}.pairing1>div{flex:1 1 180px}}

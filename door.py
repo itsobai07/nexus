@@ -99,3 +99,11 @@ def enter(profile):
         return dict(who=who)
     finally:_asked.release()
 _asked=threading.Lock()
+def open_by_phone():
+    """phone.py saw his Face ID on the paired phone for exactly this."""
+    global who,visited,_turn
+    with _lock:
+        if who not in ('locked','guest','owner'):return
+        who,visited='owner',False;_turn+=1
+    process=_asking
+    if process and process.poll() is None:process.kill()

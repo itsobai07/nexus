@@ -2,12 +2,12 @@ import json,os,signal,sys,threading,secrets,time,subprocess,urllib.parse,re
 from dataclasses import replace
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-import actions,brain,browser,journal,learned,rsalab,kali,share,desk,door,explorer,hands,routines,store,trust,taskman,terminal,icons,stage,livemap,earthview,tasks,nyx,catalog,operations,file_requests,intent,monitor,workspaces,diagnostics,panels,interaction,errors,commands,understand,run,timers,followup,spoken,control,making,goal,shell
+import actions,brain,browser,journal,learned,rsalab,kali,phone,share,desk,door,explorer,hands,routines,store,trust,taskman,terminal,icons,stage,livemap,earthview,tasks,nyx,catalog,operations,file_requests,intent,monitor,workspaces,diagnostics,panels,interaction,errors,commands,understand,run,timers,followup,spoken,control,making,goal,shell
 
 ROOT=Path(__file__).resolve().parent
 WEB=ROOT/'web'
 ASSETS={'/':'index.html',**{'/'+name:name for name in ['style.css','app.js','state.js','globe.js','voice.js','controller.js','icons.js','format.js','speech.js','handsfree.js']},
-        '/desk':'desk/desk.html',**{'/desk/'+name:'desk/'+name for name in ['desk.css','three.js','scene.js','hud.js','voice.js','nyx.js','door.js','desk.js','apps.js','files.js','lock.js','body.js','world.js','earth.js','hls.js','motion.js','cameras.js','guard.js','manager.js','rsa.js','kali.js','share.js','terminal.js','reach.js']}}
+        '/desk':'desk/desk.html',**{'/desk/'+name:'desk/'+name for name in ['desk.css','three.js','scene.js','hud.js','voice.js','nyx.js','door.js','desk.js','apps.js','files.js','lock.js','body.js','world.js','earth.js','hls.js','motion.js','cameras.js','guard.js','manager.js','rsa.js','kali.js','share.js','phone.js','terminal.js','reach.js']}}
 def allowed(headers,addr,token):
     return (headers.get('Host')==addr and headers.get('Origin')=='http://'+addr
         and secrets.compare_digest(headers.get('X-NX','').encode(),token.encode()))
@@ -214,14 +214,14 @@ class Session:
                 self.expired=(self.pending['id'],self.pending.get('tab',tab))
                 self.pending=None
                 self.back(again=True)
-            info=dict(rang=rang,timers=timers.running(),alarms=timers.alarms(),expired=self.expired[0] if self.expired and self.expired[1]==tab else None,
+            info=dict(who=door.who,rang=rang,timers=timers.running(),alarms=timers.alarms(),expired=self.expired[0] if self.expired and self.expired[1]==tab else None,
                 forceReady=[key for key,(_,expiry,_) in self.closed.items() if expiry>time.monotonic()],
                 pending=self.pending if not self.pending or self.pending.get('tab',tab)==tab else None,
                 plan=self.plan.read() if self.plan else None,answer=self.job.read() if self.job else None,
                 undo=self.last[0] if self.last and self.last[1] and time.monotonic()<=self.last[2] else None,
                 emergency=self.stop_signal,cached=models.cached_tags(),speech='whisper.cpp' if voice.engine() else 'Windows speech',
                 cloud=models.count(),paired=bool(self.peer),version=self.version)
-        if b.get('desk') is True and tab:info.update(share=share.ask_card(),events=routines.events(),browser=browser.shown,music=control.music())
+        if b.get('desk') is True and tab:info.update(share=share.ask_card(),phone=phone.here(),events=routines.events(),browser=browser.shown,music=control.music())
         now=telemetry.snapshot()
         if stage.on():now=dict(now,apps=[dict(r,staged=r['hw'] in stage._mine) for r in now['apps']])
         return {**info,**now}
@@ -632,7 +632,8 @@ class Session:
         if ticket!=self.version:raise ValueError('Cancelled.')
         if not guest and not card and commands.level(kind,v)=='now':return run.carry_out(self,kind,v,ticket,tab)
         # A job he allowed for good with the button on an earlier card.
-        job=trust.job(kind,v) if not guest and not card else None
+        # From his phone every card is asked for, also the ones he allowed for good at the desk.
+        job=trust.job(kind,v) if not guest and not card and tab!='phone' else None
         if job and job in trust.allowed():return run.carry_out(self,kind,v,ticket,tab)
         with self.lock:
             if ticket!=self.version:raise ValueError('Cancelled.')
@@ -664,7 +665,9 @@ def leave(s,b):
     stage.setup(None,False)
     browser.hide()
     s.cancel()
-    s.talks.clear()
+    # What he said on his phone goes on, also when the desk locks.
+    kept=s.talks.get('phone');s.talks.clear()
+    if kept:s.talks['phone']=kept
     return dict(who=door.who)
 OPERATIONS={
     'door':lambda s,b:desk.door_facts(),'enter':lambda s,b:door.enter(b.get('profile')),'leave':leave,'exit':lambda s,b:door.leave_nexus(),
@@ -678,7 +681,7 @@ OPERATIONS={
     'workspaces':lambda s,b:workspaces.public(),'monitor':lambda s,b:monitor.snapshot(b.get('refresh') is True),
     'catalog':lambda s,b:catalog.public(b.get('refresh') is True),'alias':lambda s,b:catalog.alias(b.get('id'),b.get('alias')),
     'prefer':lambda s,b:catalog.remember(b.get('id')),
-    'memory':lambda s,b:nyx.memory(b),'usage':lambda s,b:nyx.spending(),'log':lambda s,b:journal.handle(b),'learned':lambda s,b:learned.handle(b),'rsa':lambda s,b:rsalab.handle(s,b),'kali':lambda s,b:kali.handle(s,b),'share':lambda s,b:share.handle(s,b),'reached':Session.reached,'taskman':lambda s,b:taskman.handle(b),'terminal':terminal.handle}
+    'memory':lambda s,b:nyx.memory(b),'usage':lambda s,b:nyx.spending(),'log':lambda s,b:journal.handle(b),'learned':lambda s,b:learned.handle(b),'rsa':lambda s,b:rsalab.handle(s,b),'kali':lambda s,b:kali.handle(s,b),'share':lambda s,b:share.handle(s,b),'phone':lambda s,b:phone.handle(s,b),'reached':Session.reached,'taskman':lambda s,b:taskman.handle(b),'terminal':terminal.handle}
 session=Session()
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
@@ -811,6 +814,7 @@ def serve(dispatch):
             threading.Thread(target=lonely,args=(http,),daemon=True).start()
             threading.Thread(target=desk.prepare,daemon=True).start()
             routines.start()
+            phone.begin(session)
         threading.Thread(target=tasks.shortcut,args=(url,session.emergency_stop),daemon=True).start()
         tasks.openapp(url)
         threading.Thread(target=tasks.spread,daemon=True).start()

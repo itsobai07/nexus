@@ -205,7 +205,7 @@ class Room:
         import terminal
         s=self.pc.session;t=time.monotonic();terminal._open.clear()
         if self.line:terminal._open['t1']=self.shell()
-        page=dict(open=', '.join(self.windows) or 'no window',front=self.front,reach=True,views={'Terminal':'PS C:\\Users\\me> '+self.line} if self.line else {})
+        page=dict(phone=True,windows=self.phone) if getattr(self,'phone','') else dict(open=', '.join(self.windows) or 'no window',front=self.front,reach=True,views={'Terminal':'PS C:\\Users\\me> '+self.line} if self.line else {})
         try:a=s.dispatch('command',dict(kind='text',value=said,tab='x',route='flash',mind=True,page=page))
         except ValueError as e:self.answers.append('REFUSED '+str(e));self.seconds.append(round(time.monotonic()-t,1));return
         if a.get('job'):

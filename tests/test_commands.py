@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 # Plumbing between the page and the companion, not something a person asks for.
 INTERNAL={'log','lines','reached','web','trust','world','store','routine','routines','command','confirm','deny','status','cancel','voice','resolve','settings','preferences','revoke','features','usage','watch','toggle',
           'text','stop','window_frame','snapshot_local','choose_file','review_match','open_folder_match','organize_match','cloud','inferred','interaction',
-          'plan','door','guest','light','icons','stage','learned','rsa','kali','share'}
+          'plan','door','guest','light','icons','stage','learned','rsa','kali','share','phone'}
 KNOWN={'taskman':'pc.processes','terminal':'nexus.terminal','monitor':'pc.processes','workspaces':'layout.arrange','catalog':'nexus.apps','alias':'app.open','prefer':'app.open','memory':'pc.memory','diagnostics':'pc.reports',
        'diagnostic':'pc.reports','minimize':'window.minimize','restore':'window.restore','maximize':'window.maximize','focus':'window.focus',
        'focusName':'window.focus','closeName':'app.close','launch':'app.open','screen_text':'page.read','enter':'nexus.login','leave':'nexus.lock','exit':'nexus.exit','look':'nexus.look'}
