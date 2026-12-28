@@ -144,4 +144,4 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 
 [three.js](https://threejs.org), [hls.js](https://github.com/video-dev/hls.js), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [LocalSend](https://localsend.org) and [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view). Their licenses are in [THIRD-PARTY.md](THIRD-PARTY.md).
 
-Made by **NitroCrack**, with a lot of help from Claude. [MIT License](LICENSE).
+Made by **NitroCrack**. [MIT License](LICENSE).

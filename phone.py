@@ -547,7 +547,7 @@ def network():
 def at_home(mine,theirs):
     """Only in the network where he switched it on: not in a cafe, not through the VPN, not from a virtual machine."""
     import fastlane,share
-    return share.near(theirs) and ((mine,kept().get('home')) in network() or fastlane.ours(mine,theirs))
+    return fastlane.ours(mine,theirs) or share.near(theirs) and (mine,kept().get('home')) in network()
 def connect():
     """The name of this laptop in the Wi-Fi, its certificate, and the network that counts as home."""
     name=socket.gethostname().lower()+'.local';_seen[1]=();here_=network()

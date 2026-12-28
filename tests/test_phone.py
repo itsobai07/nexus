@@ -228,6 +228,52 @@ class Cage(unittest.TestCase):
         for name,value in (('live',False),('wanted',lambda:False)):
             with patch.object(away,name,value):self.assertFalse(away.close_in())
         door.who='owner';self.assertFalse(away.close_in());self.assertFalse(away.caged())
+class Lane(unittest.TestCase):
+    """The fast lane hands out addresses itself. On 28 December the iPhone waited forever, because Windows did not."""
+    MAC=b'\x86\x03\x6f\x2b\x67\x18'
+    def ask(self,kind,wants='',server='',mac=MAC,extra=b''):
+        d=bytearray(240);d[0:3]=b'\1\1\6';d[4:8]=b'abcd';d[28:34]=mac;d[236:240]=b'\x63\x82\x53\x63';o=bytes([53,1,kind])
+        for n,ip in ((50,wants),(54,server)):o+=bytes([n,4])+socket.inet_aton(ip) if ip else b''
+        return bytes(d)+o+extra+b'\xff'
+    def read(self,r):return r[242],socket.inet_ntoa(r[16:20])
+    def test_the_iphone_gets_an_address_and_keeps_it(self):
+        import fastlane as f
+        for mine,base,mask in (('169.254.251.209','169.254.251.','255.255.0.0'),('192.168.137.1','192.168.137.','255.255.255.0')):
+            g={};r=f.answer(self.ask(1),mine,g);self.assertEqual((self.read(r),r[4:8],r[28:34]),((2,base+'2'),b'abcd',self.MAC))
+            r=f.answer(self.ask(3,base+'2',mine),mine,g);self.assertEqual(self.read(r),(5,base+'2'));self.assertIn(bytes([1,4])+socket.inet_aton(mask),r)
+            # No router and no DNS: the iPhone keeps its own internet.
+            i,seen=240,[]
+            while r[i]!=255:seen.append(r[i]);i+=2+r[i+1]
+            self.assertEqual(sorted(seen),[1,51,53,54]);self.assertEqual(self.read(f.answer(self.ask(1,mac=b'second'),mine,g))[1],base+'3')
+            # It still wants its address from home: no, ask again. And what another server offered is not ours to answer.
+            self.assertEqual(self.read(f.answer(self.ask(3,'192.168.1.20'),mine,g)),(6,'0.0.0.0'));self.assertIsNone(f.answer(self.ask(3,base+'2','10.0.0.1'),mine,g))
+    def test_broken_questions_are_ignored(self):
+        import fastlane as f
+        for d in (b'',b'x'*239,bytes(300),self.ask(1)[:-1],self.ask(9),self.ask(1,extra=b'\x0c'),self.ask(1,extra=b'\x0c\xffab')):
+            r=f.answer(d,'192.168.137.1',{});self.assertTrue(r is None or r[242]==2)
+        g={};[f.answer(self.ask(1,mac=n.to_bytes(6,'big')),'192.168.137.1',g) for n in range(300)];self.assertLess(len(g),60);self.assertEqual(len(set(g.values())),len(g))
+    def test_only_devices_in_the_lane_come_in(self):
+        import fastlane as f
+        with patch.object(f,'_seen',[0,dict(on=True,clients=0,ip='169.254.251.209')]),patch.object(p,'network',lambda:()):
+            self.assertTrue(p.at_home('169.254.251.209','169.254.251.2'))
+            for mine,theirs in (('169.254.83.107','169.254.251.2'),('169.254.251.209','169.254.251.209'),('169.254.251.209','192.168.1.5'),('169.254.251.209','8.8.8.8'),('169.254.251.209','x')):self.assertFalse(p.at_home(mine,theirs),(mine,theirs))
+            f._seen[1]['on']=False;self.assertFalse(p.at_home('169.254.251.209','169.254.251.2'))
+    def test_the_door_opens_and_closes_with_the_switch(self):
+        import fastlane as f
+        made=[]
+        class S:
+            def __init__(s,*a):s.open=True;s.sent=[];s.q=[self.ask(1)];made.append(s)
+            def setsockopt(s,*a):pass
+            def bind(s,at):s.at=at
+            def recvfrom(s,n):
+                if s.q:return s.q.pop(),('0.0.0.0',68)
+                time.sleep(.01);raise OSError
+            def sendto(s,d,to):s.sent.append((d,to))
+            def close(s):s.open=False
+        with patch.object(f.socket,'socket',S),patch.object(f,'_desk',[None,'']):
+            f.hand_out('169.254.251.209');f.hand_out('169.254.251.209');end=time.monotonic()+3
+            while not made[0].sent and time.monotonic()<end:time.sleep(.01)
+            self.assertEqual((len(made),made[0].at,made[0].sent[0][1],len(f._given)),(1,('169.254.251.209',67),('255.255.255.255',68),1));f.hand_out('');self.assertEqual((made[0].open,f._given),(False,{}))
 class Key(unittest.TestCase):
     def test_broken_cbor_never_hangs(self):
         for raw in (b'',b'\xff',b'\x5f',b'\x9b'+b'\xff'*8,b'\xa1',b'\xbf',b'\x81'*50,b'\x58\xff\x00',b'\x1b'):
