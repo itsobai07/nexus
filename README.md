@@ -4,7 +4,7 @@
 <p align="center"><b>A desktop on top of Windows, with a mind of its own.</b><br>His name is NYX. He sees your PC, uses it with you, and asks before anything that matters.</p>
 
 <p align="center">
-<a href="#start-it"><b>Start it</b></a> &nbsp;&nbsp; <a href="#what-nyx-can-do"><b>What NYX can do</b></a> &nbsp;&nbsp; <a href="#how-he-thinks"><b>How he thinks</b></a> &nbsp;&nbsp; <a href="#why-you-can-trust-him"><b>Why you can trust him</b></a>
+<a href="#quick-start"><b>Quick start</b></a> &nbsp;&nbsp; <a href="#what-nyx-can-do"><b>What NYX can do</b></a> &nbsp;&nbsp; <a href="#how-he-thinks"><b>How he thinks</b></a> &nbsp;&nbsp; <a href="#why-you-can-trust-him"><b>Why you can trust him</b></a>
 </p>
 
 ---
@@ -85,7 +85,7 @@ Only a press of the button counts, never a typed "yes". Keys and passwords are t
 
 **How good is he?** `tests/exam.py` gives him jobs on a pretend PC and judges the result, not his words. On 25 December 2026 he got 66 of 69 everyday jobs and 21 of 21 hard ones right. Since 28 December there are whole projects too, such as "research, give me choices, build it, test it, publish it": many failed at first, and after the fixes each one passed at least once, not every time. That is one PC and one judge, so try it yourself.
 
-## Start it
+## Quick start
 
 You need Windows 11, [Python 3.10 or later](https://www.python.org/) and Edge or Chrome.
 
@@ -97,7 +97,11 @@ cd nexus
 
 NEXUS runs on Python's own library. No install step, no build.
 
-**For the mind**, make a file `deepseek-api.env` in the folder **above** this one, with `DEEPSEEK_API_KEY=...` in it. Without it NYX understands the simple orders only.
+**For the mind**, put a [DeepSeek key](https://platform.deepseek.com/api_keys) in the folder **above** this one. Without it NYX understands the simple orders only.
+
+```powershell
+Set-Content ..\deepseek-api.env "DEEPSEEK_API_KEY=your-key"
+```
 
 **Optional**
 
@@ -146,4 +150,4 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 
 [three.js](https://threejs.org), [hls.js](https://github.com/video-dev/hls.js), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [LocalSend](https://localsend.org) and [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view). Their licenses are in [THIRD-PARTY.md](THIRD-PARTY.md).
 
-Made by **NitroCrack**, with a lot of help from Claude. [MIT License](LICENSE).
+Made by **NitroCrack**. [MIT License](LICENSE).
