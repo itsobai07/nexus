@@ -11,6 +11,24 @@ def panel(rows):
              and r['name'].casefold() in ('msedge','chrome','firefox','brave','opera')]
     return matches[0] if len(matches)==1 else None
 
+def fill():
+    """NEXUS over the whole screen, like F11 pressed by hand."""
+    import control
+    from ctypes import byref
+    from ctypes import wintypes as w
+    row=panel(tasks.apps())
+    if not row:raise ValueError('The window of NEXUS is not open.')
+    u,h=tasks.u,tasks.H(row['hw'])
+    def full():r=w.RECT();u.GetWindowRect(h,byref(r));return r.left<=0 and r.top<=0 and r.right>=u.GetSystemMetrics(0) and r.bottom>=u.GetSystemMetrics(1) and not u.GetWindowLongW(h,-16)&0xC00000
+    tasks.focus(row['hw'])
+    if full():return 'NEXUS fills the screen already.'
+    time.sleep(.2)
+    if u.GetForegroundWindow()!=row['hw']:raise ValueError('Windows did not bring NEXUS to the front.')
+    control._send(control._key(0x7A),control._key(0x7A,0,2))
+    for _ in range(30):
+        time.sleep(.1)
+        if full():return 'NEXUS fills the screen now.'
+    raise ValueError('NEXUS did not go to full screen.')
 def hide(current,leaving=False):
     import stage
     # On the desktop, apps float above NEXUS instead of NEXUS going away.

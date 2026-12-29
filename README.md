@@ -44,15 +44,16 @@ The Excel file is open, with real formulas. He did not click through menus for t
 <td><img src="docs/github/assets/files.jpg" alt="The Files window"><br><b>Files.</b> One line that understands "big videos" and "notes about physics".</td></tr>
 </table>
 
-Also inside: a real terminal with tabs, your own Chrome in a NEXUS window, an RSA workshop, routines ("every morning at 8"), a live view of which program talks to which company, and a lock screen that opens with Windows Hello.
+Also inside: a real terminal with tabs, your own Chrome in a NEXUS window, an RSA workshop, routines ("every morning at 8"), a live view of which program talks to which company, a guard that keeps the Wi-Fi on, and a lock screen with a PIN of its own.
 
 ## NYX in your pocket
 
 <p align="center"><img src="docs/github/assets/phone.svg" alt="Four screens of the iPhone page: coming in with Face ID, talking to NYX, approving a mail, and the laptop with Away mode" width="100%"></p>
 
-On the sofa or in the kitchen? NYX stays at the desk and works on, and you watch the screen live. Tap it, and you click. Ask him for code, a mail or a file, and approve his cards with Face ID. It is the same NYX, alive on the phone, not a picture of him.
+On the sofa or in the kitchen? NYX stays at the desk and works on, and you watch the screen live, with a mousepad and a keyboard under your thumb. Ask him for code, a mail or a file, and approve his cards with Face ID. It is the same NYX, alive on the phone, not a picture of him.
 
-- **Nothing stands on the open internet.** The page answers only in your home Wi-Fi, encrypted with its own certificate. No company in between, and nothing is opened in your router.
+- **At home it stays at home.** The page answers only in your Wi-Fi, encrypted with its own certificate. No company in between, and nothing is opened in your router.
+- **From outside only if you want it.** Through a Cloudflare tunnel to an address of your own domain. Strangers see an empty page, your iPhone needs Face ID. Cloudflare stands in between there and could read along.
 - **Away mode** covers the screen and keeps NYX working. If somebody touches the laptop, Windows locks itself.
 - **One paired phone.** Coming in and every card need Face ID. NEXUS only keeps the public half of the key.
 
@@ -119,7 +120,7 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 .\Verify.cmd                           # all tests, no internet, no real files
 ```
 
-1,036 Python and 104 page tests run on a pretend PC. Another check opens every window at three screen sizes and looks for text that does not fit.
+1,058 Python and 104 page tests run on a pretend PC. Another check opens every window at three screen sizes and looks for text that does not fit.
 
 <details><summary><b>Where is what</b></summary>
 
@@ -134,7 +135,8 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 | `workshop.py`, `photos.py` | Where he builds and runs programs, and his eyes for pictures |
 | `shell.py`, `terminal.py` | What PowerShell may do, and the real shells |
 | `kali.py`, `share.py`, `rsalab.py` | Kali, Send and RSA |
-| `phone.py`, `passkey.py`, `cert.py`, `screen.py`, `fastlane.py` | The iPhone: its small server, Face ID, the certificate, the live picture and the direct Wi-Fi |
+| `phone.py`, `passkey.py`, `cert.py`, `screen.py`, `fastlane.py`, `farline.py` | The iPhone: its small server, Face ID, the certificate, the live picture, the direct Wi-Fi and the way in from outside |
+| `door.py`, `pin.py`, `wifiguard.py` | The login of NEXUS, its own PIN, and the guard of the Wi-Fi |
 | `away.py` | The guard: Away mode, and the lock nobody gets past |
 | `web/desk/`, `web/phone/` | The desktop and the phone page. Plain JavaScript and three.js, one file for each window |
 | `tests/world.py` | The pretend PC |
@@ -144,4 +146,4 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 
 [three.js](https://threejs.org), [hls.js](https://github.com/video-dev/hls.js), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [LocalSend](https://localsend.org) and [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view). Their licenses are in [THIRD-PARTY.md](THIRD-PARTY.md).
 
-Made by **NitroCrack**. [MIT License](LICENSE).
+Made by **NitroCrack**, with a lot of help from Claude. [MIT License](LICENSE).

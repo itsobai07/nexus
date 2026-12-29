@@ -265,7 +265,8 @@ def windows(s,c):
 def all_windows(s,c):
     if re.fullmatch(r'(?:minimize|hide) (?:all(?: (?:the|my|of my))?(?: open)? windows|everything|all)|show (?:me )?(?:the |my )?desktop',goal(s),re.I):return Request('window.minimize_all')
     m=re.fullmatch('(?:minimize|hide) '+EVERY+EXCEPT,goal(s),re.I)
-    if m:return Request('window.minimize_all',dict(keep=listed(m['keep'])))
+    if m and not ANOTHER.search(m['keep']):return Request('window.minimize_all',dict(keep=listed(m['keep'])))
+    if re.fullmatch(r'(?:(?:make|put|set|bring|show|open) )?(?:the )?(?:nexus|yourself)(?: window| app)?(?: go)?(?: in| on| to| into)? full ?screen|(?:full ?screen|maximi[sz]e) (?:the )?nexus(?: window| app)?',goal(s),re.I):return Request('nexus.full')
 
 def maybe_window(s,c):
     """"Go to Spotify" means its window only while one is open."""
@@ -479,6 +480,7 @@ def controls(s,c):
 
 EVERY=r'(?:everything|all(?: (?:the|my|of my))?(?: open)?(?: (?:windows|apps|programs))?)'
 EXCEPT=r',? (?:except|but|apart from|other than|besides)(?: for)?(?: not)? (?P<keep>.{2,80})'
+ANOTHER=re.compile(r'(?:,| and| then|,? and then) (?:make|open|play|start|show|put|set|turn|close|minimi[sz]e|maximi[sz]e|bring|go|tell|write|search|lock|restart|then)\b',re.I)      # after the names a second order begins
 def listed(names):return [re.sub(r'^(?:the|my) ','',n.strip(),flags=re.I) for n in re.split(r',? and |, ?',names) if n.strip()]
 
 def closing(s,c):
@@ -486,7 +488,7 @@ def closing(s,c):
     text=goal(s)
     if re.fullmatch(r'close (?:everything|all(?: (?:the|my|of my))?(?: open)?(?: (?:windows|apps|programs))?)',text,re.I):return Request('window.close_many')
     m=re.fullmatch(r'close '+EVERY+EXCEPT,text,re.I)
-    if m:return Request('window.close_many',dict(keep=listed(m['keep'])))
+    if m and not ANOTHER.search(m['keep']):return Request('window.close_many',dict(keep=listed(m['keep'])))
     m=re.fullmatch(r'close (?:the |my )?(.{2,30}?),? and (?:then )?(?:close )?(?:the |my )?(.{2,30})',text,re.I)
     if m and all(intent.installed(x) for x in m.groups()):return Request('window.close_many',dict(labels=list(m.groups())))
     m=re.fullmatch(r'close (?:all(?: of)?|both)(?: the| my)? (.{2,40}?)(?: windows| apps)?',text,re.I)

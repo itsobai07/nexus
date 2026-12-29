@@ -141,6 +141,7 @@ COMMANDS={c.id:c for c in (
     _c('nexus.controller','Connect the console','NEXUS','Controls > ESP32','now'),
     _c('nexus.login','Login','NEXUS','Desktop > Login','ask'),
     _c('nexus.lock','Lock NEXUS','NEXUS','Desktop > Settings > Login','now'),
+    _c('nexus.full','NEXUS in full screen','NEXUS','Desktop','now','make nexus full screen'),
     _c('nexus.exit','Exit to Windows','NEXUS','Desktop > top right','now'),
     _c('nexus.look','Wallpaper light, night mode, movement and HUD','NEXUS','Desktop > Settings > Look','now'),
     _c('nexus.reset','Reset preferences','NEXUS','Controls > Preferences','now'),

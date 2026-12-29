@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 import cert,nyx,passkey
 
-PORT=47811
+PORT=47811;FAR=47813     # FAR: only this PC itself can knock there, for the line of farline.py
 LOCAL=None          # an address like localhost:47812, only for tests on this PC
 IDLE,LONGEST=15*60,12*3600      # after this time his face is asked for again
 WRONG,WINDOW,CLOSED=5,15*60,3600
@@ -31,8 +31,17 @@ def keep(**change):
     with _lock:
         v={**kept(),**change};nyx.DATA.mkdir(parents=True,exist_ok=True);t=_place().with_suffix('.tmp');t.write_text(json.dumps({k:x for k,x in v.items() if x is not None}),encoding='utf8');t.replace(_place());return v
 digest=lambda text:hashlib.sha256(text.encode()).hexdigest()
-def host():return LOCAL or kept().get('host','')
-def origin():return ('http://' if LOCAL else 'https://')+host()
+# Two doors: the Wi-Fi at home, and his own address on the internet. An iPhone binds its key to the address, so each door has a key of its own.
+_door=threading.local()
+def far():return getattr(_door,'far',False)
+def mine():return kept().get('far') or {} if far() else kept()
+def keep_mine(**change):
+    if far():keep(far={k:v for k,v in {**(kept().get('far') or {}),**change}.items() if v is not None})
+    else:keep(**change)
+def host():
+    if far():import farline;return farline.host()
+    return LOCAL or kept().get('host','')
+def origin():return ('http://' if LOCAL and not far() else 'https://')+host()
 def rp():return host().split(':')[0]
 def note(text):
     """Every order from outside stands in his log."""
@@ -62,22 +71,23 @@ def answered(answer,what):
     if not found or found[0]!=what or found[1]<time.monotonic():raise ValueError('That took too long. Try again.')
     return raw
 def options(what):
-    k=kept();return dict(challenge=passkey.pack(question(what)),rp=rp(),id=k['key']['id'])
+    k=mine();return dict(challenge=passkey.pack(question(what)),rp=rp(),id=k['key']['id'])
 def face(answer,what):
     """Face ID said yes, on the paired phone, for exactly this."""
     raw=answered(answer,what)
     with _lock:
-        k=kept()
+        k=mine()
         if not k.get('key'):raise ValueError('No phone is paired.')
-        count=passkey.verify(answer,k['key'],raw,origin(),rp());keep(key=dict(k['key'],count=count))
+        count=passkey.verify(answer,k['key'],raw,origin(),rp());keep_mine(key=dict(k['key'],count=count))
 def new_session():
     global _session
     token=secrets.token_urlsafe(32);now=time.monotonic()
-    with _lock:_session=dict(hash=digest(token),start=now,last=now)
+    with _lock:_session=dict(hash=digest(token),start=now,last=now);_hand[0]=0
     return token
 def end_session():
     global _session
-    with _lock:_session=None
+    # The finger on the laptop ends with it. Who comes in again is asked again.
+    with _lock:_session=None;_hand[0]=0
 def inside(token):
     with _lock:
         s=_session;now=time.monotonic()
@@ -90,17 +100,17 @@ def here():
 
 # ---- Pairing: only somebody at the desk sees the code
 LETTERS='23456789ABCDEFGHJKMNPQRSTUVWXYZ'
-def new_code():
+def new_code(away=False):
     global _code
     text=''.join(secrets.choice(LETTERS) for _ in range(8))
-    with _lock:_code=dict(hash=digest(text),end=time.monotonic()+300,left=5)
+    with _lock:_code=dict(hash=digest(text),end=time.monotonic()+300,left=5,far=away)
     return text
 def code_fits(text):
     global _code
     said=re.sub(r'[^A-Z0-9]','',str(text).upper())
     with _lock:
         c=_code
-        if not c or c['end']<time.monotonic():_code=None;raise ValueError('That code is not valid any more. Make a new one on the laptop.')
+        if not c or c['end']<time.monotonic() or c['far']!=far():raise ValueError('That code is not valid any more. Make a new one on the laptop.')
         if not secrets.compare_digest(digest(said).encode(),c['hash'].encode()):
             c['left']-=1
             if c['left']<=0:_code=None
@@ -175,7 +185,8 @@ def made():
     out.sort(key=lambda x:-x[0]);ids=[]
     with _lock:
         _files.clear()
-        for when,f,size in out[:60]:key=digest(str(f)+str(when))[:16];_files[key]=(f,size,when);ids.append(key)
+        # The newest sixty, and always what he sent himself: an old file has an old date.
+        for when,f,size in out[:60]+[x for x in out[60:] if x[1] in _offered]:key=digest(str(f)+str(when))[:16];_files[key]=(f,size,when);ids.append(key)
     return ids
 def listed(fresh=True):
     ids=made() if fresh else list(_files)
@@ -224,7 +235,7 @@ def _bright():
     if time.monotonic()-_light[0]>25:_light[0]=time.monotonic();threading.Thread(target=ask,daemon=True).start()
     return _light[1]
 def state(b):
-    import away,brain,desk,device,door,run,telemetry
+    import away,brain,desk,device,door,run,telemetry,wifiguard
     s=s_[0];now=telemetry.snapshot();j=s.job;job=None
     if busy() and isinstance(j,brain.Mind) and j.tab=='phone':v=j.read();job=dict(steps=[dict(title=x['title'],state=x['state']) for x in v['steps']][-8:],text=v['text'][:600])
     since=b.get('since') if type(b.get('since')) is int else 0
@@ -232,7 +243,7 @@ def state(b):
     try:battery=device.battery()
     except Exception:battery=None
     locked=away.windows_locked()
-    return dict(hand=_hand[0]>time.monotonic(),light=None if locked else _bright(),who=door.who,away=away.on(),windows='locked' if locked else 'open',cpu=now.get('cpu'),ram=now.get('ram'),up=now.get('up'),battery=battery and dict(percent=battery.get('percent'),plugged=battery.get('plugged')),volume=None if locked else run.current_volume(),
+    return dict(guard=wifiguard.facts(),hand=_hand[0]>time.monotonic(),light=None if locked else _bright(),who=door.who,away=away.on(),windows='locked' if locked else 'open',cpu=now.get('cpu'),ram=now.get('ram'),up=now.get('up'),battery=battery and dict(percent=battery.get('percent'),plugged=battery.get('plugged')),volume=None if locked else run.current_volume(),
                 busy=busy(),job=job,card=card(),chat=chat,last=_n[0],accent=desk.look()['accent'],time=time.strftime('%H:%M'))
 def lock(b):
     import away,server
@@ -284,17 +295,18 @@ def windows_open():
 def live(q):
     """(picture, mark) of the screen, or of the page NYX works on in the browser of NEXUS."""
     import screen
+    windows_open()
     if q.get('of')=='web':
         import browser
         t=browser._tabs.get(browser._active.get('browser')) if browser.running() else None
         if not t:raise ValueError('No page is open in the browser of NEXUS.')
         raw=base64.b64decode(browser.tell(t,'Page.captureScreenshot',12,format='jpeg',quality=55)['data'])
     else:
-        windows_open()
         try:part=tuple(min(1,max(0,float(q.get(k,d)))) for k,d in (('l',0),('t',0),('r',1),('b',1)))
         except ValueError:part=(0,0,1,1)
         if part[2]-part[0]<.05 or part[3]-part[1]<.05:part=(0,0,1,1)
-        try:raw=screen.jpeg(1170,part,60)[0]
+        # Far away, on a thin line, a smaller picture that comes often is worth more.
+        try:raw=screen.jpeg(*((720,part,42) if q.get('small')=='1' else (1170,part,60)))[0]
         except OSError:raise ValueError('Windows gives no picture right now.') from None
     return raw,screen.mark(raw)
 def hand():
@@ -303,7 +315,7 @@ def hand():
 def take_hand(b):
     if b.get('on') is not True:_hand[0]=0;return {}
     face(b.get('key') if isinstance(b.get('key'),dict) else {},'hand');windows_open();_hand[0]=time.monotonic()+600;note('touches the laptop from the phone');return {}
-KEYS={'enter':(0x0D,),'esc':(0x1B,),'tab':(0x09,),'back':(0x08,),'delete':(0x2E,),'up':(0x26,),'down':(0x28,),'left':(0x25,),'right':(0x27,),'space':(0x20,),'pageup':(0x21,),'pagedown':(0x22,),'copy':(0x11,0x43),'paste':(0x11,0x56),'undo':(0x11,0x5A),'all':(0x11,0x41),'save':(0x11,0x53)}
+KEYS={'find':(0x11,0x46),'cut':(0x11,0x58),'home':(0x24,),'end':(0x23,),'full':(0x7A,),'enter':(0x0D,),'esc':(0x1B,),'tab':(0x09,),'back':(0x08,),'delete':(0x2E,),'up':(0x26,),'down':(0x28,),'left':(0x25,),'right':(0x27,),'space':(0x20,),'pageup':(0x21,),'pagedown':(0x22,),'copy':(0x11,0x43),'paste':(0x11,0x56),'undo':(0x11,0x5A),'all':(0x11,0x41),'save':(0x11,0x53)}
 def touch(b):
     """A tap at a place of the whole screen, both from 0 to 1."""
     import control,screen
@@ -318,6 +330,42 @@ def touch(b):
     else:
         for _ in range(2 if kind=='double' else 1):send((2,0),(4,0));time.sleep(.05)
     return {}
+_held=[0]                       # until when a finger holds the left button. A phone that is gone lets go
+def let_go():
+    import control
+    while end:=_held[0]:
+        if time.monotonic()>end:_held[0]=0;control._send(control._Input(0,control._Either(mouse=control._Mouse(0,0,0,4,0,0))));return
+        time.sleep(.2)
+def mouse(b):
+    """The mousepad: how far the finger went, and what it does there. All of it from where the mouse is now."""
+    import control,screen
+    hand();dx,dy,wheel,do=b.get('x',0),b.get('y',0),b.get('w',0),b.get('do','')
+    if any(type(v) not in (int,float) or not -4000<=v<=4000 for v in (dx,dy,wheel)) or do not in ('','left','right','double','down','up'):raise ValueError('Invalid request.')
+    one=lambda flags,x=0,y=0,data=0:control._Input(0,control._Either(mouse=control._Mouse(x,y,data&0xffffffff,flags,0,0)))
+    if dx or dy:
+        X,Y,W,H=screen.size();u=ctypes.windll.user32;u.SetThreadDpiAwarenessContext.restype=ctypes.c_void_p;was=u.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4));at=(ctypes.c_long*2)()
+        try:u.GetCursorPos(at)
+        finally:u.SetThreadDpiAwarenessContext(ctypes.c_void_p(was))
+        # As a real movement over the whole desktop, so dragging works in every program.
+        x,y=min(W-1,max(0,at[0]-X+round(dx))),min(H-1,max(0,at[1]-Y+round(dy)));control._send(one(0xC001,(x*65536+32768)//W,(y*65536+32768)//H))
+    if wheel:control._send(one(0x800,data=round(wheel)))
+    if do=='down':_held[0]=time.monotonic()+4;control._send(one(2));threading.Thread(target=let_go,daemon=True).start()
+    elif do=='up':
+        if _held[0]:_held[0]=0;control._send(one(4))
+    elif do:
+        for _ in range(2 if do=='double' else 1):control._send(one(8 if do=='right' else 2),one(16 if do=='right' else 4))
+    elif _held[0]:_held[0]=time.monotonic()+4
+    if not (dx or dy):return {}
+    return dict(x=round(x/W,4),y=round(y/H,4))
+def wifi(b):
+    """The Wi-Fi guard. Only his button here or in NEXUS ends it."""
+    import wifiguard
+    if type(b.get('on')) is not bool:raise ValueError('Invalid request.')
+    r=wifiguard.switch(b['on']);note('Wi-Fi guard '+('on' if b['on'] else 'off'));return r
+def whole(b):
+    """NEXUS over the whole screen."""
+    import panels
+    windows_open();return dict(message=panels.fill())
 def press(b):
     import control
     hand();text,key=b.get('text'),b.get('key')
@@ -351,38 +399,39 @@ def money(b):
     c=nyx.credit();return dict(left=c['left'],today=c['today'],live=c['live'],each=c.get('each'))
 def drop(paths,text=''):
     """From the laptop straight onto his phone page. No app, nothing to accept: it is his own paired phone."""
-    if not kept().get('key') or not _server:raise ValueError('No iPhone is paired, or its page is switched off. Settings, Phone.')
+    if not (kept().get('key') and _server or (kept().get('far') or {}).get('key') and _far):raise ValueError('No iPhone is paired, or its page is switched off. Settings, Phone.')
     fine=[p for p in paths if p.is_file()]
     if len(fine)!=len(paths):raise ValueError('Folders go as a zip file. Make one first.')
     for p in fine:offer(p)
     made()
     with _lock:keys=[k for k,(f,_,_) in _files.items() if f in fine]
+    if not keys:raise ValueError('That file can not go to the phone.')
     tell('drop',text or (fine[0].name if len(fine)==1 else str(len(fine))+' files')+' from your laptop',files=keys);note('sent to the phone: '+', '.join(p.name for p in fine)[:150]);return keys
 def sound(b):
     import actions
     if type(b.get('level')) is not int or not 0<=b['level']<=100:raise ValueError('Check the volume.')
     actions.windows_volume(b['level']);return {}
-INSIDE={'state':state,'say':lambda b:say(b.get('text') if isinstance(b.get('text'),str) else '',b['files'] if isinstance(b.get('files'),list) else ()),'hand':take_hand,'touch':touch,'press':press,'clip':clip,'media':media,'light':light,'money':money,'stop':stop,'answer':answer,'key':ask_key,'lock':lock,'away':set_away,'open':open_nexus,'files':lambda b:dict(files=listed()),'peek':lambda b:peek(b.get('id')),'hear':hear,'sound':sound,'bye':lambda b:(end_session(),{})[1]}
+INSIDE={'state':state,'say':lambda b:say(b.get('text') if isinstance(b.get('text'),str) else '',b['files'] if isinstance(b.get('files'),list) else ()),'hand':take_hand,'touch':touch,'mouse':mouse,'wifi':wifi,'whole':whole,'press':press,'clip':clip,'media':media,'light':light,'money':money,'stop':stop,'answer':answer,'key':ask_key,'lock':lock,'away':set_away,'open':open_nexus,'files':lambda b:dict(files=listed()),'peek':lambda b:peek(b.get('id')),'hear':hear,'sound':sound,'bye':lambda b:(end_session(),{})[1]}
 
 # ---- Coming in
 def known(headers):
-    """Is this the phone that was paired? Everybody in the Wi-Fi can knock, but only this one gets a question."""
-    k=kept();return bool(k.get('device')) and secrets.compare_digest(digest(cookies(headers).get('nxd','')).encode(),k['device'].encode())
+    """Is this the phone that was paired? Everybody can knock, but only this one gets a question."""
+    k=mine();return bool(k.get('device')) and secrets.compare_digest(digest(cookies(headers).get('nxd','')).encode(),k['device'].encode())
 def hello(b,headers):
     # Opened again within the quarter of an hour: his face was just checked.
-    k=kept();return dict(paired=bool(k.get('key')),closed=shut_now(),inside=not shut_now() and inside(cookies(headers).get('nxs','')),**(dict(ask=options('login')) if k.get('key') and not shut_now() and known(headers) else {}))
+    k=mine();return dict(paired=bool(k.get('key')),closed=shut_now(),inside=not shut_now() and inside(cookies(headers).get('nxs','')),**(dict(ask=options('login')) if k.get('key') and not shut_now() and known(headers) else {}))
 def pair(b,headers):
-    if kept().get('key'):raise ValueError('A phone is paired already. Remove it on the laptop first.')
+    if mine().get('key'):raise ValueError('A phone is paired already. Remove it on the laptop first.')
     c=code_fits(b.get('code'));raw=question('pair');c['ask']=raw
     return dict(challenge=passkey.pack(raw),rp=rp(),user=passkey.pack(secrets.token_bytes(16)))
 def paired(b,headers):
     global _code
     a=b.get('key') if isinstance(b.get('key'),dict) else {};raw=answered(a,'pair')
     with _lock:
-        if not _code or _code.get('ask')!=raw or _code['end']<time.monotonic() or kept().get('key'):raise ValueError('That code is not valid any more. Make a new one on the laptop.')
+        if not _code or _code.get('ask')!=raw or _code['end']<time.monotonic() or _code['far']!=far() or mine().get('key'):raise ValueError('That code is not valid any more. Make a new one on the laptop.')
         key=passkey.register(a,raw,origin(),rp());device=secrets.token_urlsafe(32);_code=None
-        keep(key=key,device=digest(device),day=time.strftime('%Y-%m-%d'),wrong=[],closed=None)
-    note('paired');return dict(cookies=dict(nxd=(device,34560000),nxs=(new_session(),LONGEST)))
+        keep_mine(key=key,device=digest(device),day=time.strftime('%Y-%m-%d'));keep(wrong=[],closed=None)
+    note('paired'+(' for away from home' if far() else ''));return dict(cookies=dict(nxd=(device,34560000),nxs=(new_session(),LONGEST)))
 def login(b,headers):
     # The key may travel to his other Apple devices. This second mark stays in the one phone that was paired.
     # Nobody can guess it, so a stranger is not counted: otherwise anybody in the Wi-Fi could lock him out.
@@ -507,6 +556,18 @@ class Handler(BaseHTTPRequestHandler):
         # Beside a sentence for NYX it shows up together with that sentence.
         if not beside:tell('you','Sent '+goal.name,files=key)
         self.reply(200,dict(name=goal.name,id=key[0] if key else ''))
+class Far(Handler):
+    """The door to the internet. Who is not the paired iPhone finds nothing here, not even that it is NEXUS. Only while a code for it stands on the laptop, a new one may come in."""
+    server_version='nginx'
+    def seen(self):
+        _door.far=True;c=_code
+        if known(self.headers) or c and c['far'] and c['end']>time.monotonic():return True
+        self.send_error(404);return False
+    def send_error(self,code,*a,**k):self.send_response(404);self.send_header('Content-Length','0');self.send_header('Connection','close');self.end_headers();self.close_connection=True
+    def do_GET(self):
+        if self.seen():super().do_GET()
+    def do_POST(self):
+        if self.seen():super().do_POST()
 class Root(BaseHTTPRequestHandler):
     """Before the phone trusts NEXUS there is no safe line. While a pairing code is shown, this gives away the public root, and nothing else."""
     timeout=10;server_version='NEXUS';sys_version=''
@@ -532,6 +593,17 @@ class Server(ThreadingHTTPServer):
     def server_bind(self):socketserver.TCPServer.server_bind(self);self.server_name,self.server_port=self.server_address[:2]
     def handle_error(self,*a):pass
 
+class FarServer(Server):
+    def verify_request(self,request,where):return where[0]=='127.0.0.1'
+    def finish_request(self,request,where):Far(request,where,self)
+_far=None
+def run_far(port=None):
+    global _far
+    with _lock:
+        if _far:return
+        try:_far=FarServer(('127.0.0.1',FAR if port is None else port),Far)
+        except OSError:raise ValueError('The door for the line to the internet is in use by another program.') from None
+        threading.Thread(target=_far.serve_forever,kwargs=dict(poll_interval=.3),daemon=True).start()
 # ---- His switch in Settings
 _seen=[0,()]
 def network():
@@ -580,18 +652,28 @@ def begin(session):
     if kept().get('on') and host():
         try:run_server()
         except ValueError:pass
+    import farline
+    farline.begin()
 def facts():
-    import away
-    k=kept();return dict(on=bool(_server),host=host(),elsewhere=bool(_server) and not LOCAL and k.get('home') not in [m for _,m in network()],paired=bool(k.get('key')),day=k.get('day',''),here=here(),closed=shut_now(),away=away.on())
+    import away,farline
+    k=kept();f=k.get('far') or {};return dict(far=dict(farline.facts(),paired=bool(f.get('key')),day=f.get('day','')),on=bool(_server),host=host(),elsewhere=bool(_server) and not LOCAL and k.get('home') not in [m for _,m in network()],paired=bool(k.get('key')),day=k.get('day',''),here=here(),closed=shut_now(),away=away.on())
 def handle(s,b):
     """From the desktop page, so only for the owner at the desk."""
     global _code
-    s_[0]=s;do=b.get('do')
+    import farline
+    s_[0]=s;do=b.get('do');there=b.get('far') is True
     if do=='on':
         if not LOCAL:connect()
         run_server();keep(on=True)
     elif do=='off':
         stop_server();keep(on=False)
+    elif do=='line':farline.connect(b.get('host'))
+    elif do=='far':farline.switch(b.get('on') is True)
+    elif do=='code' and there:
+        if not farline.on():raise ValueError('Switch "Away from home" on first.')
+        if (kept().get('far') or {}).get('key'):raise ValueError('An iPhone is paired there already. Remove it first.')
+        return dict(facts(),farcode=new_code(True),url='https://'+farline.host())
+    elif do=='forget' and there:end_session();_code=None;keep(far=None);note('removed for away from home')
     elif do=='code':
         if not _server:raise ValueError('Switch the phone on first.')
         if kept().get('key'):raise ValueError('A phone is paired already. Remove it first.')

@@ -119,7 +119,8 @@ def shell_check(command):
 
 class Media(unittest.TestCase):
     def test_the_key_is_only_a_fallback(self):
-        with patch('control.tasks.win',True),patch('control.strike') as strike:
+        # What really sounds on this PC is none of a test's business: on 29 December it heard a game.
+        with patch('control.tasks.win',True),patch('control.heard',return_value=[]),patch('control.strike') as strike:
             for answer in ('paused','quiet','playing','already'):
                 with patch('control.powershell',return_value=answer):self.assertEqual(control.media('pause'),answer)
             strike.assert_not_called()

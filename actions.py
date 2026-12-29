@@ -350,6 +350,8 @@ def perform(kind,value):
             if now!=value:raise ValueError('Wi-Fi changed. Request again.')
             check_stop()
             last_network=value
+            import wifiguard
+            if wifiguard.on():raise ValueError('The Wi-Fi guard is on. Switch it off first: Settings, Login, or on your iPhone.')
             wlan('disconnect','interface='+value['name'])
         else:
             if now['state']!='disconnected' or value!=last_network or now['name']!=value['name']:raise ValueError('Network changed.')

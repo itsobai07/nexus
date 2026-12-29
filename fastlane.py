@@ -57,7 +57,7 @@ def state():
             finally:_lock.release()
         _seen[0]=time.monotonic();threading.Thread(target=look,daemon=True).start()
     # Windows counts nobody while its own sharing is silent. Who got an address from NEXUS is in.
-    k=key() if _seen[1]['on'] else {};return dict(_seen[1],clients=max(_seen[1]['clients'],len(_given)),**(dict(name=k['name'],code=f"WIFI:T:WPA;S:{k['name']};P:{k['pass']};;",password=k['pass']) if k else {}))
+    k=key() if _seen[1]['on'] else {};return dict(_seen[1],clients=max(_seen[1]['clients'],sum(end>time.monotonic() for _,end in list(_given.values()))),**(dict(name=k['name'],code=f"WIFI:T:WPA;S:{k['name']};P:{k['pass']};;",password=k['pass']) if k else {}))
 def switch(on):
     if not _lock.acquire(timeout=80):raise ValueError('One moment, Windows is still busy with it.')
     try:return ask('on' if on else 'off')
@@ -70,8 +70,9 @@ def ours(mine,theirs):
 
 # ---- The address for the iPhone. Internet sharing of Windows should hand it out, but on newer Windows it often stays silent, and then the
 # iPhone waits forever. So NEXUS answers itself. It names no router and no DNS: the iPhone keeps its own internet.
+LEASE=3600              # seconds. A phone asks again after half of it, an offer it never took is free again after a minute
 def answer(d,mine,given):
-    """The reply to one question for an address (DHCP), or None. given remembers which device has which last number."""
+    """The reply to one question for an address (DHCP), or None. given remembers for each device its last number and until when."""
     if len(d)<240 or d[0]!=1 or d[2]!=6 or d[236:240]!=b'\x63\x82\x53\x63':return None
     o,i={},240
     while i+1<len(d) and d[i]!=255:
@@ -79,14 +80,17 @@ def answer(d,mine,given):
         o[d[i]]=d[i+2:i+2+d[i+1]];i+=2+d[i+1]
     kind,me,who=o.get(53),socket.inet_aton(mine),d[28:34]
     if kind not in (b'\x01',b'\x03') or o.get(54,me)!=me:return None
+    now=time.monotonic()
+    for w in [w for w,(_,end) in given.items() if end<now]:given.pop(w)
     if who not in given:
-        free=[n for n in range(2,60) if n!=me[3] and n not in given.values()]
+        free=[n for n in range(2,60) if n!=me[3] and n not in [x for x,_ in given.values()]]
         if not free:return None
-        given[who]=free[0]
-    his=me[:3]+bytes([given[who]]);wants=o.get(50) or d[12:16]
+        given[who]=free[0],now+60
+    his=me[:3]+bytes([given[who][0]]);wants=o.get(50) or d[12:16]
     say=2 if kind==b'\x01' else 5 if wants==his else 6      # an offer, a yes, or "that address is from another network, ask again"
+    if say==5:given[who]=given[who][0],now+LEASE
     out=b'\x02'+d[1:3]+b'\0'+d[4:8]+b'\0\0'+d[10:12]+b'\0'*4+(his if say!=6 else b'\0'*4)+me+d[24:28]+d[28:44]+b'\0'*192+d[236:240]+bytes([53,1,say,54,4])+me
-    return out+(bytes([51,4])+(3600).to_bytes(4,'big')+bytes([1,4])+mask(mine) if say!=6 else b'')+b'\xff'
+    return out+(bytes([51,4])+LEASE.to_bytes(4,'big')+bytes([1,4])+mask(mine) if say!=6 else b'')+b'\xff'
 def hand_out(ip):
     """Answer in this network only, as long as it is there. When Windows does it itself, the door is taken and it stays that way."""
     if _desk[1]==ip:return

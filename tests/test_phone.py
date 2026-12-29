@@ -1,5 +1,5 @@
 """The phone server, attacked from every side. The iPhone is made of paper here: a key of its own that signs like Face ID does."""
-import hashlib,http.client,json,os,socket,ssl,threading,time,unittest
+import ctypes,hashlib,http.client,json,os,socket,ssl,threading,time,unittest
 from pathlib import Path
 from unittest.mock import patch
 from cryptography.hazmat.primitives import hashes
@@ -149,7 +149,18 @@ class Phone(Base):
         self.ask('press',dict(text='Hi \u2713'));self.ask('press',dict(key='enter'));self.assertGreaterEqual(len(sent),6)
         for bad in (dict(x=2,y=0,kind='tap'),dict(x='1',y=0,kind='tap'),dict(x=.1,y=.1,kind='format')):self.ask('touch',bad,400)
         for bad in (dict(key='win'),dict(text=''),dict(text='a\x1bb'),dict(text='x'*2001),{}):self.ask('press',bad,400)
-        self.locked=True;self.ask('press',dict(text='1234'),400);self.locked=False;p._hand[0]=time.monotonic()-1;self.ask('press',dict(text='hi'),400)
+        # The mousepad: only sane numbers, and what the finger did.
+        seen=[]
+        with patch.object(p.ctypes.windll.user32,'GetCursorPos',lambda a:a.__setitem__(slice(0,2),[100,100]) or 1),patch.object(control,'_send',lambda *a:seen.extend((i.u.mouse.flags,ctypes.c_int32(i.u.mouse.data).value) for i in a) or True):
+            r=self.ask('mouse',dict(x=10,y=-5));self.assertTrue(0<r['x']<1 and 0<r['y']<1);self.ask('mouse',dict(w=-240));self.ask('mouse',dict(do='right'));self.ask('mouse',dict(do='down'));self.ask('mouse',dict(do='up'));self.ask('mouse',dict(do='up'))
+            self.assertEqual(seen,[(0xC001,0),(0x800,-240),(8,0),(16,0),(2,0),(4,0)]);seen.clear()
+            # The phone is gone while it held the button: it lets go by itself.
+            self.ask('mouse',dict(do='down'));p._held[0]=time.monotonic()-1;self.wait(lambda:len(seen)==2);self.assertEqual(seen[1],(4,0))
+        for bad in (dict(x='1'),dict(x=9e9),dict(do='format'),dict(w=True)):self.ask('mouse',bad,400)
+        self.locked=True;self.ask('press',dict(text='1234'),400);self.ask('mouse',dict(x=1),400);self.locked=False
+        # Going out and coming in again: the finger is asked for its face again.
+        self.ask('bye');self.ask('login',dict(key=self.paper.face(self.ask('hello')['ask'])));self.assertFalse(self.ask('state')['hand']);self.ask('mouse',dict(x=1),400)
+        self.ask('hand',dict(on=True,key=self.key('hand')));p._hand[0]=time.monotonic()-1;self.ask('press',dict(text='hi'),400)
     def test_files_go_both_ways_without_an_app(self):
         import share
         self.pair();f=explorer.storage()/'Desktop'/'Plan.pdf';f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(b'x'*50)
@@ -159,6 +170,16 @@ class Phone(Base):
         v=self.ask('',path='/up?name=IMG.jpg&to=nyx',raw=b'jpg');self.assertEqual(len(self.ask('state')['chat']),1)
         self.script=__import__('test_brain').Script('[calm] A servo.');x=patch.object(__import__('models'),'Job',self.script);x.start();self.addCleanup(x.stop);self.ask('say',dict(text='bro what is that thing there',files=[v['id'],'nonsense'*2]),400);self.ask('say',dict(text='bro what is that thing there',files=[v['id']]));self.wait(lambda:p._chat[-1]['text']=='A servo.');self.assertIn('NEXUS/Downloads/IMG.jpg',str(self.script.seen[-1]));self.assertEqual(self.ask('state')['chat'][-2]['files'][0]['name'],'IMG.jpg')
         p.handle(self.s,dict(do='forget'));self.assertIsNone(share.own());self.assertRaises(ValueError,p.drop,[f])
+    def test_an_old_file_behind_sixty_new_ones_still_arrives(self):
+        self.pair();base=explorer.storage()/'Desktop';base.mkdir(parents=True,exist_ok=True);old=base/'Old.pdf';old.write_bytes(b'old');os.utime(old,(1,1))
+        for n in range(70):(base/f'n{n}.txt').write_text('x')
+        self.assertEqual(len(p.drop([old])),1);f=self.ask('state')['chat'][-1]['files'][0];self.assertEqual((f['name'],self.ask('',path='/file/'+f['id'],method='GET')),('Old.pdf',b'old'))
+        away_=self.pc.home/'other.bin';away_.write_bytes(b'z');self.assertEqual(len(p.drop([away_])),1)
+    def test_the_guard_of_the_wifi_is_a_button_on_the_phone(self):
+        import wifiguard
+        self.ask('wifi',dict(on=True),401);self.pair();did=[]
+        with patch.object(wifiguard,'switch',lambda on:did.append(on) or dict(on=on)):self.ask('wifi',dict(on=True));self.ask('wifi',dict(on=False));self.ask('wifi',dict(on=1),400)
+        self.assertEqual(did,[True,False]);self.assertFalse(self.ask('state')['guard']['on'])
     def test_the_page_holds_no_download_link(self):
         # On a Home Screen page an iPhone opens such a link without a way back.
         import re
@@ -251,6 +272,9 @@ class Lane(unittest.TestCase):
         import fastlane as f
         for d in (b'',b'x'*239,bytes(300),self.ask(1)[:-1],self.ask(9),self.ask(1,extra=b'\x0c'),self.ask(1,extra=b'\x0c\xffab')):
             r=f.answer(d,'192.168.137.1',{});self.assertTrue(r is None or r[242]==2)
+        # Who is gone for an hour frees the number, who took it keeps it.
+        g={};f.answer(self.ask(1,mac=b'gone__'),'192.168.137.1',g);f.answer(self.ask(3,'192.168.137.2',mac=b'gone__'),'192.168.137.1',g)
+        self.assertGreater(g[b'gone__'][1],time.monotonic()+3000);g[b'gone__']=(2,time.monotonic()-1);self.assertEqual(self.read(f.answer(self.ask(1),'192.168.137.1',g)),(2,'192.168.137.2'))
         g={};[f.answer(self.ask(1,mac=n.to_bytes(6,'big')),'192.168.137.1',g) for n in range(300)];self.assertLess(len(g),60);self.assertEqual(len(set(g.values())),len(g))
     def test_only_devices_in_the_lane_come_in(self):
         import fastlane as f

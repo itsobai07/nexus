@@ -59,12 +59,30 @@ class Work(Base):
         r=self.say('hey get requests there',code('setup','NEXUS/Desktop','requests'),'[worried] No.');self.assertIn('folder of its own',str(self.script.seen[-1]));self.assertEqual(len(lines),2)
     def test_publishing_always_asks_and_never_takes_a_secret(self):
         self.free();done=[]
-        def git(folder,*a,seconds=60):done.append(a);return 0,'main.py\nREADME.md' if a[0]=='ls-files' else ''
+        def git(folder,*a,seconds=60,stopped=None):done.append(a);return 0,'main.py\nREADME.md' if a[0]=='ls-files' else ''
         self.put('main.py','print(1)');self.put('README.md','# Weather')
         with patch.object(workshop,'git',git):
             r=self.say('bro put the weather thing on my github',code('publish','NEXUS/Desktop/Weather','https://github.com/nitro/weather\nFirst version'),'[happy] It is up.');self.assertEqual((self.cards[0]['title'],r['steps'][0]['state']),('Publish Weather on GitHub?','done'));self.assertIn(('push','-u','origin','main'),done);self.assertIn('.env',(self.f/'.gitignore').read_text())
             self.put('main.py','password = "hunter22xyz1"');r=self.say('bro put the weather thing on my github',code('publish','NEXUS/Desktop/Weather','github.com/nitro/weather'),'[worried] No.');self.assertEqual((self.cards,r['steps'][0]['state']),([],'failed'))
             r=self.say('bro put the weather thing there',code('publish','NEXUS/Desktop/Weather','https://evil.example/a/b'),'[worried] No.');self.assertEqual(r['steps'][0]['state'],'failed')
+    def test_only_what_he_saw_goes_up_and_stop_means_stop(self):
+        # Real git, with a folder as the other side instead of GitHub.
+        import shutil,tempfile
+        t=Path(tempfile.mkdtemp());self.addCleanup(shutil.rmtree,t,True);f=t/'p';f.mkdir();(f/'a.py').write_text('print(1)');far=t/'far.git';run=lambda *a:workshop.git(f,*a)[1]
+        run('init','-b','main');run('config','user.name','T');run('config','user.email','t@example.com');run('init','--bare',str(far));look=lambda:workshop.git(far,'ls-tree','-r','--name-only','main')
+        run('add','-A');tree=run('write-tree');(f/'late.txt').write_text('came later');go=lambda tree,stop=lambda:False:workshop.push(f,str(t/'far').replace('\\','/'),'First',tree,stop)
+        with self.assertRaisesRegex(ValueError,'changed after'):go(tree)
+        self.assertNotEqual(look()[0],0);(f/'late.txt').unlink()
+        with self.assertRaisesRegex(ValueError,'Stopped'):go(tree,lambda:True)
+        calls=[];late=lambda:calls.append(1) or len(calls)>5
+        with self.assertRaisesRegex(ValueError,'Stopped'):go(tree,late)
+        self.assertNotEqual(look()[0],0);self.assertIn('It is on GitHub',go(tree)['message']);self.assertEqual(look(),(0,'a.py'))
+    def test_the_emergency_stop_ends_his_programs(self):
+        ended=[];r=type('R',(),dict(end=lambda s:ended.append(1)))()
+        with patch.dict(workshop.RUNS,{'x':r}):
+            self.s.emergency_stop();end=time.monotonic()+3
+            while not ended and time.monotonic()<end:time.sleep(.01)
+        self.assertEqual(ended,[1])
     def test_every_kind_of_file_of_a_project(self):
         for name,text in (('.claude-plugin/plugin.json','{"name":"x"}'),('.gitignore','.venv/'),('.env.example','DB_PASSWORD='),('hooks/hooks.json','{}'),('compose.yaml','services: {}')):
             r=self.say('hey put that into the weather thing',('files',dict(action='new_file',path='NEXUS/Desktop/Weather/'+name,text=text)),'[calm] Ok.');self.assertEqual(r['steps'][0]['state'],'done',(name,r['steps'][0]));self.assertTrue((self.f/name).is_file())

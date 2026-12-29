@@ -264,11 +264,16 @@ def kept(names,rows):
     """The windows to leave alone. An unknown name stops everything, because the user counts on that app staying."""
     found=set()
     for name in names:
+        # NEXUS itself is never closed or minimized by these orders.
+        if re.fullmatch(r'(?:nexus|nyx)(?: window| app)?',name,re.I):continue
         ids={r['id'] for r in operations.window_matches(name,rows) if not r.get('loose')}
         if not ids:raise ValueError(f'I see no open window called "{name}", so I left everything as it is.')
         found|=ids
     return found
 
+def nexus_full(t):
+    import panels
+    return dict(message=panels.fill())
 def minimize_all(t,keep=()):
     done,rows=[],tasks.apps()
     stays=kept(keep,rows)
@@ -833,7 +838,7 @@ def chat(t,text,raw,talking):
 
 RUN={'web.play':play,'process.end':end_program,'service.change':change_service,'chain':chain,'file.list':list_files,'file.newest':newest,'goal.start':start_goal,'goal.resume':resume_goal,'folder.create':new_folder,'pc.shell':lambda t,command:powershell(t.session,command,'',t.ticket,t.tab),'file.make':make_file,'file.keep':keep_answer,'pc.media':media,'pc.brightness':brightness,'pc.page':setting,'pc.power':lambda t,kind:t.review('power',kind),'pc.stay':stay,'pc.bin':lambda t:t.review('bin',None),
      'page.keys':keys,'window.close_many':close_many,'alarm.set':set_alarm,'alarm.ask':ask_alarm,'alarm.show':show_alarms,'alarm.cancel':cancel_alarms,'pc.heat':heat,'app.compose':write_in_app,'folder.known':known_folder,'pc.storage':storage,'instead':instead,'chat.wrong':wrong,'window.target':window_target,'timer.ask':ask_timer,'timer.change':change_timer,'timer.drop':drop_timer,'calc.sum':sum_up,
-     'note.answer':note_answer,'open.which':which,'open.any':open_any,'window.maybe':maybe_window,'window.minimize_all':minimize_all,'suggest':suggest,'volume.change':change_volume,'volume.mute':mute,'pc.battery':battery,'pc.screenshot':screenshot,'timer.set':set_timer,'timer.show':show_timers,
+     'note.answer':note_answer,'open.which':which,'open.any':open_any,'window.maybe':maybe_window,'window.minimize_all':minimize_all,'nexus.full':nexus_full,'suggest':suggest,'volume.change':change_volume,'volume.mute':mute,'pc.battery':battery,'pc.screenshot':screenshot,'timer.set':set_timer,'timer.show':show_timers,
      'timer.cancel':cancel_timer,'nyx.help':help_with,'file.open':open_file,'folder.open':open_folder,'chat.undo':lambda t:t.session.undo(t),'answer':answer,'page':page,'task':task,'note.show':show_notes,'pc.reports':report,'layout':layout,'panel':panel,
      'window.known':known_window,'window.named':named_window,'volume.set':volume,'choose':choose,'removal':removal,'device':device,
      'web.search':web_search,'app.open':open_app,'app.find':find_app,'chat':chat}

@@ -43,6 +43,8 @@ def own_folder(folder):
     import explorer
     if folder in (operations.HOME,explorer.storage()) or folder.parent in (operations.HOME,explorer.storage()):raise ValueError('Give the project a folder of its own first, such as NEXUS/Desktop/Weather, and put its files in there. Then set it up.')
 
+def kill(process):
+    subprocess.run(['taskkill','/pid',str(process.pid),'/t','/f'],capture_output=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) if tasks.win else process.kill()
 class Run:
     def __init__(self,name,line,folder,given=''):
         self.id=secrets.token_hex(3);self.name,self.line,self.out,self.code,self.began=name,line,'',None,time.monotonic();self.quiet=self.began
@@ -61,7 +63,7 @@ class Run:
     def alive(self):return self.code is None and self.process.poll() is None
     def end(self):
         if self.alive():
-            subprocess.run(['taskkill','/pid',str(self.process.pid),'/t','/f'],capture_output=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) if tasks.win else self.process.kill()
+            kill(self.process)
     def tail(self,most=5500):
         text='\n'.join(l.rstrip() for l in re.sub(r'\x1b\[[0-9;?]*[A-Za-z]','',self.out).replace('\r\n','\n').split('\n'))
         text='\n'.join(l.split('\r')[-1] for l in text.split('\n')).strip()
@@ -160,7 +162,7 @@ def ask(mind,what,folder,file,wanted,node,text):
     return mind.session.review('work',value[:6]+(why,),mind.ticket,tab=mind.tab)
 def do(mind,v):
     what,folder,file,wanted,node,text,_=v;folder=Path(folder)
-    if what=='publish':return push(folder,file,text)
+    if what=='publish':return push(folder,file,text,node,mind.stopped)
     return install(mind,folder,wanted,node) if what=='setup' else go(mind,folder,Path(file) if file else None,text,what=='test')
 def card(v):
     what,folder,file,wanted,node,text,why=v
@@ -189,12 +191,18 @@ build/
 .DS_Store
 Thumbs.db
 '''
-def git(folder,*args,seconds=60):
+def git(folder,*args,seconds=60,stopped=lambda:False):
     exe=next((p for p in (Path(os.environ.get('ProgramFiles','C:/Program Files'))/'Git'/'cmd'/'git.exe',) if p.is_file()),None)
     if not exe:raise ValueError('Git is not installed. store find "Git" offers it.')
-    try:r=subprocess.run([str(exe),*args],cwd=str(folder),capture_output=True,timeout=seconds,env=dict(env(folder),GIT_TERMINAL_PROMPT='0'),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-    except subprocess.TimeoutExpired:raise ValueError('Git got no answer in time. Perhaps a window asks him to sign in to GitHub.') from None
-    return r.returncode,(r.stdout+r.stderr).decode('utf8','replace').strip()
+    if stopped():raise ValueError('Stopped.')
+    r=subprocess.Popen([str(exe),*args],cwd=str(folder),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,env=dict(env(folder),GIT_TERMINAL_PROMPT='0'),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0));end=time.monotonic()+seconds
+    while True:
+        try:said=r.communicate(timeout=.15)[0].decode('utf8','replace').strip();return r.returncode,said
+        except subprocess.TimeoutExpired:
+            if not stopped() and time.monotonic()<end:continue
+        # Git works through helpers of its own, so the whole family ends.
+        kill(r);r.communicate()
+        raise ValueError('Stopped. If it was already uploading, look at the page on GitHub.' if stopped() else 'Git got no answer in time. Perhaps a window asks him to sign in to GitHub.')
 def publish(mind,path,text):
     import study
     folder,_=project(mind,path);own_folder(folder);first,_,about=text.strip().partition('\n');m=re.fullmatch(r'(?:https://)?github\.com/([\w-]{1,39})/([\w.-]{1,100}?)(?:\.git)?/?',first.strip(),re.I)
@@ -202,27 +210,32 @@ def publish(mind,path,text):
     ignore=folder/'.gitignore'
     if not ignore.is_file():ignore.write_text(LEAVE,encoding='utf8')
     if not (folder/'.git').exists():git(folder,'init','-b','main')
-    code,listed=git(folder,'ls-files','-co','--exclude-standard');names=[n.strip('"') for n in listed.split('\n') if n.strip()]
+    # What the card shows is frozen as one picture of the folder. Only exactly that goes up later.
+    git(folder,'add','-A');_,tree=git(folder,'write-tree');code,listed=git(folder,'ls-files','-z');names=[n for n in re.split(r'[\0\n]',listed) if n.strip()]
     if code or not names:raise ValueError('There is nothing to publish in '+folder.name+'.')
     # Nothing private leaves the PC, whatever a program wrote into its folder.
     for n in names:
         f=folder/n
-        if not f.is_file():continue
+        if not f.is_file():raise ValueError(f'"{n}" can not be checked. Leave it out with .gitignore.')
         if study.private(f):raise ValueError(f'"{n}" looks private. Put it into .gitignore or take it out first.')
         if f.stat().st_size>50*2**20:raise ValueError(f'"{n}" is larger than 50 MB. Leave it out with .gitignore.')
         if f.stat().st_size<2_000_000:
             try:words=f.read_text(encoding='utf8')
             except (OSError,UnicodeError):continue
             if nyx.has_secret(words):raise ValueError(f'"{n}" holds a key or password. Take it out before it is published.')
-    return mind.session.review('work',('publish',str(folder),f'https://github.com/{m[1]}/{m[2]}',tuple(names),False,' '.join(about.split())[:200] or 'First version',''),mind.ticket,tab=mind.tab,card=True)
-def push(folder,address,about):
-    _,now=git(folder,'remote','get-url','origin')
-    if now.removesuffix('.git')!=address:git(folder,'remote','remove','origin');git(folder,'remote','add','origin',address+'.git')
-    git(folder,'add','-A');code,said=git(folder,'commit','-m',about)
+    return mind.session.review('work',('publish',str(folder),f'https://github.com/{m[1]}/{m[2]}',tuple(names),tree,' '.join(about.split())[:200] or 'First version',''),mind.ticket,tab=mind.tab,card=True)
+def push(folder,address,about,tree,stopped):
+    run=lambda *a,**k:git(folder,*a,stopped=stopped,**k)
+    _,now=run('remote','get-url','origin')
+    if now.removesuffix('.git')!=address:run('remote','remove','origin');run('remote','add','origin',address+'.git')
+    run('add','-A')
+    if run('write-tree')[1]!=tree:raise ValueError('The files changed after he said yes, so nothing went up. Publish again, then he sees the new list.')
+    code,said=run('commit','-m',about)
     if code and 'nothing to commit' not in said:
         if 'user.email' in said:raise ValueError('Git does not know his name yet. He sets it once: git config --global user.name and user.email.')
         raise ValueError('Git could not save this version: '+said[-200:])
-    git(folder,'branch','-M','main');code,said=git(folder,'push','-u','origin','main',seconds=300)
+    if run('rev-parse','HEAD^{tree}')[1]!=tree:raise ValueError('The files changed after he said yes, so nothing went up. Publish again.')
+    run('branch','-M','main');code,said=run('push','-u','origin','main',seconds=300)
     if code:raise ValueError('GitHub has no repository with that name, or his sign-in is missing. Make it at github.com/new first.' if re.search(r'not found|does not exist|Authentication|could not read|denied',said,re.I) else 'The repository has other files already. Fetch them first with nexus run: git pull --rebase origin main.' if 'rejected' in said else 'GitHub did not take it: '+said[-220:])
     return dict(message='It is on GitHub: '+address+'. Look at the page once, whether the README looks right.')
 

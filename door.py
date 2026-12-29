@@ -1,8 +1,8 @@
 """Who is at the desk. The state lives here and not in the page, so no page can open NEXUS by itself.
-Windows Hello checks the face or PIN. NEXUS only learns yes or no."""
-import os,subprocess,tempfile,threading
+NEXUS has its own PIN (pin.py). Only as long as he has not chosen one, Windows Hello checks who he is."""
+import os,subprocess,tempfile,threading,time
 from pathlib import Path
-import tasks
+import pin,tasks
 
 _lock=threading.Lock()
 _build=threading.Lock()
@@ -73,12 +73,12 @@ def lock():
     global who,_turn
     with _lock:
         who='locked'
-        _turn+=1
+        _turn+=1;_phone[0]=0
         process=_asking
     if process and process.poll() is None:process.kill()
 
-def enter(profile):
-    """Open NEXUS for one profile. The owner only after a yes from Windows."""
+def enter(profile,code=None):
+    """Open NEXUS for one profile. The owner only with his NEXUS PIN, or before he chose one, after a yes from Windows."""
     global who,visited
     if profile=='guest':
         with _lock:
@@ -91,6 +91,16 @@ def enter(profile):
     if who!='locked':raise ValueError('Lock NEXUS first.')
     if not _asked.acquire(blocking=False):raise ValueError('Windows Hello is already asking.')
     try:
+        # Once it is there, Windows is not asked any more: its window would take the PIN of Windows too.
+        if pin.chosen():
+            before=_turn
+            if code is None:return dict(who=who,pin=True)
+            try:pin.check(code)
+            except ValueError as e:return dict(who=who,pin=True,message=str(e))
+            with _lock:
+                if _turn!=before or who!='locked':raise ValueError('NEXUS was locked in the meantime. Try again.')
+                who,visited='owner',False
+            return dict(who=who)
         import panels
         window=panels.panel(tasks.apps()) if tasks.win else None
         before=_turn
@@ -104,11 +114,15 @@ def enter(profile):
         return dict(who=who)
     finally:_asked.release()
 _asked=threading.Lock()
+_phone=[0]
+def by_phone():
+    """Did his face on the paired iPhone open this door in the last five minutes?"""
+    return full() and bool(_phone[0]) and time.monotonic()-_phone[0]<300
 def open_by_phone():
     """phone.py saw his Face ID on the paired phone for exactly this."""
     global who,visited,_turn
     with _lock:
         if who not in ('locked','guest','owner'):return
-        who,visited='owner',False;_turn+=1
+        who,visited='owner',False;_turn+=1;_phone[0]=time.monotonic()
     process=_asking
     if process and process.poll() is None:process.kill()

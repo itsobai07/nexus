@@ -136,7 +136,7 @@ def stop(why=''):
     journal.add(how='button',card='Away mode',answer='ended'+(': '+{'touched':'somebody touched the laptop, Windows is locked','back':'he is back'}.get(why,why) if why else ''))
 
 # ---- The lock of NEXUS. While it is locked nobody gets to the Windows behind it: the ways out do nothing, and when somebody gets past them
-# or NEXUS ends, Windows locks itself. Ctrl+Alt+Del belongs to Windows and always works, so nobody can be shut in: after his Windows PIN he is out.
+# or NEXUS ends, Windows locks itself. Ctrl+Alt+Del belongs to Windows and always works, so nobody can be shut in: he can always sign out there.
 live=False              # only the real NEXUS sets this, never a test
 _cage=None
 _signs=0                # how often the page of NEXUS showed that it lives
@@ -181,13 +181,17 @@ def keep(me,busy):
         lost+=1
         if row:cover(row)
         if lost>=(5 if row else 3):me['guard'].alarm();return
+_alarms=[]
 def let_out(why=''):
-    global _cage
+    global _cage,begun
     with _lock:me,_cage=_cage,None
     if not me:return
     me['end'].set();me['guard'].end()
     try:me['helper'].kill()
     except OSError:pass
     if why:
+        # Behind the PIN of Windows the lock of NEXUS closes again, as long as its page lives. After three times in ten minutes it is no attack but a fault, so it stays open.
+        now=time.monotonic();_alarms[:]=[t for t in _alarms if now-t<600]+[now]
+        if len(_alarms)<3:begun=False
         import journal
         journal.add(how='button',card='NEXUS lock',answer='somebody tried to get past it, Windows is locked')

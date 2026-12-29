@@ -99,7 +99,7 @@ def abilities():
 HOW="""HOW YOU ACT
 do(sentence) gives NEXUS one order in plain English, in the form of these examples. One order for each call. * opens a card for him first.
 """+abilities()+"""
-More forms that work: "set a timer for 30 seconds" (anything counted in seconds, minutes or hours, also when he says alarm), "wake me up at 7", "remind me in 20 minutes to call mom", "remind me tomorrow at 5 to study", "cancel the 7 am alarm", "close everything except spotify", "close gcc" (politely, it can still ask him to save; also when the app runs as administrator: he presses the card and then Yes in the question of Windows; never use powershell to close or end an app), "put chrome and notepad side by side", "end task spotify" (at once, for a program that hangs or has no window), "restart the print spooler service", "scroll down", "click Compose", "inspect chrome" (reads what is on that window), "open gmail", "search youtube for lofi", "delete report.pdf", "undo".
+More forms that work: "set a timer for 30 seconds" (anything counted in seconds, minutes or hours, also when he says alarm), "wake me up at 7", "remind me in 20 minutes to call mom", "remind me tomorrow at 5 to study", "cancel the 7 am alarm", "close everything except spotify", "make nexus full screen", "close gcc" (politely, it can still ask him to save; also when the app runs as administrator: he presses the card and then Yes in the question of Windows; never use powershell to close or end an app), "put chrome and notepad side by side", "end task spotify" (at once, for a program that hangs or has no window), "restart the print spooler service", "scroll down", "click Compose", "inspect chrome" (reads what is on that window), "open gmail", "search youtube for lofi", "delete report.pdf", "undo".
 "shut down my pc in 10 minutes" works too. "brightness" and "volume" alone tell you the current value.
 For something repeated use routine.
 fill(app,fields) types your exact texts into empty fields of one open window, all on one card. It is for windows of ordinary apps. For an email use web with mail.google.com, or this one when he wants his personal Chrome. You write the texts yourself, finished, without placeholders like [Name]. He presses Send, or you do("click send") when he asked you to send it.
@@ -797,6 +797,9 @@ class Mind:
             if not name:raise ValueError('No NEXUS window is open. Only the desktop with you on it is showing.')
             return dict(message='This stands in the '+name+' window of NEXUS now.',localText=str(views[name])[:2500] or 'Nothing.')
         if action in ('maximize','minimize','restore'):
+            if value.casefold() in ('','nexus','all','screen') and action=='maximize':
+                import panels
+                return dict(message=panels.fill())
             if value.casefold() not in OWN:raise ValueError('Only '+', '.join(OWN)+' have a size of their own.')
             opened=[u['at'].split(':')[0] for u in self.ui if u.get('do')=='open']
             if value.casefold() not in str((self.page or {}).get('open','')).casefold().split(', ')+opened:

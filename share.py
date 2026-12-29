@@ -118,7 +118,7 @@ KINDS={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.gif':'image
 def own():
     """His paired iPhone with the NEXUS page: no app, nothing to accept, straight through the home Wi-Fi."""
     import phone
-    return dict(id='nexus-phone',name='iPhone',model='NEXUS page',kind='mobile',ip='',port=0,protocol='nexus',at=time.monotonic()) if phone.kept().get('key') and phone._server else None
+    return dict(id='nexus-phone',name='iPhone',model='NEXUS page',kind='mobile',ip='',port=0,protocol='nexus',at=time.monotonic()) if phone.kept().get('key') and phone._server or (phone.kept().get('far') or {}).get('key') and phone._far else None
 def chosen(key):
     mine=own();said=str(key).casefold().strip()
     if mine and (key=='nexus-phone' or re.fullmatch(r'(?:my |the )?(?:iphone|phone|mobile|handy)(?: \(nexus\))?',said)):return mine

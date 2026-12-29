@@ -2,7 +2,7 @@ import json,os,signal,sys,threading,secrets,time,subprocess,urllib.parse,re
 from dataclasses import replace
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-import actions,brain,browser,journal,learned,rsalab,kali,phone,share,desk,door,explorer,hands,routines,store,trust,taskman,terminal,icons,stage,livemap,earthview,tasks,nyx,catalog,operations,file_requests,intent,monitor,workspaces,diagnostics,panels,interaction,errors,commands,understand,run,timers,followup,spoken,control,making,goal,shell,workshop
+import actions,brain,browser,journal,learned,rsalab,kali,phone,share,desk,door,explorer,hands,routines,store,trust,taskman,terminal,icons,stage,livemap,earthview,tasks,nyx,catalog,operations,file_requests,intent,monitor,workspaces,diagnostics,panels,interaction,errors,commands,understand,run,timers,followup,spoken,control,making,goal,shell,workshop,pin,wifiguard
 
 ROOT=Path(__file__).resolve().parent
 WEB=ROOT/'web'
@@ -161,6 +161,8 @@ class Session:
             self.stayed=control.stay()
             self.did=None
             self.cancel()
+        # His own programs too: a server or a script would go on alone. Beside the answer, because Windows needs a moment for each.
+        threading.Thread(target=workshop.stop_all,daemon=True).start()
     def dispatch(self,op,b):
         handler=OPERATIONS.get(op)
         if not handler:raise ValueError('Unknown request.')
@@ -694,6 +696,10 @@ class Session:
             if self.version!=ticket:raise ValueError('Cancelled.')
             self.job=models.Job(v,cloud)
             return dict(job=self.job.id,version=ticket)
+def new_pin(s,b):
+    """From the settings, so only for the owner who is in."""
+    if b.get('do')=='set':return pin.choose(b.get('new'),b.get('old'),door.by_phone())
+    return dict(set=pin.chosen(),free=door.by_phone())
 def leave(s,b):
     """Lock NEXUS. Cards and answers end, timers and alarms go on."""
     door.lock()
@@ -707,7 +713,7 @@ def leave(s,b):
     if kept:s.talks['phone']=kept
     return dict(who=door.who)
 OPERATIONS={
-    'door':lambda s,b:desk.door_facts(),'enter':lambda s,b:door.enter(b.get('profile')),'leave':leave,'exit':lambda s,b:door.leave_nexus(),
+    'door':lambda s,b:desk.door_facts(),'enter':lambda s,b:door.enter(b.get('profile'),b.get('pin')),'pin':new_pin,'wifi':lambda s,b:wifiguard.switch(b['on']) if type(b.get('on')) is bool else wifiguard.facts(),'leave':leave,'exit':lambda s,b:door.leave_nexus(),
     'look':lambda s,b:desk.look(b.get('set')),'light':lambda s,b:dict(light=desk.control.brightness()),'guest':lambda s,b:desk.guest(b),
     'lines':lambda s,b:spoken.TOUCH,'icons':lambda s,b:icons.wanted(b),'world':lambda s,b:livemap.look(b),'web':lambda s,b:browser.handle(b),'files':explorer.handle,'trust':lambda s,b:trust.handle(b),'routines':lambda s,b:routines.handle(b),'stage':lambda s,b:panels.attention() or {} if b.get('call') is True else stage.setup(b.get('rect'),b.get('front')) or dict(floats=stage.floats()),
     'command':Session.command,'confirm':Session.confirm,'deny':lambda s,b:s.deny(b.get('id')),'status':Session.status,
@@ -853,6 +859,7 @@ def serve(dispatch):
             threading.Thread(target=desk.prepare,daemon=True).start()
             routines.start()
             phone.begin(session)
+            wifiguard.begin()
         threading.Thread(target=tasks.shortcut,args=(url,session.emergency_stop),daemon=True).start()
         tasks.openapp(url)
         threading.Thread(target=tasks.spread,daemon=True).start()
