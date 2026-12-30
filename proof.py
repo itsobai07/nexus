@@ -124,12 +124,26 @@ def look(path):
 # ---- The wish
 NUMBERS=dict(two=2,three=3,four=4,five=5,six=6,seven=7,eight=8,nine=9,ten=10,twelve=12)
 KINDS=dict(pie=('pieChart','doughnutChart','pie3DChart'),doughnut=('doughnutChart','pieChart'),bar=('barChart',),column=('barChart',),line=('lineChart',))
+_N='|'.join(NUMBERS);SLIDES=re.compile(r'\b(\d{1,4}|'+_N+r')(?:\s*(?:-|to|or)\s*(\d{1,4}|'+_N+r'|more))? (?:\w+ )?slides?\b')
+AT_MOST=re.compile(r'\b(?:up to|at most|max(?:imum)?(?: of)?|(?:no|not) more than)\W+$'),re.compile(r'\W*(?:max(?:imum)?|at most|tops)\b')
+MORE_IS_FINE=re.compile(r'\b(?:at least|min(?:imum)?(?: of)?|about|around|roughly|approximately|some|over|more than|the|these|those|his|her|my|your)\W+$'),re.compile(r'\W*(?:or (?:more|so)|and more|min(?:imum)?|at least)\b')
+# A title slide besides, or a change of mind: then the number is not all he said.
+NOT_ALL=re.compile(r'\b(?:title|cover|intro\w*|agenda|closing)\W+(?:slide|page)\b|\b(?:extra|another|an?|one)\W+(?:(?!(?:'+_N+r')\b)[a-z]+\W+)?slide\b(?!\W?(?:deck|show|presentation))|\band (?:one|another)\b|\bplus\b|\b(?:wait|actually|sorry|rather|i mean)\b|\b(?:no,?|make (?:it|that)) (?:\d|(?:'+_N+r')\b)|\b(?:\d+|'+_N+r') instead\b')
+def slides(s,n):
+    """(at least, at most) slides that fit his words, None where there is no limit or it is not clear. n: the number he named."""
+    found=list(SLIDES.finditer(s));number=lambda w:int(w) if w.isdigit() else NUMBERS[w]
+    if len(found)!=1:return n,None
+    m=found[0];before,after=s[:m.start()],s[m.end():];most=AT_MOST[0].search(before) or AT_MOST[1].match(after)
+    if not most and (not n or m[2]=='more' or MORE_IS_FINE[0].search(before) or MORE_IS_FINE[1].match(after)) or NOT_ALL.search(s):return n,None
+    return None if most else n,number(m[2] or m[1])
 def missing(said,seen):
     """What he asked for in plain words and what is not in the files. seen: {path: look(path)}. Only things that can be counted, no opinions."""
     out=[];s=' '.join(said.casefold().split());files=[(p,v['facts']) for p,v in seen.items() if v['ok'] and not v['facts'].get('folder')]
     decks=[f for p,f in files if 'slides' in f];books=[f for p,f in files if 'sheets' in f];papers=[f for p,f in files if 'tables' in f]
-    amount=lambda word:(m:=re.search(r'\b(\d{1,4}|'+'|'.join(NUMBERS)+r')(?:\s*(?:-|to|or)\s*\d{1,4})? (?:\w+ )?'+word,s)) and not re.search(r'\b(?:add|more|another|extra|delete|remove|first|last|only|slide|page)\W+(?:\w+\W+){0,2}$',s[:m.start()]) and not re.match(r'\S+ (?:more|extra|other)',s[m.start():]) and (int(m[1]) if m[1].isdigit() else NUMBERS[m[1]])
-    if decks and (n:=amount(r'slides?\b')) and max(f['slides'] for f in decks)<n:out.append(f"he asked for {n} slides, there are {max(f['slides'] for f in decks)}")
+    amount=lambda word:(m:=re.search(r'\b(\d{1,4}|'+'|'.join(NUMBERS)+r')(?:\s*(?:-|to|or)\s*\d{1,4})? (?:\w+ )?'+word,s)) and not re.search(r'\b(?:add|more|another|extra|delete|remove|first|last|only|slide(?!\W?(?:deck|show))|page)\W+(?:\w+\W+){0,2}$',s[:m.start()]) and not re.match(r'\S+ (?:more|extra|other)',s[m.start():]) and (int(m[1]) if m[1].isdigit() else NUMBERS[m[1]])
+    if decks:
+        low,high=slides(s,amount(r'slides?\b'));counts=[f['slides'] for f in decks];new=[f['slides'] for f in decks if f.get('new',True)]      # a deck that was there before may be longer
+        for n,there in ((low,max(counts)),) if low and max(counts)<low else ((high,min(new)),) if high and new and min(new)>high else ():out.append(f"he asked for {n} slide{'s'*(n!=1)}, there are {there}")
     # A web page, a program or a picture may hold the chart in its own way.
     if (decks or books) and len(files)==len(decks)+len(books)+len(papers) and re.search(r'\b(?:chart|graph|diagram)s?\b',s) and not re.search(r'\b(?:no|without|remove|delete) (?:\w+ ){0,2}(?:chart|graph|diagram)',s):
         all_=[f for f in decks+books+papers]
@@ -150,21 +164,34 @@ ACTED=re.compile(r"\bi(?:'ve| have)? (?:just |now |already |also )?(?:saved|inst
 MONEY=re.compile(r'[€$£]\s?(\d+(?:\.\d{1,2})?)\b|\b(\d+(?:\.\d{1,2})?)\s?(?:€|euros?\b|dollars?\b)',re.I)
 QUESTION=re.compile(r"\s*(?:(?:hey|hi|bro|ok|okay|nyx|and|so|but|well|wait)[ ,]+)*(?:did|have|has|had|was|were|what|which|why|when|where|who|how|is|are|do|does)\b",re.I)
 DENIED=re.compile(r"\b(?:not|no|never|without|missing|refus\w*|block\w*|fail\w*|cannot|left out|to do|instead)\b|n['\u2019]t\b",re.I)
+KIND={'.yml':'.yaml','.htm':'.html','.jpeg':'.jpg'}
+def alike(p,full):
+    """Is p the refused file under another right name? docker-compose.yml and "compose 2.yaml" are for compose.yaml, compose-notes.txt and compose.example.yaml are not."""
+    words=lambda q:set(re.findall(r'[^\W_]+',q.stem.casefold()));kind=lambda q:KIND.get(q.suffix.casefold(),q.suffix.casefold());a,b=words(full),words(p)
+    return kind(p)==kind(full) and a-{'docker'}<=b and all(re.fullmatch(r'v?\d+|docker|new|final|copy',w) for w in b-a)
 def refused(mind,text):
     """Files he wanted to write in this wish, that are not there, and that the answer speaks of without saying so."""
-    import hands
-    out=[];parts=re.split(r'[.:;!?]\s|[\u2013\u2014\n]|,? but ',text.casefold());made=[p for p in mind.talk.made.when if p.exists()]
+    import explorer,hands
+    out=[];parts=re.split(r'[.:;!?]\s|[\u2013\u2014\n]|,? but ',text.casefold());touched=mind.talk.made.since(mind.start);made=[p for p in touched if p.exists()]
     for c in (c['function'] for m in mind.lines for c in m.get('tool_calls') or [] if c['function']['name']=='files'):
         try:
             args=json.loads(c['arguments'])
             if args.get('action')!='new_file':continue
             full=hands.place(args['path']);beside=list(full.parent.iterdir()) if full.parent.is_dir() else []
         except (ValueError,KeyError,OSError):continue
-        stem=full.stem.casefold().strip('.');word=stem if len(stem)>3 else full.name.casefold()
-        # "compose" is also there as docker-compose.yml. And a file he made and threw away was not refused.
-        if full in mind.talk.made.when or any(word in p.name.casefold() for p in (*made,*beside)):continue
-        told=[p for p in parts if re.search(r'(?<![\w-])'+re.escape(word)+r'(?![\w-])',p)]
-        if told and not any(DENIED.search(p) for p in told):out.append(full.name+' was not written and is not there')
+        # A file he made and threw away was not refused. Another place counts inside the same project, or when it was refused right on the Desktop or in Documents.
+        near=[p for p in made if p.is_relative_to(full.parent) or full.parent.name in explorer.SHELVES]+beside
+        if full in touched or any(alike(p,full) for p in near):continue
+        stem,name=full.stem.casefold().strip('.'),full.name.casefold();word=stem if len(stem)>3 else name
+        speaks=lambda w,part:re.search(r'(?<![\w-])'+re.escape(w)+r'(?![\w-])',part)
+        # "Your ideas are in fresh ideas.txt" speaks of that file, not of the refused ideas.txt.
+        others=[p.name.casefold() for p in near if p.suffix.casefold()==full.suffix.casefold() and word in p.name.casefold()]
+        told=[]
+        for part in parts:
+            rest=part
+            for o in others:rest=rest.replace(o,' ')
+            if speaks(name,rest) or rest==part and speaks(word,part):told.append(part)
+        if told and not any(DENIED.search(p) for p in told):out.append(f'{full.name} was not written in {full.parent.name} and is not there')
     return list(dict.fromkeys(out))
 def claims(mind,answer):
     """Things the answer says that no step shows. [(strong, what)]: only a strong one is certain enough to be told to the user."""
@@ -195,6 +222,7 @@ def inspect(mind):
     """{path: look} for everything he made or changed in this wish, the newest state."""
     empty=re.search(r'\b(?:empty|blank)\b',mind.said,re.I);gone={p for p in mind.talk.made.when if not p.exists()} if mind.steps and re.search(r'\b(?:delete|remove|throw|undo|back)',' '.join(s['title'] for s in mind.steps)+' '+mind.said,re.I) else set()
     seen={p:look(p) for p in mind.talk.made.since(mind.start) if p not in gone}
+    for p,v in seen.items():v['facts']['new']=any(str(s.get('result','')).startswith('Created ') and p.name in s['result'] for s in mind.steps)
     if empty:
         for v in seen.values():
             if v['wrong']==['it is empty']:v.update(ok=True,said='is empty, as he wanted',wrong=[])
