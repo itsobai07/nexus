@@ -1,6 +1,6 @@
 # Baseline before MACHINE AGE
 
-State of NEXUS on **30 December 2026**, before the competition time begins on 1 January 2027, 5:00 UTC. Git tag: `pre-competition-2026-12-30`. Everything after this tag is new work.
+State of NEXUS on **30 December 2026**, before the competition opens on **1 January 2027 at 08:00 Damascus (05:00 UTC)**. Git tag `pre-competition-2026-12-30` records the December baseline. Any changes before opening time still count as pre-competition work.
 
 ## Numbers
 
