@@ -41,8 +41,8 @@ class First(New):
         with self.assertRaisesRegex(ValueError,'beside the program'):self.run('setup',dict(do='key',provider='deepseek',key='another-key-123456'))
     def test_programs_he_writes_get_no_keys_from_the_environment(self):
         import shell,workshop
-        with patch.dict('os.environ',dict(MY_API_KEY='k1',GITHUB_TOKEN='k2',DB_PASSWORD='k3',AZURE_CREDENTIALS='k4',HARMLESS='ok')):
-            for env in (nyx.plain_env(),workshop.env(Path('.'))):self.assertEqual((env['HARMLESS'],[k for k in ('MY_API_KEY','GITHUB_TOKEN','DB_PASSWORD','AZURE_CREDENTIALS') if k in env]),('ok',[]));self.assertIn('PATH',{k.upper() for k in env})
+        with patch.dict('os.environ',dict(MY_API_KEY='k1',GITHUB_TOKEN='k2',DB_PASSWORD='k3',AZURE_CREDENTIALS='k4',GIT_CONFIG_COUNT='1',GIT_CONFIG_KEY_0='http.extraheader',GIT_CONFIG_VALUE_0='Authorization: k5',HARMLESS='ok')):
+            for env in (nyx.plain_env(),workshop.env(Path('.'))):self.assertEqual((env['HARMLESS'],[k for k in ('MY_API_KEY','GITHUB_TOKEN','DB_PASSWORD','AZURE_CREDENTIALS','GIT_CONFIG_COUNT','GIT_CONFIG_KEY_0','GIT_CONFIG_VALUE_0') if k in env]),('ok',[]));self.assertIn('PATH',{k.upper() for k in env})
             with patch('subprocess.Popen') as run:shell.start('x');self.assertNotIn('MY_API_KEY',run.call_args.kwargs['env'])
     def test_the_program_holds_no_personal_name(self):
         # Notes for programmers may tell why something is as it is. What NYX reads, says or shows may not.
@@ -95,4 +95,34 @@ class Privacy(New):
         done=[]
         with patch.object(farline,'switch',lambda on:done.append(('far',on))),patch.object(share,'visible',lambda on:done.append(('send',on))),patch.object(phone,'stop_server',lambda:done.append('phone')),patch.object(phone,'end_session',lambda:done.append('session')),patch.object(phone,'note',lambda t:None):self.run('privacy',dict(do='close'))
         self.assertEqual(done[0],'session');self.assertTrue({('far',False),('send',False),'phone'}<=set(done))
+    def test_a_way_in_that_stays_open_is_never_called_closed(self):
+        import farline,phone,share
+        log=lambda:[json.loads(l).get('answer') for f in (self.data/'journal').glob('*.jsonl') for l in f.read_text(encoding='utf8').splitlines()][-1]
+        class Line:
+            """The running program of Cloudflare."""
+            alive=True;stuck=False
+            def poll(self):return None if self.alive else 0
+            def kill(self):
+                if self.stuck:raise OSError('Access is denied')
+                self.alive=False
+        def full(v):raise OSError(28,'No space left on device')
+        line=Line();quiet=patch.object(share,'visible',lambda on:share._on.clear());quiet.start();self.addCleanup(quiet.stop)
+        with patch.object(farline,'_run',[line]):
+            line.stuck=True
+            for _ in range(2):r=self.run('privacy',dict(do='close'));self.assertNotIn('Nobody comes in',r['message']);self.assertIn('Away from home',r['message']);self.assertTrue(r['ways']['far']);self.assertIn('not closed',log())
+            # The disk is full: the line ends all the same, and he hears that the switch was not saved.
+            line.stuck=False
+            with patch.object(farline,'keep',full):r=self.run('privacy',dict(do='close'))
+            self.assertFalse(line.alive);self.assertFalse(r['ways']['far']);self.assertNotIn('Nobody comes in',r['message']);self.assertIn('Away from home',r['message'])
+            r=self.run('privacy',dict(do='close'));self.assertIn('Nobody comes in',r['message']);self.assertIn('all ways in',log())
+        with patch.object(share,'visible',lambda on:None),patch.dict(share._on,dict(servers=[1])):r=self.run('privacy',dict(do='close'));self.assertIn('Send',r['message']);self.assertNotIn('Nobody comes in',r['message'])
+    def test_backups_of_the_same_second_do_not_replace_each_other(self):
+        from datetime import datetime
+        from types import SimpleNamespace
+        name=lambda n:json.loads(zipfile.ZipFile(self.data/'backup'/n).read('preferences.json'))['name']
+        with patch.object(privacy,'datetime',SimpleNamespace(now=lambda:datetime(2026,12,30,23,59,59))):
+            first=self.run('privacy',dict(do='backup'))['backups'][0];(self.data/'preferences.json').write_text('{"name":"Omar"}')
+            # Putting one back saves what is there now first. That must not land on the one he chose.
+            self.run('privacy',dict(do='restore',name=first))
+        self.assertEqual([name(n) for n in privacy.backups()],['Omar','Sara']);self.assertEqual(person.name(),'Sara')
 if __name__=='__main__':unittest.main()

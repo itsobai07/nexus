@@ -331,8 +331,9 @@ class Session:
             if b.get('always') is True and self.trusting[0]==b['id'] and self.trusting[1]:trust.add(self.trusting[1])
         after,self.after=self.after,None
         mind=self.job if isinstance(self.job,brain.Mind) and self.job.waiting==b['id'] else None
-        if mind:mind.press()
-        try:result=run.carry_out(self,kind,v,ticket,self.plan_tab if kind=='plan' else b.get('tab'))
+        try:
+            if mind:mind.press()
+            result=run.carry_out(self,kind,v,ticket,self.plan_tab if kind=='plan' else b.get('tab'))
         except Exception as error:
             if not mind:raise
             # NYX waits for this answer. Whatever happened, he has to hear it.
@@ -878,6 +879,7 @@ def serve(dispatch):
             url+='/desk'
             stage.tidy()
             nyx.sweep()
+            unfinished.waiting(session)     # deletes a job that is too old, also when nobody logs in
             threading.Thread(target=lonely,args=(http,),daemon=True).start()
             threading.Thread(target=desk.prepare,daemon=True).start()
             routines.start()

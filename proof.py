@@ -149,12 +149,30 @@ NOT_SENT=re.compile(r"\b(?:not|never|n[o'\u2019]t|once|before|until|when|if|afte
 ACTED=re.compile(r"\bi(?:'ve| have)? (?:just |now |already |also )?(?:saved|installed|deleted|removed|moved|renamed|opened|closed|started|stopped|turned|switched|changed|set|muted|copied|downloaded|locked|added|updated|fixed|scheduled|created)\b|^\W*(?:all )?done\b|\b(?:is|are|it['\u2019]s|now) (?:now |all )?(?:ready|open|saved|set|running|closed|gone|installed|muted|locked|in place|written)\b",re.I)
 MONEY=re.compile(r'[€$£]\s?(\d+(?:\.\d{1,2})?)\b|\b(\d+(?:\.\d{1,2})?)\s?(?:€|euros?\b|dollars?\b)',re.I)
 QUESTION=re.compile(r"\s*(?:(?:hey|hi|bro|ok|okay|nyx|and|so|but|well|wait)[ ,]+)*(?:did|have|has|had|was|were|what|which|why|when|where|who|how|is|are|do|does)\b",re.I)
+DENIED=re.compile(r"\b(?:not|no|never|without|missing|refus\w*|block\w*|fail\w*|cannot|left out|to do|instead)\b|n['\u2019]t\b",re.I)
+def refused(mind,text):
+    """Files he wanted to write in this wish, that are not there, and that the answer speaks of without saying so."""
+    import hands
+    out=[];parts=re.split(r'[.:;!?]\s|[\u2013\u2014\n]|,? but ',text.casefold());made=[p for p in mind.talk.made.when if p.exists()]
+    for c in (c['function'] for m in mind.lines for c in m.get('tool_calls') or [] if c['function']['name']=='files'):
+        try:
+            args=json.loads(c['arguments'])
+            if args.get('action')!='new_file':continue
+            full=hands.place(args['path']);beside=list(full.parent.iterdir()) if full.parent.is_dir() else []
+        except (ValueError,KeyError,OSError):continue
+        stem=full.stem.casefold().strip('.');word=stem if len(stem)>3 else full.name.casefold()
+        # "compose" is also there as docker-compose.yml. And a file he made and threw away was not refused.
+        if full in mind.talk.made.when or any(word in p.name.casefold() for p in (*made,*beside)):continue
+        told=[p for p in parts if re.search(r'(?<![\w-])'+re.escape(word)+r'(?![\w-])',p)]
+        if told and not any(DENIED.search(p) for p in told):out.append(full.name+' was not written and is not there')
+    return list(dict.fromkeys(out))
 def claims(mind,answer):
     """Things the answer says that no step shows. [(strong, what)]: only a strong one is certain enough to be told to the user."""
     import brain
     text=brain.face(answer)[1];done=[s for s in mind.steps if s['state']=='done'];facts=' '.join(s['title']+' '+str(s.get('result',''))+' '+str(s.get('details',''))[:2000] for s in done).casefold()
     before=' '.join(str(m.get('content')) for m in mind.talk.lines)[-20000:].casefold();out=[]
     if (m:=SENT.search(text)) and not NOT_SENT.search(text[max(0,m.start()-60):m.start()]) and not re.search(r'\bsent\b|send|message|mail',facts) and not re.search(r'it is sent|sent to|message sent',before):out.append((True,'the answer says something was sent, and no step sent anything'))
+    out+=[(True,w) for w in refused(mind,text)]
     known=facts+' '+before+' '+mind.said.casefold()+' '+' '.join(p.name for p in mind.talk.made.when).casefold()+' '+json.dumps([m.get('content') for m in mind.lines if m['role']=='tool'],ensure_ascii=False).casefold()
     for sentence in re.split(r'(?<=[.!?])\s+(?=[A-Z"])|\n',text):
         for name in re.findall(r'[\w()\-]+'+ENDS,sentence):
@@ -176,7 +194,7 @@ def claims(mind,answer):
 def inspect(mind):
     """{path: look} for everything he made or changed in this wish, the newest state."""
     empty=re.search(r'\b(?:empty|blank)\b',mind.said,re.I);gone={p for p in mind.talk.made.when if not p.exists()} if mind.steps and re.search(r'\b(?:delete|remove|throw|undo|back)',' '.join(s['title'] for s in mind.steps)+' '+mind.said,re.I) else set()
-    seen={p:look(p) for p in mind.talk.made.since(mind.start)[-40:] if p not in gone}
+    seen={p:look(p) for p in mind.talk.made.since(mind.start) if p not in gone}
     if empty:
         for v in seen.values():
             if v['wrong']==['it is empty']:v.update(ok=True,said='is empty, as he wanted',wrong=[])

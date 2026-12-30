@@ -80,11 +80,16 @@ def start():
                 except (ValueError,OSError):pass
     threading.Thread(target=watch,daemon=True).start()
 def stop():
-    with _lock:p,_run[0]=_run[0],None
-    if p and p.poll() is None:p.kill()
+    with _lock:
+        p=_run[0]
+        if p and p.poll() is None:p.kill()
+        _run[0]=None        # only now, or a line that could not be ended would count as closed
 def switch(value):
     if value:keep(dict(kept(),on=True));start()
-    else:keep(dict(kept(),on=False));stop()
+    else:
+        # The line first: a full disk must not keep it open.
+        try:stop()
+        finally:keep(dict(kept(),on=False))
     return facts()
 def begin():
     if kept().get('on'):

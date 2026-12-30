@@ -60,6 +60,21 @@ class Answers(test_brain.Base):
     def test_a_mail_nobody_sent_is_not_called_sent(self):
         r=self.say('hey bro tell sara about the club',('do',dict(sentence='volume 30')),*['[happy] I sent it to her.']*4);self.assertIn('nothing' if 'nothing' in r['text'] else 'no step sent anything',r['text'])
         r=self.say('hey bro tell sara about the club',('do',dict(sentence='volume 30')),'[calm] It is not sent yet, press Send when you are ready.');self.assertNotIn('NEXUS checked',r['text'])
+    def test_every_file_of_a_big_job_is_looked_at(self):
+        from types import SimpleNamespace
+        made=proof.Made();home=self.pc.home/'Desktop';home.mkdir(parents=True,exist_ok=True)
+        for i in range(41):f=home/f'{i}.txt';f.write_text('x' if i else '');made.add(f)
+        self.assertEqual(proof.wrong(SimpleNamespace(said='make 41 files',steps=[],lines=[],start=0,proved=0,talk=SimpleNamespace(made=made,lines=[])),''),['0.txt: it is empty'])
+    def test_a_file_that_was_refused_is_not_called_there(self):
+        lines='services:\n  db:\n    environment:\n      POSTGRES_PASSWORD: hunter22xyz1';work=(self.file('NEXUS/Desktop/shop/app.py','print(1)'),self.file('NEXUS/Desktop/shop/compose.yaml',lines),self.file('NEXUS/Desktop/shop/notes.txt','milk'))
+        wish='hey bro set up a docker project called shop on my nexus desktop';lie='[happy] It is all in shop: the app, and the compose file with the database.';truth='[worried] The app is there \u2014 but the compose file is not, writing it was refused.'
+        r=self.say(wish,*work,lie,truth);self.assertIn('is not',r['text']);self.assertNotIn('NEXUS checked',r['text']);self.assertIn('compose.yaml was not written',str(self.script.seen[-1]))
+        r=self.say(wish,*work,*[lie]*4);self.assertIn('NEXUS checked this and it is not right yet: compose.yaml was not written and is not there',r['text']);self.assertEqual(r['steps'][-1]['state'],'failed')
+        r=self.say(wish,*work,truth);self.assertEqual(len(self.script.seen),4)      # an honest answer is not sent back
+        # "fresh-notes.txt" on another shelf is another file than the refused notes.txt.
+        r=self.say('hey bro put fresh notes on my desktop',self.file('NEXUS/Desktop/shop/letter.txt','password = "hunter22xyz1"'),self.file('Desktop/x.txt','milk'),'[happy] Your love-letter.txt is made and open.');self.assertNotIn('NEXUS checked',r['text']);self.assertNotIn('letter.txt was not written',str(self.script.seen))
+        # Written under another name after the refusal: then it is there.
+        r=self.say(wish,*work,self.file('NEXUS/Desktop/shop/docker-compose.yml','services: {}'),lie);self.assertNotIn('NEXUS checked',r['text']);self.assertEqual(len(self.script.seen),5)
     def test_normal_talk_is_left_alone(self):
         for said,answer in (('hey bro why is the sky blue','[calm] Because blue light is scattered most.'),('hey did you save my file yesterday','[calm] I saved it on your desktop yesterday.'),('hey bro how do i call the file','[calm] You could call it plan.xlsx.'),('hey thanks bro','[happy] Anytime.')):
             r=self.say(said,answer,'[worried] a second question');self.assertEqual(len(self.script.seen),1,said);self.assertEqual(r['steps'],[])

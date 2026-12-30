@@ -1,7 +1,7 @@
 """Everything about privacy in one place: what leaves this PC and to whom, what stays here, who can come in from outside, what NYX may do now, what he was allowed,
 and what is stored, with one button to close every way in from outside. Also the backup of the settings and of what NYX knows. Keys, the PIN and pairings are never in it."""
 import json,re,shutil,sqlite3,tempfile,threading,time,zipfile
-from datetime import datetime
+from datetime import datetime,timedelta
 from pathlib import Path
 import nyx
 
@@ -41,13 +41,15 @@ def ways_in():
     import farline,phone,share
     f=phone.facts();far=f['far'];return dict(phone=bool(f['on']),paired=bool(f['paired']),since=f.get('day',''),far=bool(far['on']),address=far.get('host',''),farpaired=bool(far.get('paired')),here=bool(phone.here()),send=bool(share._on))
 def close_all(session):
-    """One button: nobody comes in from outside any more. The pairings stay, so it can be switched on again."""
+    """One button: nobody comes in from outside any more. The pairings stay, so it can be switched on again. Returns the names of what is not closed for sure."""
     import farline,phone,share
-    phone.end_session()
-    for step in (lambda:farline.switch(False),lambda:share.visible(False),lambda:phone.handle(session,dict(do='off'))):
+    phone.end_session();failed=set()
+    for way,step in dict(far=lambda:farline.switch(False),send=lambda:share.visible(False),phone=lambda:phone.handle(session,dict(do='off'))).items():
         try:step()
-        except (ValueError,OSError):pass
-    phone.note('all ways in from outside closed')
+        except (ValueError,OSError):failed.add(way)
+    now=ways_in();left=[name for way,name in dict(far='Away from home',send='Send',phone='the iPhone at home').items() if way in failed or now[way]]
+    phone.note('not closed for sure: '+', '.join(left) if left else 'all ways in from outside closed')
+    return left
 def clear(what):
     row=next((r for r in KEPT if r[0]==what and r[3]),None)
     if not row:raise ValueError('That can not be deleted here.')
@@ -68,7 +70,10 @@ def folder():return nyx.DATA/'backup'
 def backups():return sorted((p.name for p in folder().glob('*.zip') if NAME.fullmatch(p.name)),reverse=True) if folder().is_dir() else []
 def backup():
     with _lock:
-        folder().mkdir(parents=True,exist_ok=True);path=folder()/('NEXUS '+datetime.now().strftime('%Y-%m-%d %H.%M.%S')+'.zip');part=path.with_suffix('.part');n=0
+        folder().mkdir(parents=True,exist_ok=True);at=datetime.now()
+        # Two in one second: the later one takes the next free second, so none is lost.
+        while (path:=folder()/('NEXUS '+at.strftime('%Y-%m-%d %H.%M.%S')+'.zip')).exists():at+=timedelta(seconds=1)
+        part=path.with_suffix('.part');n=0
         with zipfile.ZipFile(part,'w',zipfile.ZIP_DEFLATED) as z:
             for name in SAFE:
                 f=nyx.DATA/name
@@ -95,7 +100,7 @@ def restore(name):
 
 def handle(session,b):
     do=b.get('do');said={}
-    if do=='close':close_all(session);said=dict(message='Closed. Nobody comes in from outside now.')
+    if do=='close':left=close_all(session);said=dict(message='Not closed for sure: '+', '.join(left)+'. It may be open still, or again after a restart. Try once more, or switch off the Wi-Fi.' if left else 'Closed. Nobody comes in from outside now.')
     elif do=='clear':clear(b.get('id'));said=dict(message='Deleted.')
     elif do=='backup':said=backup()
     elif do=='restore':said=restore(b.get('name'))

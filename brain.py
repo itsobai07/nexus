@@ -921,7 +921,10 @@ class Mind:
     def press(self):
         """His finger was on the button. Written down before anything happens, so it can never happen twice."""
         self.pressed=True
-        if self.card and unfinished.once(self.card):self.once.append([unfinished.key(self.card),False]);unfinished.save(self,now=True)
+        if self.card and unfinished.once(self.card):
+            self.once.append([unfinished.key(self.card),False])
+            if not unfinished.save(self,now=True):
+                self.once.pop();self.pressed=False;raise ValueError('NEXUS could not write down that he pressed the button, so nothing was done: after a break it could happen twice. The disk may be full.')
     def decide(self,key,outcome):
         """The button of a card was pressed."""
         if self.waiting!=key:return False

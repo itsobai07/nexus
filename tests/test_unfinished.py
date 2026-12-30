@@ -56,6 +56,33 @@ class CutOff(test_brain.Base):
             # The power went while it was being done. Afterwards the same card may not come again.
             self.path.write_text(kept[0],encoding='utf8');self.s.job=None;self.s.talks.clear();r=self.again(order,'[worried] It was pressed before, I did not do it again.')
         self.assertEqual((len(gone),self.cards),(1,[]));self.assertIn('not done a second time',self.tool()['failed']);self.assertIn('Never do them again',json.dumps(self.script.seen[0]))
+    def test_a_press_that_can_not_be_written_down_does_nothing(self):
+        import explorer
+        gone=[];full=[True];real=unfinished._write;order=('files',dict(action='delete',path='Desktop/old.txt',text=''));f=self.pc.home/'Desktop'/'old.txt';f.parent.mkdir(parents=True,exist_ok=True);f.write_text('x')
+        def disk(row,place):
+            if row['once']:self.assertTrue(self.s.job.pressed)      # a slow disk must not count as "no button in time"
+            if row['once'] and full:raise OSError(28,'No space left on device')
+            real(row,place)
+        with patch.object(explorer,'delete',lambda s,b:gone.append(b) or dict(message='It is in the Recycle Bin.')),patch.object(unfinished,'_write',disk):
+            self.say('hey bro throw old.txt on my desktop away',order,'[worried] That did not work.');self.assertEqual((gone,len(self.cards)),([],1));self.assertIn('could not write down',self.tool()['failed'])
+            # With room on the disk the same wish works, and it is not taken for one that was done before.
+            full.clear();self.say('hey bro throw old.txt on my desktop away',order,'[calm] Gone.');self.assertEqual((len(gone),len(self.cards)),(1,1));self.assertNotIn('failed',self.tool())
+    def test_a_full_disk_at_the_end_does_not_hang_nyx(self):
+        from pathlib import Path
+        write,text=unfinished._write,Path.write_text
+        def full(row,place):
+            if 'why' in row:raise OSError(28,'No space left on device')
+            write(row,place)
+        def plain(p,*a,**k):
+            if p.name=='unfinished.json':raise OSError(28,'No space left on device')
+            return text(p,*a,**k)
+        with patch.object(unfinished,'_write',full),patch.object(Path,'write_text',plain):self.say('hey bro make me a list and a plan',FILE('Desktop/list.txt'),ValueError('DeepSeek credit is used up.'))      # say() waits until he is done
+    def test_his_words_do_not_stay_on_the_disk_when_nobody_can_go_on(self):
+        job=lambda age:json.dumps(dict(id='x',said='my secret job',at=time.time()-age,lines=[],steps=[],talk=[],once=[],made=[]));part=self.path.with_name('unfinished.part');self.path.parent.mkdir(parents=True,exist_ok=True)
+        for text in (job(4*86400),'{"said":"my secret jo'):
+            self.path.write_text(text,encoding='utf8');part.write_text(text,encoding='utf8');self.assertEqual(self.s.dispatch('unfinished',dict(tab='a')),{});self.assertEqual([p.name for p in (self.path,part) if p.exists()],[],text)
+        # After a power cut the clock can be behind for a while. That is no reason to throw a good job away.
+        self.path.write_text(job(-3600),encoding='utf8');self.assertIsNone(unfinished._read());self.assertTrue(self.path.exists())
     def test_a_permission_may_be_given_again(self):
         self.assertFalse(unfinished.once(dict(kind='hands',title='Let NYX work in Excel?')));self.assertFalse(unfinished.once(dict(kind='web',title='Open x.example?')));self.assertTrue(unfinished.once(dict(kind='web',title='Send this mail?')))
     def test_cancel_throws_it_away(self):

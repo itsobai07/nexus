@@ -9,10 +9,22 @@ _lock=threading.RLock()
 LINE=re.compile(r'DeepSeek|Response timed out|The AI did not answer|Cloud busy|credit|balance|network|internet',re.I)      # the job is fine, only the AI could not be reached
 def _file():return nyx.DATA/'unfinished.json'
 def _read():
-    try:v=json.loads(_file().read_text(encoding='utf8'))
-    except (OSError,ValueError):return None
-    good=isinstance(v,dict) and isinstance(v.get('said'),str) and isinstance(v.get('id'),str) and all(isinstance(v.get(k),list) for k in ('lines','steps','talk','once','made')) and isinstance(v.get('at'),(int,float))
-    return v if good and 0<=time.time()-v['at']<DAYS*86400 else None
+    """The job on the disk. When nobody can go on with it, because it is too old or broken, it is deleted here: his words stand in it."""
+    with _lock:
+        try:_file().with_name('unfinished.part').unlink(missing_ok=True)      # left over from a write that broke off
+        except OSError:pass
+        try:v=json.loads(_file().read_text(encoding='utf8'))
+        except OSError:return None
+        except ValueError:v=None
+        good=_good(v);age=time.time()-v['at'] if good else 0
+        if good and 0<=age<DAYS*86400:return v
+        # A clock that is behind after a power cut is no reason to throw a good job away.
+        if not good or age>0:
+            try:_file().unlink(missing_ok=True)
+            except OSError:pass
+        return None
+def _good(v):
+    return isinstance(v,dict) and isinstance(v.get('said'),str) and isinstance(v.get('id'),str) and all(isinstance(v.get(k),list) for k in ('lines','steps','talk','once','made')) and isinstance(v.get('at'),(int,float))
 # Pressed once is enough for these. A permission or a program he may allow again.
 ONCE={'web','share','power','bin','files','store','update','routine','service'}
 def once(card):return card.get('kind') in ONCE and not str(card.get('title')).startswith('Open ')
@@ -22,6 +34,12 @@ def key(card):
 def words(m):
     """Lines without pictures."""
     return dict(m,content='(a picture that is gone)') if isinstance(m.get('content'),list) else m
+def _kept(row,place):
+    """Is it on the disk now?"""
+    try:_write(row,place);return True
+    except (OSError,TypeError,ValueError) as error:
+        import errors
+        errors.record('unfinished',error);return False
 _next=[None];_more=threading.Event();_writer=[None]
 def _write(row,place):
     place.mkdir(parents=True,exist_ok=True);part=place/'unfinished.part'
@@ -33,25 +51,16 @@ def _work():
         _more.wait();_more.clear()
         with _lock:
             job,_next[0]=_next[0],None
-            try:
-                if job:_write(*job)
-            except (OSError,TypeError,ValueError) as error:
-                import errors
-                errors.record('unfinished',error)
+            if job:_kept(*job)
 def save(mind,covered=None,now=False):
-    """At the start of a step and when it is done. covered: how many steps the lines tell about already. now: it has to be on the disk before anything else happens."""
+    """At the start of a step and when it is done. covered: how many steps the lines tell about already. now: it has to be on the disk before anything else happens, and the answer is whether it is."""
     if covered is not None:mind.covered=covered
     if mind.ended or mind.stopped():return
     row=dict(id=mind.id,said=mind.said,tab=mind.tab,at=time.time(),provider='auto' if mind.auto else mind.provider,lines=[words(m) for m in mind.lines],covered=mind.covered,steps=[{k:s[k] for k in ('title','state','result') if k in s} for s in mind.steps],
         talk=[words(m) for m in mind.talk.lines],made=[str(p) for p in mind.talk.made.since(mind.start) if p in mind.talk.made],once=[list(k) for k in mind.once],web=bool(getattr(mind.talk,'read_web',False)))
     if now:
         with _lock:
-            _next[0]=None
-            try:_write(row,nyx.DATA)
-            except (OSError,TypeError,ValueError) as error:
-                import errors
-                errors.record('unfinished',error)
-        return
+            _next[0]=None;return _kept(row,nyx.DATA)
     if not _writer[0]:_writer[0]=threading.Thread(target=_work,daemon=True);_writer[0].start()
     _next[0]=(row,nyx.DATA);_more.set()
 def end(mind):
@@ -61,8 +70,12 @@ def end(mind):
         if not v or v['id']!=mind.id:return
         if mind.error and mind.steps and not mind.stop.is_set() and LINE.search(mind.error):
             # The newest state may still have been on its way to the disk.
-            v['why']=mind.error[:200];_file().write_text(json.dumps(v,ensure_ascii=False),encoding='utf8')
-        else:_file().unlink(missing_ok=True)
+            v['why']=mind.error[:200];_kept(v,nyx.DATA)
+        else:
+            try:_file().unlink(missing_ok=True)
+            except OSError as error:
+                import errors
+                errors.record('unfinished',error)
 def forget(which=None):
     with _lock:
         v=_read()

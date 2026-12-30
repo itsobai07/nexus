@@ -70,7 +70,7 @@ def key(provider):
 KEYS=dict(fish=('fish-audio-api.env',r'(?:FISH_AUDIO_API_KEY|FISH_API_KEY)'),deepseek=('deepseek-api.env','DEEPSEEK_API_KEY'))
 def plain_env():
     """What a command or program NYX wrote may know of this PC: everything but keys, tokens and passwords."""
-    return {k:v for k,v in os.environ.items() if not re.search(r'key|token|secret|password|credential|NYX|CLAUDE|ANTHROPIC|OPENAI',k,re.I)}
+    return {k:v for k,v in os.environ.items() if not re.search(r'key|token|secret|password|credential|GIT_CONFIG|NYX|CLAUDE|ANTHROPIC|OPENAI',k,re.I)}
 def keep_key(provider,value):
     """Typed in by the owner in NEXUS. It lies in the data folder of this Windows account and is never shown again."""
     if provider not in KEYS or not isinstance(value,str) or not re.fullmatch(r'[A-Za-z0-9._~+/=-]{10,512}',value.strip()):raise ValueError('That does not look like a key.')
