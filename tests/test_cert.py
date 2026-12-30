@@ -32,4 +32,11 @@ class Certificate(unittest.TestCase):
         from cryptography import x509
         c=x509.load_pem_x509_certificate((self.at/'nexus.pem').read_bytes());self.assertLessEqual((c.not_valid_after_utc-c.not_valid_before_utc).days,825)
         self.assertEqual(len(cert.mark(self.at).split()),32)
+class Without(unittest.TestCase):
+    def test_a_pc_without_the_package_gets_a_sentence_and_no_crash(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as t,patch.dict(sys.modules,{'cryptography':None}):
+            for call in (lambda:cert.make(Path(t),['laptop.local']),lambda:cert.fits(Path(t),'laptop.local')):
+                with self.assertRaisesRegex(ValueError,'pip install cryptography'):call()
+            self.assertEqual(list(Path(t).iterdir()),[])
 if __name__=='__main__':unittest.main()

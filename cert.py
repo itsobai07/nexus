@@ -3,8 +3,12 @@ An iPhone has to trust the root once. The key of that root is never written down
 So a stolen laptop can not be used to fake other websites on his phone."""
 import datetime,hashlib,os
 DAYS=800        # an iPhone refuses own certificates that last longer than 825 days
+def there():
+    try:import cryptography
+    except ImportError:raise ValueError('This needs the Python package "cryptography". Install it with: pip install cryptography') from None
 def make(folder,names):
     """nexus.pem (key and certificate of the server) and nexus.crt (the root for the phone)."""
+    there()
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes,serialization as s
     from cryptography.hazmat.primitives.asymmetric import ec
@@ -23,6 +27,7 @@ def make(folder,names):
         t=folder/(file+'.tmp');t.write_bytes(raw);os.replace(t,folder/file)
 def fits(folder,name):
     """Is there a certificate for this name that still lasts a month?"""
+    there()
     from cryptography import x509
     try:c=x509.load_pem_x509_certificate((folder/'nexus.pem').read_bytes());(folder/'nexus.crt').stat()
     except (OSError,ValueError):return False

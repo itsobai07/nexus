@@ -9,7 +9,11 @@ ROOT=Path(__file__).resolve().parents[2];sys.path[:0]=[str(ROOT),str(ROOT/'tests
 from world import World
 import desk,door,random,server,tasks,telemetry
 # "demo": for somebody who only wants to see NYX work. Fictional files, a small pretend internet and mailbox, and real runs of the real AI that were recorded.
-DEMO='demo' in sys.argv
+DEMO='demo' in sys.argv;QUICK='quick' in sys.argv      # quick: for tests, without the time to read
+if DEMO:
+    # Whoever looks at it, films it or shares a picture of it: no name of the real PC or its owner is on the page.
+    import os
+    _socket.gethostname=lambda:'LAPTOP';os.environ.update(COMPUTERNAME='LAPTOP',USERNAME='Sam')
 if DEMO:
     import exam,shell
     exam.REAL['check']=shell.check;room=exam.Room();pc=room.pc
@@ -38,7 +42,7 @@ door.hello=hello;door.who='locked';desk.prepare()
 import nyx,person
 server.PREFS=nyx.DATA/'preferences.json';nyx.ROOT=nyx.DATA/'nothing here'
 door._first='first' in sys.argv
-if not door._first:server.PREFS.write_text('{"name":"Sam"}')
+if not door._first:server.PREFS.write_text('{"name":"Sam","speak":false}' if DEMO else '{"name":"Sam"}')      # the voice needs a key
 # A pretend AI for the mind: it answers known sentences with an action, then with words.
 import brain,models,stage,icons
 SCRIPT={'nexus settings':[('nexus',dict(action='open',value='settings')),'[happy] Here are the NEXUS settings.'],'where is the settings':[('nexus',dict(action='show',value='settings')),'[calm] In the taskbar at the bottom. I marked it for you.'],
@@ -54,11 +58,11 @@ class Fake:
         self.answer=steps[min(turn,len(steps)-1)]
         self.thread=threading.Thread(target=self.go,daemon=True);self.thread.start()
     def go(self):
-        Event().wait(.5)
+        Event().wait(.05 if QUICK else .5)
         if isinstance(self.answer,tuple):self.action=self.answer;return
         for w in self.answer.split(' '):
             if self.stop.is_set():return
-            self.text+=w+' ';Event().wait(.025)
+            self.text+=w+' ';Event().wait(0 if QUICK else .025)
 import threading
 pc.told=0
 real_start=brain.Mind.__init__
@@ -79,7 +83,7 @@ if DEMO:
             self.answer=now.get('plan') or now.get('say') or ([tuple(x) for x in now['do']] if now.get('do') else 'This demo has no key for the AI, so it only knows the examples on the left. With a DeepSeek key NYX answers everything.')
             self.thread=threading.Thread(target=self.go,daemon=True);self.thread.start()
         def go(self):
-            Event().wait(.9)
+            Event().wait(.05 if QUICK else .9)
             if isinstance(self.answer,list):self.action=self.answer;return
             super().go()
     began=brain.Mind.__init__
@@ -176,9 +180,10 @@ else:
     kali.remote=lambda command,*a,**k:(0,'PORT     STATE SERVICE\n22/tcp   open  ssh\n8088/tcp open  http\n'*4,'')
 import share,phone,time as _t
 # The page of the iPhone, only on this PC: http://localhost:47812
-phone.LOCAL='localhost:47812';phone.cert.make(phone.papers(),['localhost']);phone.begin(pc.session)
-try:phone.run_server(47812)
-except ValueError:pass
+if not DEMO:        # it needs the package "cryptography", and the demo has to run without any
+    phone.LOCAL='localhost:47812';phone.cert.make(phone.papers(),['localhost']);phone.begin(pc.session)
+    try:phone.run_server(47812)
+    except ValueError:pass
 def phones():
     for i,(n,m,k) in enumerate([('Nice Pear','Pixel 9','mobile'),('Kitchen tablet','iPad','mobile'),('Old laptop','Linux','desktop')]):share.devices[str(i)]=dict(id=str(i),name=n,model=m,kind=k,ip='192.168.1.2'+str(i),port=53317,protocol='https',at=_t.monotonic())
     return dict(home=True)
@@ -193,7 +198,7 @@ for folder,names in dict(Desktop=('Shopping list.txt','Robot arm.ino'),Documents
     (operations.HOME/folder).mkdir(exist_ok=True)
     for name in names:
         if not (operations.HOME/folder/name).exists():(operations.HOME/folder/name).write_text('Milk\nBread\nCoffee' if name.endswith('.txt') else 'void setup(){}\nvoid loop(){}' if name.endswith('.ino') else 'x'*2000)
-for name in ('Nitro1Crack','Uni','Old projects'):(operations.HOME/'Documents'/name).mkdir(exist_ok=True)
+for name in ('Robot console','Uni','Old projects'):(operations.HOME/'Documents'/name).mkdir(exist_ok=True)
 icons.pictures=lambda paths:{p:'' for p in paths}
 real_icons=icons.wanted;PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 icons.wanted=lambda b:dict(icons={} if DEMO else {i:PNG for i in [*b.get('apps',[]),*b.get('windows',[])]})
@@ -201,7 +206,7 @@ icons.wanted=lambda b:dict(icons={} if DEMO else {i:PNG for i in [*b.get('apps',
 server.ASSETS['/desk/check.js']='../tests/desk/check.js'
 if DEMO:
     read=Path.read_bytes
-    Path.read_bytes=lambda self:read(self).replace(b'</body>',b'<script src="/desk/demo.js"></script></body>') if self.name=='desk.html' else read(self).replace(b'DEMO_SAYS=[]',b'DEMO_SAYS='+json.dumps(list(RUNS)).encode()) if self.name=='demo.js' else read(self)
+    Path.read_bytes=lambda self:read(self).replace(b'</body>',b'<script src="/desk/demo.js"></script></body>') if self.name=='desk.html' else read(self).replace(b'DEMO_SAYS=[]',b'DEMO_SAYS='+json.dumps([[r['title'],said] for said,r in RUNS.items()]).encode()) if self.name=='demo.js' else read(self)
 # "calm" shows the page as it is with less motion chosen in Windows.
 if 'calm' in sys.argv:
     from unittest.mock import patch
@@ -209,5 +214,23 @@ if 'calm' in sys.argv:
     patch.object(Path,'read_bytes',lambda self:whole(self).replace(b"calm=matchMedia('(prefers-reduced-motion:reduce)').matches",b'calm=true')).start()
 sys.argv=['server.py']
 PORT=8438 if DEMO else 8437
-http=server.ThreadingHTTPServer(('127.0.0.1',PORT),server.Handler);http.addr='127.0.0.1:'+str(PORT);http.token='t'*64;http.dispatch=pc.session.dispatch;http.opened=False
+Page=server.Handler
+if DEMO:
+    import io,json,re
+    # The pretend files lie deep in a temporary folder of the real user. The page sees C:\Users\Sam instead, and what it sends back finds the real place.
+    SAM='C:\\Users\\Sam';wired=lambda p:json.dumps(str(p))[1:-1]
+    anywhere=lambda p:re.compile(r'[\\/]+'.join(map(re.escape,re.split(r'[\\/]+',str(p).rstrip('\\/')))),re.I)
+    HIDE=[(anywhere(operations.HOME),wired(SAM)),(anywhere(os.environ['LOCALAPPDATA']),wired(SAM+'\\AppData\\Local')),(anywhere(Path.home()),wired(SAM)),
+        (re.compile(r'(?<![a-z])nitro ?1?(?:crack)?(?![a-z])',re.I),'Sam'),(re.compile(r'(?<![a-z])aorus(?![a-z])',re.I),'LAPTOP')]       # and the pretend PC knows its maker's nickname and laptop
+    class Page(server.Handler):
+        def reply(self,code,content,typ='application/json'):
+            if not isinstance(content,bytes):
+                content=json.dumps(content)
+                for real,shown in HIDE:content=real.sub(lambda m:shown,content)
+                content=content.encode()
+            super().reply(code,content,typ)
+        def do_POST(self):
+            raw=self.rfile.read(min(int(self.headers.get('Content-Length') or 0),2000001)).replace(wired(SAM).encode(),wired(operations.HOME).encode())
+            self.headers.replace_header('Content-Length',str(len(raw)));self.rfile=io.BytesIO(raw);super().do_POST()
+http=server.ThreadingHTTPServer(('127.0.0.1',PORT),Page);http.addr='127.0.0.1:'+str(PORT);http.token='t'*64;http.dispatch=pc.session.dispatch;http.opened=False
 print('bench ready',flush=True);http.serve_forever()

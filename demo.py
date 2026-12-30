@@ -7,7 +7,8 @@ ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT))
 def main():
     import ready
     home=tempfile.mkdtemp(prefix='nexus-demo-');quiet=getattr(subprocess,'CREATE_NO_WINDOW',0)
-    server=subprocess.Popen([sys.executable,'-E','-s','-B',str(ROOT/'tests'/'desk'/'bench.py'),'demo'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=dict(os.environ,LOCALAPPDATA=home,TEMP=home,TMP=home,NYX_NO_LOG='1'),creationflags=quiet)
+    # -S: no installed packages, so a demo that needs one breaks here too and not only at a stranger's.
+    server=subprocess.Popen([sys.executable,'-E','-s','-S','-B',str(ROOT/'tests'/'desk'/'bench.py'),'demo',*(['quick'] if '--quick' in sys.argv else [])],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=dict(os.environ,LOCALAPPDATA=home,TEMP=home,TMP=home,NYX_NO_LOG='1'),creationflags=quiet)
     try:
         said=[]
         for line in server.stdout:

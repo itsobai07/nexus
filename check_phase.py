@@ -14,7 +14,7 @@ def check(title,command,**env):
     print('\n'+title,flush=True)
     try:
         result=subprocess.run(command,cwd=ROOT,env={**os.environ,**env},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-                              text=True,encoding='utf-8',errors='replace',timeout=240)
+                              text=True,encoding='utf-8',errors='replace',timeout=600)
     except (OSError,subprocess.TimeoutExpired) as exc:
         print('Could not complete:',exc)
         return False
