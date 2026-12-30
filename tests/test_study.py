@@ -13,8 +13,13 @@ class Library(unittest.TestCase):
         for said,want in (('why does my robot arm shake','Robot arm project'),('how do i start skyscan','Kali: skyscan'),('explain torque from my physics book','Physics book')):self.assertEqual(s.fitting(said)[0]['title'],want,said)
         for said in ('play some music','what time is it','open chrome',''):self.assertEqual(s.fitting(said),[],said)
         s.keep('robot arm project','Now it has seven servos and a new board, the old one burned.');self.assertEqual(len(s.notes()),3);self.assertIn('seven',s.for_mind('my robot arm'));s.forget('Physics book');self.assertEqual(len(s.notes()),2)
-        for bad in (('x','y'*30),('A title','short'),('A title','password = "hunter2222"  and more words'),('A title','z'*4000)):
+        for bad in (('x','y'*30),('A title','short'),('A title','password = "hunter2222"  and more words'),('A title','z'*15000)):
             with self.assertRaises(ValueError,msg=bad):s.keep(*bad)
+    def test_a_long_note_is_kept_in_parts_and_renewed_as_one(self):
+        long='\n'.join(f'Contest {n} closes on day {n} and wants a video.' for n in range(150));said=s.keep('Competitions',long);self.assertIn('parts because it is long',said)
+        parts=s.notes();self.assertGreater(len(parts),1);self.assertEqual('\n'.join(r['text'] for r in parts),long);self.assertTrue(all(len(r['text'])<=s.LONGEST for r in parts));self.assertEqual(len({r['id'] for r in parts}),len(parts))
+        self.assertIn('renewed',s.keep('competitions','Only one contest is left, MACHINE AGE.'));self.assertEqual(len(s.notes()),1)
+        self.assertEqual(brain.validate('study',dict(action='keep',what='Competitions',text='z'*9000))[1]['text'],'z'*9000)
     def test_a_folder_becomes_one_picture(self):
         p=self.home/'robot';(p/'lib').mkdir(parents=True);(p/'node_modules').mkdir();(p/'node_modules'/'junk.js').write_text('x')
         (p/'README.md').write_text('# Robot arm\nMoves six servos.');(p/'main.py').write_text('"""Starts the arm."""\nimport servo\nPIN=13\ndef move(angle):\n    "Turns it."\n    return angle\n');(p/'.env').write_text('KEY=abc');(p/'passwords.txt').write_text('secret stuff');(p/'lib'/'big.py').write_text('def one(a):\n    return a\n'+'x=1\n'*4000)

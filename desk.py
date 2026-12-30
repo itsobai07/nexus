@@ -1,7 +1,7 @@
 """What the desktop page needs besides the ordinary requests: its look, facts for the login, and the few things a guest may do."""
 import json,os,socket,threading
 from pathlib import Path
-import actions,catalog,control,door,pin,tasks
+import actions,catalog,control,door,person,pin,tasks
 
 LOOK=Path(os.environ.get('LOCALAPPDATA',Path.home()/'.config'))/'Nexus05'/'desk.json'
 CHOICES=dict(accent=('Ember','Breach','Ghost','Blackout','Vault'),hud=('Full','Quiet'),motion=('Full','Calm'))
@@ -48,10 +48,10 @@ def prepare():
         errors.record('desk',error)
 
 def door_facts():
-    """Only what the login shows. No names of windows, files or people."""
+    """Only what the login shows: no names of windows or files, only the one the owner chose for the card."""
     import telemetry,voice
     now=telemetry.snapshot()
-    return dict(who=door.who,pin=pin.chosen(),hello=_hello,host=socket.gethostname(),connected=now.get('connected'),voice=bool(voice.engine()),look=look(),visited=door.visited)
+    return dict(who=door.who,name=person.name(),first=door.starting(),pin=pin.chosen(),hello=_hello,host=socket.gethostname(),connected=now.get('connected'),voice=bool(voice.engine()),look=look(),visited=door.visited)
 
 OUTSIDE=('cpu','ram','network','connected','volume','up','host','sample','free','disk','rammax')
 def outside(now,rang):

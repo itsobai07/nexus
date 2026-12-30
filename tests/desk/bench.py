@@ -8,7 +8,13 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];sys.path[:0]=[str(ROOT),str(ROOT/'tests')]
 from world import World
 import desk,door,random,server,tasks,telemetry
-pc=World();pc.reset();pc.session.did=None
+# "demo": for somebody who only wants to see NYX work. Fictional files, a small pretend internet and mailbox, and real runs of the real AI that were recorded.
+DEMO='demo' in sys.argv
+if DEMO:
+    import exam,shell
+    exam.REAL['check']=shell.check;room=exam.Room();pc=room.pc
+else:pc=World();pc.reset()
+pc.session.did=None
 server.session=pc.session
 REAL=sys.argv[-1]=="real"
 if REAL:
@@ -26,8 +32,13 @@ tasks.elevate=lambda file,args:0      # the question of Windows, answered with Y
 answers=['canceled','yes']
 def hello(*a,**k):
     if a[0]=='check':return 'ready'
-    Event().wait(1.2);return answers.pop(0) if answers else 'yes'
+    Event().wait(1.2);return answers.pop(0) if answers and not DEMO else 'yes'
 door.hello=hello;door.who='locked';desk.prepare()
+# "first" shows the first start of somebody who never used NEXUS. Otherwise this one belongs to Sam already.
+import nyx,person
+server.PREFS=nyx.DATA/'preferences.json';nyx.ROOT=nyx.DATA/'nothing here'
+door._first='first' in sys.argv
+if not door._first:server.PREFS.write_text('{"name":"Sam"}')
 # A pretend AI for the mind: it answers known sentences with an action, then with words.
 import brain,models,stage,icons
 SCRIPT={'nexus settings':[('nexus',dict(action='open',value='settings')),'[happy] Here are the NEXUS settings.'],'where is the settings':[('nexus',dict(action='show',value='settings')),'[calm] In the taskbar at the bottom. I marked it for you.'],
@@ -39,7 +50,7 @@ class Fake:
         self.value,self.text,self.action,self.error,self.cost,self.stop=value,'',None,'',120,Event()
         turn=sum(m['role']=='tool' for m in value['messages'][len(value['messages'])-6:])
         turn=len([m for m in value['messages'] if m['role']=='tool'])-pc.told
-        steps=next((v for k,v in SCRIPT.items() if k in value['text'].lower()),['[calm] I heard you, NitroCrack. This is a pretend answer with a few words, so you can see how I talk.'])
+        steps=next((v for k,v in SCRIPT.items() if k in value['text'].lower()),['[calm] I heard you. This is a pretend answer with a few words, so you can see how I talk.'])
         self.answer=steps[min(turn,len(steps)-1)]
         self.thread=threading.Thread(target=self.go,daemon=True);self.thread.start()
     def go(self):
@@ -56,6 +67,30 @@ def begin(self,session,tab,text,ticket,talk,*a,**k):
 brain.Mind.__init__=begin
 real_job=models.Job
 models.Job=lambda v,cloud:Fake(v) if v.get('brain') else real_job(v,cloud)
+if DEMO:
+    import json as _json,exam_jobs
+    RUNS={r['said'][0]:r for r in _json.loads((ROOT/'tests'/'desk'/'demo.json').read_text(encoding='utf8'))}
+    class Played(Fake):
+        """Plays the recorded thoughts one after the other. What they do really happens on the pretend PC, with every check and card."""
+        left=[]
+        def __init__(self,value,cloud=True):
+            self.value,self.text,self.action,self.error,self.cost,self.stop=value,'',None,'',0,Event();plan=bool(value.get('bare'))
+            now=Played.left.pop(0) if Played.left and ('plan' in Played.left[0])==plan else {}
+            self.answer=now.get('plan') or now.get('say') or ([tuple(x) for x in now['do']] if now.get('do') else 'This demo has no key for the AI, so it only knows the examples on the left. With a DeepSeek key NYX answers everything.')
+            self.thread=threading.Thread(target=self.go,daemon=True);self.thread.start()
+        def go(self):
+            Event().wait(.9)
+            if isinstance(self.answer,list):self.action=self.answer;return
+            super().go()
+    began=brain.Mind.__init__
+    def begin2(self,session,tab,text,*a,**k):
+        run=RUNS.get(' '.join(text.split()));Played.left=[dict(x) for x in run['record']] if run else []
+        if run and (job:=exam_jobs.JOBS.get(run['name'])) and job.before:
+            try:job.before(room)
+            except OSError:pass         # its files are there from the last time
+        k['provider']='auto' if run and any('plan' in x for x in run['record']) else 'flash';began(self,session,tab,text,*a[:2],**{**dict(zip(('provider','page'),a[2:])),**k})
+    brain.Mind.__init__=begin2;models.Job=lambda v,cloud:Played(v) if v.get('brain') else real_job(v,cloud)
+    server.ASSETS['/desk/demo.js']='../tests/desk/demo.js'
 stage.setup=lambda rect,front:print('STAGE',rect,front,flush=True)
 if 'floats' in sys.argv:stage.on=lambda:True;stage._mine={pc.windows[0]['hw']:1}
 # The pretend PC has no internet. The scenes get small pretend answers, or a snapshot from the folder in NYX_WORLD.
@@ -104,7 +139,7 @@ else:
     cameras.relay=pretend_relay
 # Neither the real Chrome nor the real Recycle Bin.
 import browser,explorer
-places,web=dict(browser=(0,0)),dict(tabs=[],active=None,running=True,signing=False,folder='C:/Users/me/NEXUS/Downloads',downloads=[dict(id='d1',name='arduino-ide_2.3.6_Windows_64bit.exe',state='loading',part=42,size=161000000,got=67600000,speed=5200000,where='C:/Users/me/NEXUS/Downloads',site='arduino.cc'),dict(id='d2',name='Physics chapter 4.pdf',state='done',part=100,size=2400000,got=2400000,speed=0,where='C:/Users/me/NEXUS/Downloads',site='iust.edu.jo')])
+places,web=dict(browser=(0,0)),dict(tabs=[],active=None,running=True,signing=False,folder='C:/Users/me/NEXUS/Downloads',downloads=[dict(id='d1',name='arduino-ide_2.3.6_Windows_64bit.exe',state='loading',part=42,size=161000000,got=67600000,speed=5200000,where='C:/Users/me/NEXUS/Downloads',site='arduino.cc'),dict(id='d2',name='Physics chapter 4.pdf',state='done',part=100,size=2400000,got=2400000,speed=0,where='C:/Users/me/NEXUS/Downloads',site='uni')])
 def pretend_web(b):
     do=b.get('do')
     if do in ('open','go'):
@@ -161,14 +196,18 @@ for folder,names in dict(Desktop=('Shopping list.txt','Robot arm.ino'),Documents
 for name in ('Nitro1Crack','Uni','Old projects'):(operations.HOME/'Documents'/name).mkdir(exist_ok=True)
 icons.pictures=lambda paths:{p:'' for p in paths}
 real_icons=icons.wanted;PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
-icons.wanted=lambda b:dict(icons={i:PNG for i in [*b.get('apps',[]),*b.get('windows',[])]})
+icons.wanted=lambda b:dict(icons={} if DEMO else {i:PNG for i in [*b.get('apps',[]),*b.get('windows',[])]})
 # The check is added only here. The real server does not serve it.
 server.ASSETS['/desk/check.js']='../tests/desk/check.js'
+if DEMO:
+    read=Path.read_bytes
+    Path.read_bytes=lambda self:read(self).replace(b'</body>',b'<script src="/desk/demo.js"></script></body>') if self.name=='desk.html' else read(self).replace(b'DEMO_SAYS=[]',b'DEMO_SAYS='+json.dumps(list(RUNS)).encode()) if self.name=='demo.js' else read(self)
 # "calm" shows the page as it is with less motion chosen in Windows.
 if 'calm' in sys.argv:
     from unittest.mock import patch
     whole=Path.read_bytes
     patch.object(Path,'read_bytes',lambda self:whole(self).replace(b"calm=matchMedia('(prefers-reduced-motion:reduce)').matches",b'calm=true')).start()
 sys.argv=['server.py']
-http=server.ThreadingHTTPServer(('127.0.0.1',8437),server.Handler);http.addr='127.0.0.1:8437';http.token='t'*64;http.dispatch=pc.session.dispatch;http.opened=False
+PORT=8438 if DEMO else 8437
+http=server.ThreadingHTTPServer(('127.0.0.1',PORT),server.Handler);http.addr='127.0.0.1:'+str(PORT);http.token='t'*64;http.dispatch=pc.session.dispatch;http.opened=False
 print('bench ready',flush=True);http.serve_forever()

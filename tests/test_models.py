@@ -42,3 +42,8 @@ class Models(unittest.TestCase):
  def test_model_proposal(self):
     self.assertRaises(ValueError,models.proposal,{'kind':'force','value':'x'})
     self.assertEqual(models.proposal({'kind':'draft','value':'hello'})['kind'],'draft')
+ def test_a_long_thought_is_not_thrown_away(self):
+    import threading,time
+    j=models.Job.__new__(models.Job);j.stop=threading.Event();j.first=None;j.text='';j.cloud=True;j.deadline=25;j.start=time.monotonic()-60;j.value=dict(brain=True);j.heard=True
+    j.add('[calm] Here it is.');self.assertEqual(j.text,'[calm] Here it is.');j.first=None;j.value={}
+    with self.assertRaises(TimeoutError):j.add('late')

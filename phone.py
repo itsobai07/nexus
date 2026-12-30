@@ -5,7 +5,7 @@ and an own short list of orders. It never sees the token of the desktop page, an
 import base64,ctypes,hashlib,io,json,re,secrets,socket,socketserver,ssl,threading,time,urllib.parse,wave
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-import cert,nyx,passkey
+import cert,nyx,passkey,person
 
 PORT=47811;FAR=47813     # FAR: only this PC itself can knock there, for the line of farline.py
 LOCAL=None          # an address like localhost:47812, only for tests on this PC
@@ -268,7 +268,7 @@ def hear(b):
     audio=b.get('audio')
     if not isinstance(audio,str):raise ValueError('I did not hear anything.')
     return dict(text=s_[0].hear(dict(audio=audio,quality=True)).get('text',''))
-MUTE=dict(key='The key for the voice is missing or wrong on the laptop.',access='Fish Audio does not allow the voice right now.',quota='The free voice is used up for now.',limit='The free voice is busy. Try again in a minute.',timeout='The voice took too long. The internet is slow.')
+MUTE=dict(rest='The free voice does not answer at the moment. It is tried again in some minutes.',key='The key for the voice is missing or wrong on the laptop.',access='Fish Audio does not allow the voice right now.',quota='The free voice is used up for now.',limit='The free voice is busy. Try again in a minute.',timeout='The voice took too long. The internet is slow.')
 def spoken_wav(text):
     import spoken
     if not isinstance(text,str) or not 1<=len(text)<=480:raise ValueError('That is too long to say.')
@@ -423,7 +423,7 @@ def hello(b,headers):
 def pair(b,headers):
     if mine().get('key'):raise ValueError('A phone is paired already. Remove it on the laptop first.')
     c=code_fits(b.get('code'));raw=question('pair');c['ask']=raw
-    return dict(challenge=passkey.pack(raw),rp=rp(),user=passkey.pack(secrets.token_bytes(16)))
+    return dict(challenge=passkey.pack(raw),rp=rp(),user=passkey.pack(secrets.token_bytes(16)),name=person.name() or 'NEXUS')
 def paired(b,headers):
     global _code
     a=b.get('key') if isinstance(b.get('key'),dict) else {};raw=answered(a,'pair')
@@ -563,7 +563,13 @@ class Far(Handler):
         _door.far=True;c=_code
         if known(self.headers) or c and c['far'] and c['end']>time.monotonic():return True
         self.send_error(404);return False
-    def send_error(self,code,*a,**k):self.send_response(404);self.send_header('Content-Length','0');self.send_header('Connection','close');self.end_headers();self.close_connection=True
+    def send_error(self,code,*a,**k):
+        # A small rest is taken in first. Hanging up in the middle breaks the line, and Cloudflare then shows an error page instead of nothing.
+        size=str((getattr(self,'headers',None) or {}).get('Content-Length',''))
+        if size.isdigit() and 0<int(size)<=20_000:
+            try:self.connection.settimeout(2);self.rfile.read(int(size))
+            except (OSError,ValueError):pass
+        self.send_response(404);self.send_header('Content-Length','0');self.send_header('Connection','close');self.end_headers();self.close_connection=True
     def do_GET(self):
         if self.seen():super().do_GET()
     def do_POST(self):

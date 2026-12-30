@@ -28,8 +28,7 @@ def risk(folder,first):
             if m:=re.search(pattern,text):return why+' ('+f.name+': '+m[0][:40]+')'
     return ''
 def env(folder):
-    keep={k:v for k,v in os.environ.items() if not re.search(r'key|token|secret|password|NYX|CLAUDE|ANTHROPIC|OPENAI',k,re.I)}
-    return dict(keep,PYTHONIOENCODING='utf8',PYTHONUTF8='1',PYTHONUNBUFFERED='1',PIP_DISABLE_PIP_VERSION_CHECK='1',NO_COLOR='1')
+    return dict(nyx.plain_env(),PYTHONIOENCODING='utf8',PYTHONUTF8='1',PYTHONUNBUFFERED='1',PIP_DISABLE_PIP_VERSION_CHECK='1',NO_COLOR='1')
 def python_of(folder):
     own=folder/'.venv'/'Scripts'/'python.exe'
     return str(own) if own.is_file() else sys.executable

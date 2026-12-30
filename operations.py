@@ -147,7 +147,12 @@ def window_matches(label,rows=None):
     named=re.compile(r'(?<!\w)'+re.escape(token)+r'(?!\w)')
     found=[dict(r,loose=r['name'].casefold() in BROWSERS) for r in rows if len(token)>=3 and named.search(catalog.norm(r.get('title','')))
             and not (token=='code' and catalog.norm(label).startswith('the '))]
-    if found or token=='code':return found
+    if token=='code':return found
+    # "The untitled notepad window": some words name the app and others its title.
+    words={w for w in token.split() if w not in ('window','app','the','a','my','one','with','called','named')}
+    both=[r for r in rows if r['name'].casefold() not in BROWSERS and words<=set(catalog.norm(r['name']+' '+r.get('title','')).split())] if len(words)>1 else []
+    if both and all(r['loose'] for r in found):return both
+    if found:return found
     # "chat gpt", "gcc" or "vsc": compare the way a person would. A browser counts only by its own name, because pages choose their titles.
     names={}
     for r in rows:

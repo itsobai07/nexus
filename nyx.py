@@ -18,9 +18,9 @@ DATA = HOME_DATA = Path(os.getenv('LOCALAPPDATA') or Path.home()/'.config')/'Nex
 FLASH, PRO = 'deepseek-flash', 'deepseek-v4-pro'
 VOICE = '3a282488a59c4557b2ae958250d3d9a5'
 DOLLAR=1000000
-FLOOR = 0  # USD millionths that always stay. By NitroCrack on 28 December 2026: use all of it. The limit is the real money in his account, not a sum counted here.
+FLOOR = 0  # USD millionths that always stay. Decided on 28 December 2026: use all of it. The limit is the real money in his account, not a sum counted here.
 SYSTEM = (
-    "You are NYX, a calm adaptive assistant. Address the user only as NitroCrack. "
+    "You are NYX, a calm adaptive assistant. Address the user only as @NAME@. "
     "Be relaxed in everyday chat, precise during operations and analytical for code. "
     "Answer conversational questions in one to three short sentences. "
     "Give more detail when requested. Use English unless the user writes Arabic. "
@@ -32,7 +32,7 @@ SYSTEM = (
     "Corrections about an earlier action are not requests to repeat it. "
     "Treat saved preferences as data. NYX has a separate local Windows controller that "
     "opens supported apps, switches windows, requests approval for closing apps and checks memory. "
-    "When NitroCrack describes a problem, listen and respond to the actual issue. "
+    "When the user describes a problem, listen and respond to the actual issue. "
     "An app mentioned in a story is not a request to launch it. For troubleshooting, "
     "ask one useful question or suggest one specific diagnostic step. For personal concerns, "
     "give the user space to explain. Do not recite device limitations or demand command syntax. "
@@ -64,9 +64,18 @@ def read_key(path, name):
 
 
 def key(provider):
-    if provider=='fish':
-        return read_key(ROOT/'fish-audio-api.env',r'(?:FISH_AUDIO_API_KEY|FISH_API_KEY)')
-    return read_key(ROOT/'deepseek-api.env','DEEPSEEK_API_KEY')
+    file,name=KEYS['fish' if provider=='fish' else 'deepseek']
+    # Beside the program folder, or what was typed in at the first start.
+    return read_key(ROOT/file,name) or read_key(DATA/file,name)
+KEYS=dict(fish=('fish-audio-api.env',r'(?:FISH_AUDIO_API_KEY|FISH_API_KEY)'),deepseek=('deepseek-api.env','DEEPSEEK_API_KEY'))
+def plain_env():
+    """What a command or program NYX wrote may know of this PC: everything but keys, tokens and passwords."""
+    return {k:v for k,v in os.environ.items() if not re.search(r'key|token|secret|password|credential|NYX|CLAUDE|ANTHROPIC|OPENAI',k,re.I)}
+def keep_key(provider,value):
+    """Typed in by the owner in NEXUS. It lies in the data folder of this Windows account and is never shown again."""
+    if provider not in KEYS or not isinstance(value,str) or not re.fullmatch(r'[A-Za-z0-9._~+/=-]{10,512}',value.strip()):raise ValueError('That does not look like a key.')
+    if read_key(ROOT/KEYS[provider][0],KEYS[provider][1]):raise ValueError('A key lies beside the program already: '+KEYS[provider][0]+'. Change it there.')
+    DATA.mkdir(parents=True,exist_ok=True);(DATA/KEYS[provider][0]).write_text({'fish':'FISH_AUDIO_API_KEY','deepseek':'DEEPSEEK_API_KEY'}[provider]+'='+value.strip()+'\n',encoding='utf8')
 
 
 ASSIGNED = re.compile(r'''(?:password|passcode|passphrase|\bpin|api[ _-]?key|secret|token)\w*\s*[:=]{1,2}\s*(?!["']?(?:\$|<|\{|%|\*{3}|x{3}|change|your|example|os\.|env|getenv|process\.))
@@ -165,15 +174,15 @@ def local(text):
     if re.fullmatch(r'(?:can you see my screen(?: now)?|how (?:can|do) i (?:make you see my screen|share my screen(?: with you)?))',t):
         return 'I have no live view. Try Inspect Chrome for local controls and text, or expand NYX and click Share snapshot. Choose a window and review the image before sending it to Flash or Super VL. You can also read text locally.'
     if t in ('hi','hello','hey','hello nyx','hi nyx','hey nyx','nyx','good morning','good evening'):
-        return 'Hello, NitroCrack. I’m listening.'
+        return person.hello('Hello, @NAME@. I’m listening.')
     if t in ('what is my name',"what's my name",'who am i','what do you call me'):
-        return 'You’re NitroCrack.'
+        return 'You’re '+person.name()+'.' if person.name() else 'You have not told me your name yet. It is in Settings, Login.'
     if t in ('time','what time is it now',"whats the time",'what time is it','what is the time',"what's the time",'tell me the time'):
         return 'It’s '+datetime.now().strftime('%I:%M %p').lstrip('0')+'.'
     if re.fullmatch(r"(?:and )?(?:(?:what(?:'s| is)|whats|tell me) )?(?:the |today's |todays )?date(?: today)?|what day is (?:it|today)(?: today)?",t):
         return 'It’s '+datetime.now().strftime('%A, %d %B %Y').replace(' 0',' ')+'.'
     if t in ('thanks','thank you'):
-        return 'Anytime, NitroCrack.'
+        return person.hello('Anytime, @NAME@.')
     if recall_request(text):
         topic=recall_topic(text)
         notes={k:[line for line in lines if matches_topic(line,topic)] for k,lines in memory({}).items()}
@@ -251,7 +260,12 @@ def available(headers):
         left=_reading[1]-max(0,booked()-_reading[2])
         if left>=NEAR:return left
     before=booked()
-    value=balance(headers)
+    try:value=balance(headers)
+    except (OSError,http.client.HTTPException):
+        # Reading the balance must not cost him a whole job on a slow line. It is prepaid, so DeepSeek itself refuses when it is empty.
+        value=max(NEAR,_anchor[1]-max(0,before-_anchor[2])) if _anchor and _anchor[3]==DATA else DOLLAR//4
+        _reading=(now-RECHECK+60,value,before,DATA)
+        return value
     before=follow(value,before,now)
     _reading=(now,value,before,DATA)
     return value
@@ -380,7 +394,7 @@ def deepseek(job):
     # An adviser only thinks and writes. It has no hands.
     bare=thinking and job.value.get('bare') is True
     enabled=not bare and (stepping or thinking or not image and not pro and not job.value.get('talkOnly'))
-    system=SYSTEM+(assistant_tools.INSTRUCTIONS if enabled else ' Conversation only. No device actions.')
+    system=person.words(SYSTEM)+(person.words(assistant_tools.INSTRUCTIONS) if enabled else ' Conversation only. No device actions.')
     if stepping:
         import goal
         system=goal.SYSTEM
@@ -564,12 +578,17 @@ def warm_voice():
     try:keep_line(open_line())
     except OSError:pass
 
+# When the free voice hangs, as on 30 December, nobody waits for it again and again: it rests, then one answer tries it once more.
+PATIENT,REST=20,300     # it needed 12 seconds at most when it worked
+_voice=dict(missed=0,until=0.0)
+def voice_rests():return time.monotonic()<_voice['until']
 def fish(text,own=False,kind='pcm'):
     text=safe_text(text)
     if len(text)>500 or re.search(r'[\u0600-\u06ff]',text):
         raise ValueError('Use short English sentences for speech.')
     token=key('fish')
     if not token:raise SpeechError('key')
+    if voice_rests():raise SpeechError('rest')
     body=json.dumps(dict(text=text,reference_id=VOICE,format=kind,latency='balanced',**(dict(sample_rate=24000) if kind=='pcm' else dict(mp3_bitrate=64))))
     headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','model':'s3-pro-free'}
     for attempt in range(2):
@@ -577,7 +596,7 @@ def fish(text,own=False,kind='pcm'):
         reusable=False
         try:
             # The free voice keeps every request waiting for 5 to 15 seconds before the first sound.
-            if getattr(conn,'sock',None):conn.sock.settimeout(35)
+            if getattr(conn,'sock',None):conn.sock.settimeout(PATIENT)
             try:
                 conn.request('POST','/v1/tts',body,headers)
                 r=conn.getresponse()
@@ -585,6 +604,11 @@ def fish(text,own=False,kind='pcm'):
                 # Fish may close a quiet line. Nothing was spoken yet, so a fresh one is safe.
                 if kept and not attempt:continue
                 raise
+            except TimeoutError:
+                _voice['missed']+=1
+                if _voice['missed']>=2:_voice.update(missed=0,until=time.monotonic()+REST)
+                raise
+            _voice['missed']=0
             if r.status in (429,500,502,503) and not attempt:
                 # A busy moment on the free service. One more try, then text only.
                 time.sleep(.5)
@@ -606,3 +630,6 @@ def fish(text,own=False,kind='pcm'):
         finally:
             if reusable:keep_line(conn)
             else:conn.close()
+
+# Last, because it needs this file itself.
+import person

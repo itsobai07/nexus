@@ -107,6 +107,10 @@ def about_it(said,last,known,made=None):
     if last.command=='task' and re.fullmatch(r'close (?:them(?: all)?|both(?: of them)?|all(?: of them)?|all)',said,re.I):
         names=[s['target'] for s in last.args['steps'] if s['action']=='open']
         if names:return 'window.close_many',dict(labels=names,task=True)
+    # "Open notepad and calculator", then "close the second one": that is the calculator, whatever other windows there are.
+    if last.command=='task' and (m:=RANK.fullmatch(said)) and m['op'] and m['op'].casefold()!='open':
+        names=[s['target'] for s in last.args['steps'] if s['action']=='open'];index=RANKS.get(m['rank'].casefold(),int(m['rank'])-1 if m['rank'].isdigit() else 99)
+        if len(names)>1 and -1<=index<len(names):return instead(m['op']+' '+names[index])
     target=last.target
     if last.command=='file.make' and made:target=made[1]
     if not isinstance(target,(file_requests.FolderRef,file_requests.FileRef)):return None

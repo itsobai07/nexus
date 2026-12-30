@@ -43,7 +43,7 @@ async function recognizeClip(h,frames){
   if(mode==='standby'){
    if(!wakePhrase(text))return
    chirp();h.mode='waiting';expand(true);phase('LISTENING')
-   $('reply').textContent='Listening, NitroCrack.';followAfterReply()
+   $('reply').textContent='I am listening.';followAfterReply()
    return
   }
   if(endPhrase(text)){standby();phase('READY');$('reply').textContent='Standing by.';return}

@@ -2,7 +2,7 @@
 import hashlib,json,os,queue,threading,time
 from collections import OrderedDict
 from pathlib import Path
-import nyx
+import nyx,person
 
 CHOOSE,DETAILS,APPROVE='Please choose one on the screen.','The details are on the screen.','I need your approval first.'
 FAILED,GUESS,UNDO='That did not work. The reason is on the screen.','Is this what you meant?','Sorry. Should I undo that?'
@@ -11,7 +11,7 @@ RESULTS,DONE,REST='The results are on the screen.','Done.','The rest is on the s
 # The first four fill the wait for the AI and the free voice, see LATER in web/desk/voice.js.
 LINES=('On it.','One moment.','Let me look.','Let me think.','Created the folder.',"I can't run that command.",'Saved and opened it.',CHOOSE,DETAILS,APPROVE,FAILED,GUESS,UNDO,RESULTS,DONE,REST,'Opened it.','Opening the folder.','Screenshot saved.','Which folder should I open?','Which file should I open?',
        'For how long?',"I can't do that yet.",'Sorry. Tell me what you meant.','Sound muted.','Sound is on.','Window minimized.','Window restored.','Window maximized.','Switched window','Window closed.',
-       'Chrome is open.','Notepad is open.','Calculator is open.','Settings is open.','Anytime, NitroCrack.',*(f'Windows output volume is {n}%.' for n in range(0,101,10)))
+       'Chrome is open.','Notepad is open.','Calculator is open.','Settings is open.',person.hello('Anytime, @NAME@.'),*(f'Windows output volume is {n}%.' for n in range(0,101,10)))
 # What he says when he is touched: {place: [[calm],[annoyed],[angry]]}. The page shows them, the sound of all of them is prepared.
 TOUCH=json.loads(Path(__file__).with_name('touch.json').read_text(encoding='utf8'))
 LINES+=tuple(t for sets in TOUCH.values() for lines in sets for t in lines)

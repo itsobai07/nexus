@@ -68,10 +68,21 @@ def worked(rows,loose=False):
             if x.startswith('='):sheet.work(c,n)
     return sheet
 IF=re.compile(r'(SUMIF|COUNTIF|AVERAGEIF)\(\s*([A-Z]{1,2}\d+:[A-Z]{1,2}\d+)\s*,\s*([A-Z]{1,2}\d+|"[^"]*")\s*(?:,\s*([A-Z]{1,2}\d+(?::[A-Z]{1,2}\d+)?)\s*)?\)',re.I)
+def split_args(text):
+    """The parts between the commas of the outermost level."""
+    out,deep,quoted=[''],0,False
+    for ch in text:
+        if ch=='"':quoted=not quoted
+        elif not quoted:
+            deep+=(ch=='(')-(ch==')')
+            if deep<0:return []
+            if ch in ',;' and not deep:out.append('');continue
+        out[-1]+=ch
+    return out if not deep and not quoted else []
 class Sheet:
     """Works the formulas out, so a wrong one is found before he sees it."""
     DO=dict(SUM=lambda l:sum(l),AVERAGE=lambda l:sum(l)/len(l),MIN=min,MAX=max,COUNT=len,ROUND=lambda l:round(l[0]+0.0,int(l[1])),ABS=lambda l:abs(l[0]),SQRT=lambda l:math.sqrt(l[0]),PRODUCT=lambda l:math.prod(l))
-    def __init__(self,rows,loose=False):self.rows,self.busy,self.known,self.loose=rows,[],{},loose
+    def __init__(self,rows,loose=False):self.rows,self.busy,self.known,self.loose,self.blank=rows,[],{},loose,set()       # blank: formulas that show nothing on purpose
     def raw(self,c,r):return self.rows[r-1][c] if 1<=r<=len(self.rows) and c<len(self.rows[r-1]) else ''
     def at(self,c,r,alone,by):
         """The number in a cell. Words or nothing in a calculation are a mistake."""
@@ -89,10 +100,12 @@ class Sheet:
         if name in self.busy:raise ValueError(name+' uses itself.')
         self.busy.append(name)
         try:
-            text=self.raw(c,r)[1:].replace('$','')
+            text=self.chosen(self.raw(c,r)[1:].replace('$',''),name)
+            if text is None:self.blank.add(name);return self.keep(name,None)
             if m:=IF.fullmatch(text.strip()):return self.keep(name,self.matching(name,*m.groups()))
             # Another sheet, or words in the formula: Excel works that out itself.
             if '!' in text or '"' in text:raise SyntaxError
+            text=re.sub(r'(?<![A-Za-z\d.])(\d+(?:\.\d+)?)\s*%',r'(\1/100)',text)       # 10% is a number too
             tree=ast.parse(re.sub(r'\b([A-Z]{1,2})(\d{1,4}):([A-Z]{1,2})(\d{1,4})\b',r'_range("\1",\2,"\3",\4)',CELL.sub(lambda m:m[0],text)).replace('^','**').replace(';',','),mode='eval').body
             v=self.value(tree,name)
             if isinstance(v,list):raise SyntaxError
@@ -103,6 +116,18 @@ class Sheet:
             self.known[name]=None
             return None
         finally:self.busy.pop()
+    def chosen(self,text,name):
+        """The branch that counts of IF(A2="","",A2*B2) and IFERROR(...). None: the cell shows nothing."""
+        for _ in range(4):
+            m=re.fullmatch(r'\s*(IF|IFERROR)\((.*)\)\s*',text,re.I|re.S);args=split_args(m[2]) if m else []
+            if m and m[1].upper()=='IFERROR' and len(args)==2:text=args[0]
+            elif len(args)==3 and (c:=re.fullmatch(r'\s*([A-Z]{1,2})(\d{1,4})\s*(=|<>)\s*""\s*',args[0])):
+                x,y=number(c[1]),int(c[2]);raw=self.raw(x,y);empty=not raw
+                if raw.startswith('='):empty=self.work(x,y) is None and c[1]+c[2] in self.blank
+                text=args[1] if empty==(c[3]=='=') else args[2]
+            else:break
+            if text.strip()=='""':return None
+        return text
     def keep(self,name,v):
         self.known[name]=v
         return v
@@ -135,7 +160,7 @@ class Sheet:
                 if by in {column(x)+str(y) for x,y in cells}:raise ValueError(f'{by} adds itself up: it lies inside {a}{b}:{c}{d}.')
                 if len(cells)>5000:raise SyntaxError
                 found=[self.at(x,y,False,by) for x,y in cells]
-                if any(v is None and self.raw(x,y).startswith('=') for v,(x,y) in zip(found,cells)):raise SyntaxError
+                if any(v is None and self.raw(x,y).startswith('=') and column(x)+str(y) not in self.blank for v,(x,y) in zip(found,cells)):raise SyntaxError
                 found=[v for v in found if v is not None]
                 if not found and self.loose:return [0]
                 if not found:raise ValueError(f'{by} calculates {a}{b}:{c}{d}, and there are no numbers in it.')
@@ -160,7 +185,7 @@ def calculated(rows):
 AREA=r"([A-Z]{1,2}\d{1,4}(?::[A-Z]{1,2}\d{1,4})?)"
 ORDER=re.compile(r'\s*(?:(sheet)\s*:\s*(.+)|(drop ?down)\s*:\s*'+AREA+r'\s*=\s*(.+)|(chart)\s*:\s*(column|bar|line|pie|doughnut)\s*[,|]?\s*(.*?)\s*[,|]?\s*'+AREA+r'\s*[,|]?\s*'+AREA+r')\s*',re.I)
 # The easy way: he names columns, and NEXUS knows where they are. Nobody has to count rows.
-NAMED=re.compile(r'\s*(?:(empty)\s*:\s*(\d{1,3})(?: rows)?|(total)\s*:\s*(.+)|(drop ?down)\s*:\s*\[?([^=\[\]]+?)\]?\s*=\s*(.+)|(chart)\s*:\s*(column|bar|line|pie|doughnut)\s+(?:chart\s+)?(?:of\s+)?\[?([^,\[\]]+?)\]?\s+by\s+\[?([^,\[\]]+?)\]?\s*(?:,\s*(.+))?)\s*',re.I)
+NAMED=re.compile(r'\s*(?:(empty)\s*:\s*(\d{1,3})(?: rows)?|(total)\s*:\s*(.+)|(drop ?down)\s*:\s*\[?([^=\[\]]+?)\]?\s*=\s*(.+)|(chart)\s*:\s*(?:(column|bar|line|pie|doughnut)\s+)?(?:chart\s+)?(?:of\s+)?\[?([^,\[\]]+?)\]?\s+by\s+\[?([^,\[\]]+?)\]?\s*(?:,\s*(.+))?)\s*',re.I)
 FIELD=re.compile(r'\[([^\[\]]{1,60})\]')
 # What lifts a table to a tool: number cards, a dashboard of its own, bars in cells, colors that warn by themselves.
 EXTRA=re.compile(r'\s*(?:(kpi|card)\s*:\s*([^=]{1,60}?)\s*=\s*([^|]+?)\s*(?:\|\s*(.+))?|(bars|scale)\s*:\s*\[?([^\[\]]+?)\]?|(flag|good|warn)\s*:\s*\[?([^<>=\[\]]+?)\]?\s*(<=|>=|<>|<|>|=)\s*(.+?)|(format)\s*:\s*\[?([^=\[\]]+?)\]?\s*=\s*(percent|euro|dollar|pound|number|whole|date))\s*',re.I)
@@ -168,6 +193,7 @@ KINDS_OF=dict(whole=0,number=2,percent=3,euro=4,dollar=5,pound=6,date=7)
 def table_of(parts,name):
     """(the sheet, the number of the column) for "Costs.Amount", or for "Amount" when only one sheet has it."""
     name=name.strip(" []'");where,_,c=name.rpartition('!') if '!' in name else name.rpartition('.');said=(c if where else name).strip().casefold();found=[]
+    if where and not any(p['name'].casefold()==where.strip(" '").casefold() for p in parts):where=''        # he forgot how he called the sheet. The column decides, when only one table has it
     for p in parts:
         if 'cols' not in p or p.get('board') or where and p['name'].casefold()!=where.strip(" '").casefold():continue
         k=p['cols'].get(said)
@@ -179,6 +205,15 @@ def named(parts,name,here=None):
     """One cell with a name beside it, such as "Tax rate: 23%" above a table or "Total due" below it."""
     name=name.strip(" []'");where,_,c=name.rpartition('.');said=(c if where else name).strip().casefold()
     found=[(p,p['named'][said]) for p in parts if said in p.get('named',{}) and (not where or p['name'].casefold()==where.strip(" '").casefold())]
+    if not found:
+        # "Assumptions.Tax rate" as a row of a table or a line with a note behind it: the first number in that row.
+        plain_=lambda x:re.sub(r'\s*\([^()]*\)\s*$','',x.strip(' :').casefold())
+        for p in parts:
+            if p.get('board') or where and p['name'].casefold()!=where.strip(" '").casefold() or not any(l.strip() for l in p['text']):continue
+            rows,first=(p.get('data',[]),p['first']) if 'cols' in p else (grid('\n'.join(p['text']).strip('\n')),1)
+            for n,r in enumerate(rows):
+                k=next((k for k,c in enumerate(r) if k and (c.startswith('=') or worth(c))),None)
+                if k is not None and r[0] and plain_(r[0])==plain_(said):found.append((p,(k,first+n)))
     if len(found)!=1:return None
     p,(k,row)=found[0];return p,k,("'"+p['name']+"'!" if p is not here else '')+f'${column(k)}${row}'
 def span(p,k):return ("'"+p['name']+"'!" if p else '')+f"${column(k)}${p['first']}:${column(k)}${max(p['first'],p['end'])}"
@@ -195,7 +230,7 @@ def board(part,parts):
                 if spot:=named(parts,name):return spot
                 raise
         for m in FIELD.finditer(f):
-            p,k,_=one(m[1]);sign=sign or p['forms'].get(k,0) or next((SIGNS[v[1]] for r in p['data'] if k<len(r) and (v:=worth(r[k])) and v[1] in SIGNS),0) or next((SIGNS[v[1]] for r in p['data'] if k<len(r) and r[k].startswith('=') for c in r if (v:=worth(c)) and v[1] in SIGNS and v[1]!='%'),0)
+            p,k,_=one(m[1]);sign=sign or p['forms'].get(k,0) or next((SIGNS[v[1]] for r in p.get('data',()) if k<len(r) and (v:=worth(r[k])) and v[1] in SIGNS),0) or next((SIGNS[v[1]] for r in p.get('data',()) if k<len(r) and r[k].startswith('=') for c in r if (v:=worth(c)) and v[1] in SIGNS and v[1]!='%'),0)
         f=FIELD.sub(lambda m:(lambda p,k,cell:cell or span(p,k))(*one(m[1])),f)
         if re.match(r'\s*(?:COUNT|ROWS)',f,re.I):sign=0
         elif '%' in label+(hint or '') or '/' in f and sign!=3 and re.fullmatch(r'[^/]+/[^/]+',f) and re.search(r'share|rate|part|ratio|used|margin|progress|of ',label,re.I):sign=3
@@ -226,7 +261,8 @@ def rules(part):
     first,end,n,out=part['first'],max(part['first'],part['end']),0,[];wide=len(part['head'])
     for kind,name,op,v in part['marks']:
         k=next((i for h,i in part['cols'].items() if h==name.strip().casefold() or re.sub(r'\s*[(/].*$','',h)==name.strip().casefold()),None)
-        if k is None:raise ValueError('There is no column "'+name.strip()+'". The columns are: '+', '.join(h for h in part['head'] if h)+'.')
+        if k is None:k=part['cols'].get(name.strip().casefold().rpartition('.')[2].strip())
+        if k is None:part['skipped'].append(kind+': '+name.strip());continue
         area=f'{column(k)}{first}:{column(k)}{end}';n+=1
         if kind=='bars':body=f'<cfRule type="dataBar" priority="{n}"><dataBar><cfvo type="num" val="0"/><cfvo type="max"/><color rgb="FFF0B48F"/></dataBar></cfRule>'
         elif kind=='scale':body=f'<cfRule type="colorScale" priority="{n}"><colorScale><cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/><color rgb="FFF6D5C6"/><color rgb="FFFFFFFF"/><color rgb="FFCFE3C6"/></colorScale></cfRule>'
@@ -252,7 +288,8 @@ def layout(part):
     while end<len(rows) and full(rows[end]):end+=1
     data,last=rows[t+1:end],None
     # An invoice: Subtotal, tax and total are sums below the items, not more items. The empty rows belong above them.
-    cut=next((n for n,r in enumerate(data) if any(re.match(r'(?:sub|net) ?-?total\b',c.strip(),re.I) for c in r[:-1])),len(data));sums=data[cut:];data=data[:cut]
+    cut=next((n for n,r in enumerate(data) if any(re.match(r'(?:\w+ ){0,2}(?:sub|net) ?-?total\b',c.strip(),re.I) for c in r[:-1])
+        or n<len(data)-1 and re.match(r'(?:total|sum)\b',r[0].strip(),re.I) and any(re.match(r'=\s*SUM\(\s*\[',c,re.I) for c in r)),len(data));sums=data[cut:];data=data[:cut]
     if data and re.match(r'(?:grand )?(?:total|sum)\b',data[-1][0],re.I):last=data.pop()
     while data and not full(data[-1]):data.pop()
     head=[c.strip() for c in rows[t]];label(sums+rows[end:],t+2+len(data)+part['empty']+bool(last or part['totals']));part.update(rows=rows,title=t,data=data,last=last,after=sums+rows[end:],head=head,first=t+2,end=t+1+len(data)+part['empty'],cols={h.casefold():n for n,h in enumerate(head) if h})
@@ -261,6 +298,7 @@ def compose(part,parts):
     head,cols,first,end=part['head'],part['cols'],part['first'],part['end']
     def col(name,where=part):
         said=name.strip().casefold();k=where['cols'].get(said)
+        if k is None and '.' in said:k=where['cols'].get(said.rpartition('.')[2].strip())      # "Plan.Subject" on the sheet Plan itself
         if k is None:
             # "Weight" for the column "Weight (kg)"
             near=[n for h,n in where['cols'].items() if re.sub(r'\s*[(/].*$','',h)==said or h.startswith(said+' ')]
@@ -271,7 +309,10 @@ def compose(part,parts):
         where,_,c=name.rpartition('!') if '!' in name else name.rpartition('.') if name.casefold() not in cols else ('','',name)
         other=next((p for p in parts if p['name'].casefold()==where.strip(" '").casefold()),None) if where else part
         if other is not None and c.strip().casefold() not in other.get('cols',{}) and (one:=named([other],c,part)):return one[2]
-        if other is None or 'cols' not in other:raise ValueError('There is no sheet "'+where+'" with a table.')
+        if other is None or 'cols' not in other:
+            fits=[p for p in parts if c.strip().casefold() in p.get('cols',{})]
+            if len(fits)!=1:raise ValueError('There is no sheet "'+where+'" with a table.')
+            other=fits[0]
         k=column(col(c,other));return ("'"+other['name']+"'!" if other is not part else '')+f"${k}${other['first']}:${k}${max(other['first'],other['end'])}"
     def real(cell,row,own=''):
         """[Cost] is the cell of this row, [Cost above] everything above it. In a total, or from another sheet, it is the whole column."""
@@ -322,7 +363,7 @@ def compose(part,parts):
     part['text']=['\t'.join(x) for x in out]
 def sheets(text):
     """The parts of a workbook: every sheet with its rows, drop downs and charts."""
-    new=lambda name:dict(name=name,text=[],drops=[],charts=[],empty=0,totals=[],lists=[],wishes=[],kpis=[],marks=[],forms={},away=[],got=[],wants=[])
+    new=lambda name:dict(name=name,text=[],drops=[],charts=[],empty=0,totals=[],lists=[],wishes=[],kpis=[],marks=[],forms={},away=[],got=[],wants=[],skipped=[])
     out=[new('')]
     for line in text.replace('\r','').split('\n'):
         # "format: Jan = euro, Feb = euro" are two orders in one line.
@@ -344,9 +385,10 @@ def sheets(text):
                 l=[c.strip().strip('"') for c in m[7].split(',') if c.strip()]
                 if not l or len(','.join(l))>250:raise ValueError('A drop down needs one to about twenty short choices.')
                 out[-1]['lists'].append((m[6].strip(),l))
-            else:out[-1]['wishes'].append((m[9].lower(),m[10],m[11],(m[12] or '').strip(' "')))
+            else:out[-1]['wishes'].append(((m[9] or 'column').lower(),m[10],m[11],(m[12] or '').strip(' "')))
             continue
         if not m:
+            if re.match(r'\s*(?:bars|flag|good|warn|scale|format)\s*:',line,re.I) and '\t' not in line:out[-1]['skipped'].append(line.strip()[:60]);continue
             if re.match(r'\s*(?:drop ?down|chart|sheet|empty|total|kpi|bars|flag|good|warn|scale|format)\s*:',line,re.I) and '\t' not in line:raise ValueError('I do not understand "'+line.strip()[:80]+'". Write "sheet: Name", "empty: 20", "total: Cost", "dropdown: Category = Food, Rent, Other", "chart: pie Cost by Category", "kpi: Spent = SUM([Costs.Amount])", "bars: Cost", "flag: Left < 0", "good: Status = Paid" or "format: Share = percent".')
             out[-1]['text'].append(line)
         elif m[1]:
@@ -363,11 +405,20 @@ def sheets(text):
     for p in out:
         # Only a title, cards and charts: that is a dashboard.
         p['board']=bool(p['kpis']) and not any('\t' in l or l.count('|')>1 for l in p['text'])
-        if p['kpis'] and not p['board']:raise ValueError('kpi: lines belong on a sheet of their own, such as "sheet: Dashboard", with a # title and charts, without a table.')
+    # Number cards below a table: they get the sheet of their own that they need.
+    for p in [p for p in out if p['kpis'] and not p['board']]:
+        home=next((b for b in out if b['board']),None)
+        if not home:home=new(next(n for n in ('Dashboard','Overview','Numbers','Cards') if n.casefold() not in [x['name'].casefold() for x in out]));home['board']=True;home['text']=['# '+home['name']];out.insert(0,home)
+        home['kpis']+=p['kpis'];p['kpis']=[]
     boards=[p for p in out if p['board']]
     easy=[p for p in out if not p['board'] and (p['empty'] or p['marks'] or p['wants'] or boards or p['totals'] or p['lists'] or p['wishes'] or any(l.startswith('=') or '\t=' in l or '|' in l for l in p['text']) and FIELD.search('\n'.join(p['text'])))]
     for p in out:
-        if p in easy:layout(p)
+        if p in easy:
+            try:layout(p)
+            except ValueError:
+                # Only names with a number beside them, such as assumptions: that is a fine sheet without a head.
+                if any(p[k] for k in ('empty','marks','wants','totals','lists','wishes')) or not any(len(c)>1 and c[0].strip() and worth(c[1].strip()) for c in (l.split('\t') for l in p['text'])):raise
+                easy.remove(p)
         elif easy and not p['board']:
             # A formula of another sheet may point to this table too.
             try:layout(p)
@@ -376,7 +427,8 @@ def sheets(text):
         for name,kind in p['wants']:
             k=next((i for h,i in p['cols'].items() if h==name or re.sub(r'\s*[(/].*$','',h)==name),None)
             if k is None and name in p['named']:continue      # one cell shows its own kind
-            if k is None:raise ValueError('There is no column "'+name+'" for format.')
+            if k is None and '.' in name:k=p['cols'].get(name.rpartition('.')[2].strip())
+            if k is None:p['skipped'].append('format: '+name);continue
             p['forms'][k]=kind
     for p in boards:board(p,out)
     for p in easy:p['before']=len(p['charts']);compose(p,out)
@@ -487,7 +539,8 @@ def xlsx(text):
     files['xl/workbook.xml']=HEAD+f'<workbook xmlns="{X}" xmlns:r="{R}"><sheets>'+''.join(f'<sheet name="{esc(p["name"])}" sheetId="{n}" r:id="rId{n}"/>' for n,p in enumerate(parts,1))+'</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>'
     files['xl/_rels/workbook.xml.rels']=rels(*(('worksheet',f'worksheets/sheet{n}.xml') for n in range(1,len(parts)+1)),('styles','styles.xml'));files['_rels/.rels']=rels(('officeDocument','xl/workbook.xml'))
     files['[Content_Types].xml']=types('',over).replace('officedocument..','officedocument.')
-    return pack(files),'; '.join(said)
+    skipped=[x for p in parts for x in p['skipped']]
+    return pack(files),'; '.join(said)+(' (Left out, because no column has that name or the word is unknown: '+'; '.join(skipped[:6])+'. The rest is complete.)' if skipped else '')
 
 # Documents and presentations have their own designers.
 def docx(text):

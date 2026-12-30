@@ -1,5 +1,5 @@
 """Files for Word, Excel and PowerPoint. Nothing is opened."""
-import io,tempfile,unittest,zipfile
+import io,re,tempfile,unittest,zipfile
 from pathlib import Path
 import office
 
@@ -78,7 +78,7 @@ class Office(unittest.TestCase):
 class Changing(__import__('test_brain').Base):
     def test_a_word_file_is_never_written_over_as_text(self):
         f=self.pc.home/'NEXUS'/'Desktop'/'Cv.docx';make=('files',dict(action='new_file',path='NEXUS/Desktop/Cv.docx',text='# Nitro\nI build robots.'))
-        r=self.say('hey put that into a nice document for me',make,('files',dict(action='edit',path='NEXUS/Desktop/Cv.docx',text='I build robots.\n=>\nI build robot arms.')),'[calm] Ok.');self.assertEqual([s['state'] for s in r['steps']],['done','done'],r['steps']);self.assertIn('I build robot arms.',office.read(f))
+        r=self.say('hey put that into a nice document for me',make,('files',dict(action='edit',path='NEXUS/Desktop/Cv.docx',text='I build robots.\n=>\nI build robot arms.')),'[calm] Ok.');self.assertEqual([s['state'] for s in r['steps']],['done','done','done'],r['steps']);self.assertIn('I build robot arms.',office.read(f))
         # He changed it himself, or it is not from NYX: it stays as it is.
         other=self.pc.home/'NEXUS'/'Desktop'/'His.docx';other.write_bytes(office.make('.docx','his words')[0]);before=other.read_bytes();r=self.say('hey change that other document',('files',dict(action='edit',path='NEXUS/Desktop/His.docx',text='his words\n=>\nx')),'[worried] No.');self.assertEqual((r['steps'][0]['state'],other.read_bytes()),('failed',before))
 class Invoice(unittest.TestCase):
@@ -108,6 +108,31 @@ class Designers(unittest.TestCase):
     def test_a_workbook_with_a_dashboard(self):
         p,said=self.parts('.xlsx','sheet: Dashboard\n# Budget\nkpi: Spent = [Costs.Amount] | so far\nkpi: Used of the plan = SUM([Costs.Amount])/SUM([Plan.Year])\nchart: column Costs.Amount by Costs.Category, Where it goes\nsheet: Plan\nCategory\tMonth\tYear\tSpent\tLeft\nParts\t€10\t=[Month]*12\t=SUMIF([Costs.Category],[Category],[Costs.Amount])\t=[Year]-[Spent]\nRent\t€20\t=[Month]*12\t=SUMIF([Costs.Category],[Category],[Costs.Amount])\t=[Year]-[Spent]\nflag: Left < 0\nbars: Spent\nsheet: Costs\nItem\tCategory\tAmount\tStatus\nServo\tParts\t€8.50\tPaid\nHall\tRent\t€20\tLate\nempty: 10\ntotal: Amount\ndropdown: Status = Open, Paid, Late\ngood: Status = Paid')
         a,b,c=(p[f'xl/worksheets/sheet{n}.xml'] for n in (1,2,3));self.assertIn('a dashboard with 2 cards and 1 charts',said);self.assertIn("SUM('Costs'!$C$2:$C$13)",a.replace('&apos;',"'"));self.assertIn('<drawing',a);self.assertNotIn('<drawing',c);self.assertIn("'Costs'!",p['xl/charts/chart1.xml']);self.assertIn('dataBar',b);self.assertIn('$E2&lt;0',b);self.assertIn('autoFilter',c);self.assertIn('dataValidation',c);self.assertLess(c.index('conditionalFormatting'),c.index('dataValidations'))
-        for bad,why in (('kpi: X = [Nope]\nsheet: A\nB\tC\n1\t2','no column "Nope"'),('Item\tCost\nA\t1\nkpi: X = [Cost]','sheet of their own'),('Item\tCost\nA\t1\nflag: Price < 0','no column "Price"')):
+        for bad,why in (('kpi: X = [Nope]\nsheet: A\nB\tC\n1\t2','no column "Nope"'),('Item\tCost\nA\t1\ntotal: Price','no column "Price"')):
             with self.assertRaisesRegex(ValueError,why):office.make('.xlsx',bad)
+    def test_every_usual_way_to_add_shipping_has_its_number(self):
+        # A total that only Excel could work out stood empty in every preview, and NYX could not see it.
+        base='Item\tQty\tPrice\tCost\nServo\t4\t€8.50\t=[Qty]*[Price]\nESP32\t1\t€9.00\t=[Qty]*[Price]\nPower\t1\t€14.00\t=[Qty]*[Price]\n'
+        for tail in ('Subtotal\t\t\t=SUM([Cost above])\nShipping\t\t\t=[Subtotal]*10%\nTotal\t\t\t=SUM([Subtotal],[Shipping])','Parts subtotal\t\t\t=SUM([Cost])\nShipping 10%\t\t\t=[Parts subtotal]*10%\nTotal\t\t\t=[Parts subtotal]+[Shipping 10%]','Total\t\t\t=SUM([Cost])\nShipping (10%)\t\t\t=SUM([Cost])*0.1\nGrand total\t\t\t=SUM([Cost])*1.1','\nSubtotal\t\t\t=SUM([Cost])\nShipping 10%\t\t\t=SUM([Cost])*10%\nTotal\t\t\t=SUM([Cost])*(1+10%)'):
+            with self.subTest(tail):p,said=self.parts('.xlsx',base+tail);values=[round(float(v),2) for v in re.findall('<v>([\\d.]+)</v>',p['xl/worksheets/sheet1.xml'])];self.assertIn(62.7,values);self.assertIn(5.7,values);self.assertIn(57,values)
+    def test_assumptions_are_found_by_the_name_of_their_row(self):
+        plan='\nsheet: Plan\nMonth\tRent\tTax\nJan\t=[Assumptions.Monthly rent]\t=[Assumptions.Monthly rent]*[Assumptions.Tax rate]\nsheet: Dashboard\n# Overview\nkpi: Rent = [Assumptions.Monthly rent]'
+        for a,cell in (('Monthly rent\t€800\nTax rate\t23%','$B$1'),('# Assumptions\nMonthly rent\t€800\tfor the workshop\nTax rate\t23%\tin Ireland','$B$2'),('Assumption\tValue\tNote\nMonthly rent\t€800\tfor the workshop\nTax rate\t23%\tin Ireland','$B$2'),('Name\tUnit\tValue\nMonthly rent (EUR)\teuro\t800\nTax rate\tpercent\t0.23','$C$2')):
+            with self.subTest(a):p,said=self.parts('.xlsx','sheet: Assumptions\n'+a+plan);xml=p['xl/worksheets/sheet2.xml'].replace('&apos;',"'");self.assertIn("'Assumptions'!"+cell,xml);self.assertIn("'Assumptions'!"+cell,p['xl/worksheets/sheet3.xml'].replace('&apos;',"'"))
+        with self.assertRaisesRegex(ValueError,'Nothing like that'):office.make('.xlsx','sheet: Assumptions\nMonthly rent\t€800\nTax rate\t23%'+plan.replace('Monthly rent','Nothing like that'))
+    def test_rows_that_wait_for_him_do_not_hide_the_total(self):
+        table='Item\tQty\tPrice\tCost\nServo\t4\t€8.50\t=IF([Qty]="","",[Qty]*[Price])\nESP32\t1\t€9.00\t=IF([Qty]="","",[Qty]*[Price])\nempty: 5\ntotal: Cost'
+        p,said=self.parts('.xlsx',table);self.assertIn('is 43',said);xml=p['xl/worksheets/sheet1.xml'];self.assertEqual([float(v) for v in re.findall('</f><v>([\\d.]+)</v>',xml)],[34,9,43]);self.assertEqual(xml.count('IF('),7)
+        for f,want in (('=IFERROR(B2/0,"")',None),('=IFERROR(B2*2,0)',8),('=IF(B2<>"",B2*C2,"")',34),('=IF(B2>3,"big","small")',None),('=IF(A9="","",1)',None)):
+            sheet=office.worked([['Item','Qty','Price','X'],['Servo','4','8.5',f]]);self.assertEqual(sheet.known['D2'],want,f)
+    def test_one_wrong_word_does_not_cost_the_whole_file(self):
+        # Every one of these threw a finished workbook away on 30 December.
+        table='sheet: Plan\nDay\tSubject\tHours\tDone\nMon\tMath\t1\tno\nTue\tPhysics\t2\tno\nWed\tMath\t1\tno\n'
+        for more,left in (('format: percent complete = percent','percent complete'),('format: Hours = time','Hours = time'),('flag: Price < 0','flag: Price'),('bars: Nothing','bars: Nothing')):
+            data,said=office.make('.xlsx',table+more);self.assertIn('Left out',said);self.assertIn(left,said);self.assertIn('4 rows',said)
+        for more,want in (('chart: count by Subject, How often','1 charts'),('chart: pie count by Plan.Subject','1 charts'),('format: Plan.Hours = number','4 rows'),('kpi: Hours = SUM([Plan.Hours])','a dashboard with 1 cards'),('kpi: Hours = SUM([Studies.Hours])','a dashboard with 1 cards')):
+            data,said=office.make('.xlsx',table+more);self.assertIn(want,said);self.assertNotIn('Left out',said)
+        import proof,tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as t:f=Path(t)/'x.xlsx';f.write_bytes(office.make('.xlsx',table+'kpi: Hours = SUM([Hours])\nchart: count by Subject')[0]);r=proof.look(f);self.assertTrue(r['ok'],r);self.assertEqual((r['facts']['sheets'],r['facts']['charts']),(2,1))
 if __name__=='__main__':unittest.main()

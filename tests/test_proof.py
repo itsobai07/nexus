@@ -1,0 +1,69 @@
+"""NEXUS looks for itself at what NYX made, and does not believe a "done" that nothing shows. Real files in a temporary home, a scripted AI, no network."""
+import json,re,shutil,tempfile,unittest,zipfile
+from pathlib import Path
+import office,proof
+import test_brain
+
+COSTS='Item\tPrice\tPieces\tSum\nServo\t8.5\t4\t=B2*C2\nESP32\t9\t2\t=B3*C3\nTotal\t\t\t=SUM(D2:D3)'
+def changed(path,part,old,new):
+    """The same file with one part altered, as a crash or a bad writer would leave it."""
+    with zipfile.ZipFile(path) as z:files={n:z.read(n) for n in z.namelist()}
+    text=files[part].decode('utf8');assert old in text,(old,text[:600])
+    files[part]=text.replace(old,new,1).encode('utf8')
+    with zipfile.ZipFile(path,'w') as z:
+        for n,d in files.items():z.writestr(n,d)
+class Files(unittest.TestCase):
+    def setUp(self):self.dir=Path(tempfile.mkdtemp());self.addCleanup(shutil.rmtree,self.dir,True)
+    def make(self,name,text):
+        p=self.dir/name;p.write_bytes(office.make(p.suffix,text)[0] if p.suffix in office.KINDS else text.encode('utf8'));return p
+    def test_good_files_are_fine_and_counted(self):
+        r=proof.look(self.make('costs.xlsx',COSTS+'\nchart: pie Price by Item\ndropdown: Pieces = 1, 2, 3'));self.assertTrue(r['ok'],r)
+        self.assertEqual([r['facts'][k] for k in ('sheets','formulas','recalculated','charts','drops')],[1,3,3,1,1])
+        self.assertEqual(proof.look(self.make('talk.pptx','# One\n- a\n\n# Two\n- b'))['facts']['slides'],2)
+        for name,text in (('a.py','print(1)\n'),('a.json','{"a":1}'),('a.txt','hello'),('letter.docx','# Hi\n\nHow are you')):self.assertTrue(proof.look(self.make(name,text))['ok'],name)
+    def test_a_wrong_number_in_a_workbook_is_found(self):
+        p=self.make('costs.xlsx',COSTS)
+        with zipfile.ZipFile(p) as z:body=z.read('xl/worksheets/sheet1.xml').decode()
+        total=re.search(r'<f>SUM\(D2:D3\)</f><v>([\d.]+)</v>',body);self.assertEqual(float(total[1]),52)
+        changed(p,'xl/worksheets/sheet1.xml',total[0],total[0].replace(total[1],'60'));r=proof.look(p);self.assertFalse(r['ok']);self.assertIn('shows 60, but =SUM(D2:D3) is 52',r['said'])
+    def test_broken_files_are_found(self):
+        p=self.make('costs.xlsx',COSTS);p.write_bytes(p.read_bytes()[:900]);self.assertIn('damaged',proof.look(p)['said'])
+        p=self.make('letter.docx','# Hi\n\nText');changed(p,'word/document.xml','</w:body>','');self.assertFalse(proof.look(p)['ok'])
+        for name,text,why in (('a.py','def f(:\n','line 1'),('a.json','{"a":','mistake'),('empty.txt','','empty'),('x.png','no picture','no real PNG'),('page.html','<script src="game.js"></script>','needs game.js')):
+            r=proof.look(self.make(name,text));self.assertFalse(r['ok'],name);self.assertIn(why,r['said'])
+        self.assertIn('not there',proof.look(self.dir/'nothing.txt')['said'])
+    def test_what_he_asked_for_is_counted(self):
+        seen=lambda *p:{x:proof.look(x) for x in p};deck=self.make('t.pptx','# One\n- a\n\n# Two\n- b');book=self.make('c.xlsx',COSTS);paper=self.make('w.docx','# Hi\n\nShort text')
+        self.assertIn('8 slides',proof.missing('make a presentation with 8 slides about servos',seen(deck))[0]);self.assertIn('8 slides',proof.missing('eight slides please',seen(deck))[0])
+        for fine in ('2 slides about servos','add 5 more slides','delete slide 4','make slides about 3 robots'):self.assertEqual(proof.missing(fine,seen(deck)),[],fine)
+        self.assertIn('chart',proof.missing('a cost table in excel with a pie chart',seen(book))[0]);self.assertEqual(proof.missing('a cost table without a chart',seen(book)),[])
+        self.assertIn('drop down',proof.missing('with a drop down for done',seen(book))[0]);self.assertIn('500 words',proof.missing('write 500 words about robots in word',seen(paper))[0]);self.assertEqual(proof.missing('write something about robots',seen(paper)),[])
+        bars=self.make('b.xlsx',COSTS+'\nchart: bar Price by Item');self.assertIn('pie chart',proof.missing('with a pie chart',seen(bars))[0]);self.assertEqual(proof.missing('with a bar chart',seen(bars)),[])
+class Answers(test_brain.Base):
+    file=lambda self,path,text:('files',dict(action='new_file',path=path,text=text))
+    def test_a_file_that_misses_something_goes_back_to_him(self):
+        r=self.say('hey bro make me 3 slides about servos on my desktop',self.file('Desktop/servo.pptx','# One\n- a\n\n# Two\n- b'),'[happy] Your 3 slides are ready.',self.file('Desktop/servo.pptx','# One\n- a\n\n# Two\n- b\n\n# Three\n- c'),'[happy] Now all three slides are in servo.pptx.')
+        self.assertEqual(r['text'],'Now all three slides are in servo.pptx.');self.assertTrue(any('there are 2' in str(m['content']) for m in self.script.seen[-1]));last=r['steps'][-1]
+        self.assertEqual((last['title'],last['state']),('Check what I made','done'));self.assertIn('3 slides',last['result'])
+    def test_what_stays_wrong_is_said_by_nexus_itself(self):
+        r=self.say('hey bro make me 3 slides about servos on my desktop',self.file('Desktop/servo.pptx','# One\n- a'),*['[happy] All done.']*5)
+        self.assertIn('NEXUS checked this and it is not right yet: he asked for 3 slides, there are 1',r['text']);self.assertEqual(r['steps'][-1]['state'],'failed')
+    def test_done_without_doing_anything_is_sent_back_once(self):
+        r=self.say('hey bro turn the sound to 30 for me please','[happy] Done, I set it to 30.',('do',dict(sentence='volume 30')),'[happy] It is at 30 now.');self.assertEqual((r['text'],len(r['steps'])),('It is at 30 now.',1));self.assertEqual(self.pc.level,30)
+    def test_a_draft_that_is_nowhere_is_not_ready(self):
+        r=self.say('hey bro write a mail to sam@lab.example that the robot works, do not send','[happy] Draft is ready in Gmail, nothing sent.','[calm] I have not written it yet. Should I?');self.assertIn('not written',r['text']);self.assertIn('no step did anything',str(self.script.seen[-1]))
+    def test_the_sum_he_names_stands_in_the_file(self):
+        r=self.say('hey bro put my robot costs in excel, plus 10 percent shipping',self.file('Desktop/costs.xlsx',COSTS),'[happy] It is 57.20 euro all in.',self.file('Desktop/costs.xlsx',COSTS+'\nWith shipping\t\t\t=D4*1.1'),'[happy] It is 57.20 euro all in.')
+        self.assertIn('57.2',str([m['content'] for m in self.script.seen[2] if m['role']=='user'][-1]));self.assertEqual((r['text'],r['steps'][-1]['state']),('It is 57.20 euro all in.','done'));self.assertEqual(len(self.script.seen),4)
+    def test_a_part_he_explains_does_not_have_to_stand_in_the_file(self):
+        self.say('hey bro put my robot costs in excel, plus 10 percent shipping',self.file('Desktop/costs.xlsx',COSTS.replace('=SUM(D2:D3)','=SUM(D2:D3)*1.1')),'[happy] Shipping is 5.20 euro, so 57.20 euro all in.');self.assertEqual(len(self.script.seen),2)
+    def test_a_mail_nobody_sent_is_not_called_sent(self):
+        r=self.say('hey bro tell sara about the club',('do',dict(sentence='volume 30')),*['[happy] I sent it to her.']*4);self.assertIn('nothing' if 'nothing' in r['text'] else 'no step sent anything',r['text'])
+        r=self.say('hey bro tell sara about the club',('do',dict(sentence='volume 30')),'[calm] It is not sent yet, press Send when you are ready.');self.assertNotIn('NEXUS checked',r['text'])
+    def test_normal_talk_is_left_alone(self):
+        for said,answer in (('hey bro why is the sky blue','[calm] Because blue light is scattered most.'),('hey did you save my file yesterday','[calm] I saved it on your desktop yesterday.'),('hey bro how do i call the file','[calm] You could call it plan.xlsx.'),('hey thanks bro','[happy] Anytime.')):
+            r=self.say(said,answer,'[worried] a second question');self.assertEqual(len(self.script.seen),1,said);self.assertEqual(r['steps'],[])
+    def test_a_file_he_deleted_again_is_no_mistake(self):
+        self.say('hey bro make a note',self.file('Desktop/x.txt','milk'),'[calm] It is there.');f=self.pc.home/'Desktop'/'x.txt';self.assertTrue(f.is_file())
+        r=self.say('hey bro write y and throw the x away',self.file('Desktop/y.txt','eggs'),('do',dict(sentence='volume 30')),'[calm] y.txt is there.');self.assertNotIn('NEXUS checked',r['text'])
+if __name__=='__main__':unittest.main()

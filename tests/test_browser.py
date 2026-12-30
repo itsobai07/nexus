@@ -111,7 +111,13 @@ class Web(Base):
         class Counting(__import__('test_brain').Script):
             def __call__(me,value,cloud):models.validate(value);sizes.append(sum(len(json.dumps(m)) for m in value['messages']));return super().__call__(value,cloud)
         import models
-        with patch('test_brain.Script',Counting):r=self.say('hey read all of that shop',*[self.web('look' if n%2 else 'down') for n in range(23)],'[calm] Read.')
+        # Another page each time. The same one again and again would be ended, see test_reading.py.
+        ask,count=self.e.ask,iter(range(999))
+        def pages(method,session=None,seconds=0,**v):
+            if method=='Runtime.evaluate' and '__seen=seen' in v['expression']:n=next(count);self.e.look.update(url=f'https://shop.example/{n}',title='Page '+chr(97+n%26)*5)
+            return ask(method,session,seconds,**v)
+        self.e.ask=pages
+        with patch('test_brain.Script',Counting):r=self.say('hey read all of that shop',*[self.web('look') for n in range(23)],'[calm] Read.')
         self.assertEqual((r['error'],r['text'],len(sizes)),('','Read.',24));self.assertGreater(max(sizes),100000);self.assertLessEqual(max(sizes),brain.ROOM)
         # The newest page is whole, the old ones are short.
         last=self.script.seen[-1][-1]['content'];self.assertGreater(len(last),9000);self.assertNotIn('shortened',last);self.assertIn('shortened',str(self.script.seen[-1]))

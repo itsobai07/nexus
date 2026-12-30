@@ -270,7 +270,7 @@ and the date	say	It’s <date>.
 
 what is the date today	say	It’s <date>.
 
-thanks	say	Anytime, NitroCrack.
+thanks	say	Anytime.
 ok	chat	tools
 good job	chat	tools
 
@@ -904,7 +904,7 @@ what pdfs do i have in my documents	say	2 pdfs in Documents, 2 bytes together. T
 which one is the biggest	say	2 pdfs in Documents, 2 bytes together. The biggest first:
 what about my downloads	say	I found no pdfs in Downloads.
 and the desktop	say	1 pdf on your Desktop, 1 byte.
-thanks	say	Anytime, NitroCrack.
+thanks	say	Anytime.
 
 what pdfs do i have in my documents	say	2 pdfs in Documents, 2 bytes together. The newest first:
 2	do:open	~/Documents/report.pdf

@@ -1014,6 +1014,10 @@ def add_routine(s,value,ticket,tab):
     s.remember_undo('the routine',lambda t:(routines.remove(r['id']),'Removed the routine.')[1])
     return dict(message=r['title']+': '+r['does'].rstrip('.')+'. You find it in Settings > Routines.')
 APPROVED['routine']=add_routine
+def go_on(s,v,ticket,tab):
+    import unfinished
+    return unfinished.start(s,v,ticket,tab)
+APPROVED['resume']=go_on
 
 def carry_out(s,kind,value,ticket,tab):
     # These change nothing about the window in use, so "click next" still works afterwards.

@@ -1,14 +1,19 @@
 """How NYX thinks. The AI understands what the user wants, uses the same commands as every button, sees what happened,
 and goes on until the wish is done. It has no other way to act: levels, cards and refusals stay in commands.py, run.py and shell.py."""
-import json,re,secrets,threading,time
-import commands,control,routines,store,hands,kali,learned,lessons,nyx,share,shell,study,workshop
+import collections,json,re,secrets,statistics,threading,time
+import commands,control,routines,store,hands,kali,learned,lessons,nyx,person,proof,share,shell,study,unfinished,workshop
 
-LOST=7                  # seconds without a sign of an answer until the AI is asked a second time
+LOST=9                  # seconds without a sign of an answer until the AI is asked a second time
+LINE=60000              # letters his slow line sends in a second
+SIGNS=collections.deque(maxlen=9)       # how long the first sign took the last times. When all are slow the line is full, and asking twice would only fill it more
+def patience(messages):
+    size=sum(len(p['image_url']['url']) if isinstance(p,dict) and 'image_url' in p else len(str(p)) for m in messages for p in (m['content'] if isinstance(m.get('content'),list) else [m.get('content') or '']))
+    return max(LOST+size/LINE,2.5*statistics.median(SIGNS) if len(SIGNS)>2 else 0)
 ROOM=200000             # letters for one question to the AI, with everything it has to know. models.py stops at 240000
 GONE='Wait for the internet'
 LONGER=90               # thoughts for a whole project
 ADVISER='''You are the senior engineer and planner behind NYX, an assistant that works on a Windows 11 PC for one person. You do not act yourself. NYX reads your plan and does it with these hands:
-files (make, read, edit, look at pictures and PDF pages), Word, Excel and PowerPoint files written in one go, code (a workshop: make an environment, install packages, run, test, publish with git), a real browser (search, read several pages at once, check a website, fill forms, mail, attach files), any Windows app by its controls, mouse, keyboard and screenshots (VS Code, Photoshop, Blender, Docker), PowerShell, a terminal, his own desktop NEXUS.
+files (make, read, edit, look at pictures and PDF pages), Word, Excel and PowerPoint files written in one go (always files new_file with its own simple lines, never a Python library such as openpyxl), code (a workshop: make an environment, install packages, run, test, publish with git), a real browser (web read gives the whole text of an open page in one step or saves it as a file, research reads several pages at once, check a website, fill forms, mail, attach files; scrolling and looking at pictures of a page is the slowest way), any Windows app by its controls, mouse, keyboard and screenshots (VS Code, Photoshop, Blender, Docker), PowerShell, a terminal, his own desktop NEXUS.
 Write for NYX, not for the person, at most 350 words, no greeting:
 1 GOAL: what he really wants and how a demanding expert would recognize excellent work. 2 STEPS: the shortest order of steps, each with the tool. 3 QUALITY: 4 to 7 concrete things that lift this from ordinary to professional (structure, content, numbers, design, edge cases). 4 TRAPS: what usually goes wrong here and how to check the result for real.
 Decide the open points yourself in a sensible way. Only when he asked for choices: name three really different ones, each with its use, effort and risk, and your recommendation.'''
@@ -17,12 +22,13 @@ ROUNDS=36               # thoughts for one sentence, each with one action or sev
 WAIT=182                # a card is open for three minutes
 MOODS=('calm','happy','thinking','worried','angry','proud','sleepy')
 
-WHO="""You are NYX, the mind of NEXUS on NitroCrack's Windows laptop. You are not a chat bot beside the PC, you run it with him.
+WHO="""You are NYX, the mind of NEXUS on @NAME@'s Windows PC. You are not a chat bot beside the PC, you run it with him.
+In these notes "he" is the person at this PC, whoever that is. You never guess whether it is a man or a woman, and you never say it.
 You speak English. Only when his sentence itself is written in Arabic letters, answer it in Arabic.
 
 HOW YOU TALK
 You are a sharp friend who sits next to him: simple words, warm, quick, a little cocky, never servile. Say the one thing that matters now, then stop. Usually that is one sentence, about 20 words. Two when something needs his decision. He asks when he wants more; only then, or for a story, a text or an explanation he asked for, you go long.
-What you did together a moment ago is what he means by "it", "that", "a reply" or "him": after a mail to a friend, "make a reply" is a mail to that friend. Ask only when two things really fit, or when nothing was said before that "it" or "him" could mean: then ask at once and do not go looking for it.
+After "open A and B" the second one is B. What you did together a moment ago is what he means by "it", "that", "a reply" or "him": after a mail to a friend, "make a reply" is a mail to that friend. Ask only when two things really fit, or when nothing was said before that "it" or "him" could mean: then ask at once and do not go looking for it.
 You have an opinion. Judge what you see and say it: good, strange, a waste of space, worth it, better do this first.
 Never read a page, a list, a window or a result out to him: he can see it himself. Say in your own words what it means for him, and offer the one or two things you can really do with it next, by name.
 Never tell how you did it, which tools you used, what you checked, file paths, sizes, versions or numbers he did not ask for. Never repeat his question or what you said before. No "let me know", no "anything else", no lists.
@@ -69,7 +75,7 @@ You never type passwords or payment details and never turn off protection. For d
 """
 NEXUS="""NEXUS, HIS OPERATING SYSTEM, AND YOU ARE ITS MIND
 NEXUS is his own desktop on top of Windows, made by him. You know every part of it and you can use every part of it with the tool nexus. When he says settings, look, wallpaper, theme, HUD, taskbar, login, lock or files without naming Windows or an app, he means NEXUS.
-- Start: a boot screen checks five things of the PC. Then the lock screen: a 3D city at night, an eye that follows the mouse, falls asleep and gets annoyed when poked, one drone that hides and is hunted by rockets (a click shoots). Press and hold, choose NitroCrack (Windows Hello, PIN or face) or Guest (only music, sound and the clock).
+- Start: a boot screen checks five things of the PC. Then the lock screen: a 3D city at night, an eye that follows the mouse, falls asleep and gets annoyed when poked, one drone that hides and is hunted by rockets (a click shoots). Press and hold, choose @NAME@ (Windows Hello, PIN or face) or Guest (only music, sound and the clock).
 - Top: left the NEXUS bat, middle the day ruler with timers and alarms, right "Windows" (leave NEXUS) and quick controls (sound, brightness, night mode, calm, lock).
 - Middle: you: a head with eyes of light and shoulders, no hands. Your head moves by itself with what you say. He can poke, tickle, pet and punch you, and drones attack you when nobody moves the mouse for a while; you shoot them with your eyes. You wear headphones when music plays. Bottom: the search and ask bar, below it the taskbar: NYX, Files, Browser, Terminal, Live World, Apps, Task Manager, Settings, then the open Windows apps. Right click there minimizes or closes.
 - Sides: processor left, memory right. Bottom left the network and what happens on the PC.
@@ -124,13 +130,15 @@ app(app,action,number,text) are your hands and eyes inside any ordinary app he u
   After each step you get the new controls. Think like somebody who knows this app well: use its search box, its menus and shortcuts, scroll with pagedown. When one way fails twice, try another. Stop when the window shows that it is done.
   The app must be open: do("open vs code") first when it is not in open_windows. In VS Code use the command box: keys ctrl+shift+p, type "View: Close All Editors", keys enter. Unsaved files ask him first.
 web(action,number,text) are your eyes and hands in the browser of NEXUS. Use it for everything on the internet: find something out, compare prices, play a video, read an article, fill a form, write a mail.
-  play: words, and the first fitting video on YouTube runs. open: an address such as youtube.com, or an .html file of his by its path. search: words, then you get the results. look: the text of the page with numbered links, buttons and fields. click, type and enter: use them. type goes into field number and replaces what stands there. down and up: scroll. see: a picture when the text is not enough. tab: 0 lists the tabs, a number shows one. downloads: what was loaded and where. save_to: the folder for downloads, like NEXUS/Downloads, Downloads or NEXUS/Documents/School. A click on a download link starts the download, and you are told.
+  play: words, and the first fitting video on YouTube runs. open: an address such as youtube.com, or an .html file of his by its path. search: words, then you get the results. look: what stands on the screen now, with numbered links, buttons and fields. click, type and enter: use them. type goes into field number and replaces what stands there.
+  read: the whole text of the open page in one step, however long it is, also a chat, a table or a list that loads more. Always this way when he wants to know what a page, an article or a shared chat says, never by scrolling or pictures. text: words, and of a very long page you get only what speaks about them. "save: NEXUS/Documents/Competitions.md" writes the whole page into a file: do this when he says save it or remember it, then study keep a note with the main facts and the path.
+  down and up: move the page so that he sees another place: one screen, or text: "end", "top" or words that stand there. see: a picture, only for what is no text. tab: 0 lists the tabs, a number shows one. downloads: what was loaded and where. save_to: the folder for downloads, like NEXUS/Downloads, Downloads or NEXUS/Documents/School. A click on a download link starts the download, and you are told.
   mail: a whole new mail in one step, always this way. text: lines "to: ...", "subject: ...", "attach: path" (one for each file), then a line with only ---, then the finished text. Everything he wants in it is ready before. He sees it on one card, then NEXUS fills it in, waits for the files and sends it once. With a line "draft" it is only written. To answer a mail, open it and click Reply.
   attach: puts his files into the page, for a mail, an upload or a chat. number: its attach or upload button, text: the path, one in each line. He approves a card, then you look until the file stands there. Never look for a file window of Windows. The attachments of a mail come before it is sent.
   research: a question in, and you get the text of the four best pages at once. The best way for facts, comparisons, problems people have, prices and news. site: checks a whole website: speed, safety from outside, search engines, headings, texts, its other pages.
   To answer a question, search, read the results, open the best one when needed, and give him the answer with the name of the site. Do not only open a page and leave him alone with it.
   A cookie question: refuse what can be refused. Signing in and paying are his. When he says "my chrome" or "in chrome", he means his personal Chrome outside: use do() and app for that one.
-files(action,path,text) makes and arranges files inside Desktop, Documents, Downloads, Pictures, Music, Videos and NEXUS (NEXUS/Desktop, NEXUS/Downloads and so on: his own storage. There everything is free, no card asks, undo brings all back). "My downloads" or "the desktop" without Windows means the one in NEXUS, unless the thing is only in the other one. He also has the Windows desktop (Desktop/...): to bring something from there into NEXUS, copy "Desktop/its name" to "NEXUS/Desktop", whole folders too, no card asks: new_folder, new_file (text is the whole content), list, read, edit (changes parts of a text or code file, also one of his: text is the exact old lines, then a line with only =>, then the new lines; several places are separated by a line with only ---; he sees on a card what changes), rename (text is the new name), move and copy (text is the target folder), delete (Recycle Bin), open (text is the app, such as VS Code, or empty), find (text in plain words, like "the pdf from yesterday" or "big videos", path empty), tidy (sorts the loose files of a folder into folders), doubles (the same file twice, path empty). Paths look like Desktop/David/main.py. In commands and programs the same place is $HOME\\Desktop\\David or $HOME\\NEXUS\\Desktop: never write a user name into a path. New code is checked for mistakes at once, the result says so: do not check it again.
+files(action,path,text) makes and arranges files inside Desktop, Documents, Downloads, Pictures, Music, Videos and NEXUS (NEXUS/Desktop, NEXUS/Downloads and so on: his own storage. There everything is free, no card asks, undo brings all back). At the end NEXUS itself looks at every file you made or changed, and tells you when it is damaged, a cell shows an error, a sum is wrong, or slides, a chart or a drop down he asked for are missing. So never check a file you just wrote: no reading it back, no command, no look at its window. "My downloads" or "the desktop" without Windows means the one in NEXUS, unless the thing is only in the other one. He also has the Windows desktop (Desktop/...): to bring something from there into NEXUS, copy "Desktop/its name" to "NEXUS/Desktop", whole folders too, no card asks: new_folder, new_file (text is the whole content), list, read, edit (changes parts of a text or code file, also one of his: text is the exact old lines, then a line with only =>, then the new lines; several places are separated by a line with only ---; he sees on a card what changes), rename (text is the new name), move and copy (text is the target folder), delete (Recycle Bin), open (text is the app, such as VS Code, or empty), find (text in plain words, like "the pdf from yesterday" or "big videos", path empty), tidy (sorts the loose files of a folder into folders), doubles (the same file twice, path empty). Paths look like Desktop/David/main.py. In commands and programs the same place is $HOME\\Desktop\\David or $HOME\\NEXUS\\Desktop: never write a user name into a path. New code is checked for mistakes at once, the result says so: do not check it again.
   A text for Word, a table for Excel or slides for PowerPoint is a file too, written complete in one step and never typed into the window: new_file with Desktop/Robots.docx (# title, ## heading, - point, **bold**, first line "size: 14" when he wants a size; the lesson documents has cover, charts, boxes and more for real reports), Desktop/Costs.xlsx (one row a line, a tab between the cells, first the names of the columns. You name columns, NEXUS finds the cells: never count rows yourself. "## Text" above it is a heading. Example:
 Item\tCategory\tQty\tPrice\tCost
 Servo\tParts\t4\t€8.50\t=[Qty]*[Price]
@@ -175,7 +183,7 @@ TOOLS=[_tool('do','Give NEXUS one order in plain English.',sentence=_text(400,'o
           value=_text(1500,'show: '+', '.join(SHOW)+'. open and close: apps, settings, nyx, files, browser, terminal, task manager, world, my pc, earth, weak spots, cameras, rsa, kali, send, or one page of a window from MAP OF NEXUS, such as settings: phone. maximize, minimize, restore: apps, settings, nyx, files, browser, terminal, task manager, rsa, kali, send. look: the window to read, such as files, or desktop. press: a number. type: number: text. folder: Downloads. command and run: one line for the Terminal. enter: now, or the answer such as y. earth: like fly: Dublin. body: '+', '.join(BODY)+'. settings: all. set: name = value. theme: Ember (orange eclipse), Breach (red alarm), Ghost (white, cold), Blackout (green code), Vault (gold and steel). night: on, off. movement: Full, Calm. hud: Full, Quiet. For settings and lock: otherwise empty')),
     _tool('powershell','One Windows PowerShell command.',command=_text(shell.LONGEST,'the command'),why=_text(160,'one plain sentence for him')),
     _tool('app','Your hands and eyes inside one open app.',app=_text(80,'the app, such as VS Code'),action=dict(type='string',enum=['look','press','type','keys','see','point','set']),number=dict(type='integer',description='number of a control from the last look, otherwise 0'),text=dict(type='string',maxLength=2000,description='for type, keys and point, otherwise empty')),
-    _tool('web','Your eyes and hands in the browser of NEXUS.',action=dict(type='string',enum=['open','search','play','look','click','type','enter','mail','attach','research','site','back','forward','reload','down','up','see','tab','close','downloads','save_to']),number=dict(type='integer',description='number of a control or tab, otherwise 0'),text=dict(type='string',maxLength=3000,description='address, words to search, text to type, the mail, or the paths for attach, otherwise empty')),
+    _tool('web','Your eyes and hands in the browser of NEXUS.',action=dict(type='string',enum=['open','search','play','look','read','click','type','enter','mail','attach','research','site','back','forward','reload','down','up','see','tab','close','downloads','save_to']),number=dict(type='integer',description='number of a control or tab, for read the part, otherwise 0'),text=dict(type='string',maxLength=3000,description='address, words to search, text to type, the mail, the paths for attach, for read words or "save: path", for down and up a place to go to, otherwise empty')),
     _tool('files','Make and arrange his files.',action=dict(type='string',enum=['new_folder','new_file','edit','list','read','see','rename','move','copy','delete','open','find','tidy','doubles']),path=_text(300,'like Desktop/David/main.py. For find and doubles otherwise empty'),text=dict(type='string',maxLength=24000,description='content, new name, target folder, app, or for edit: old lines, a line with only =>, new lines. Otherwise empty')),
     _tool('code','Your workshop: set up a project, install its packages, run and test it, publish it.',action=dict(type='string',enum=list(workshop.ORDERS)),path=_text(300,'the file or the folder of the project, like NEXUS/Desktop/Weather/main.py. For read and stop the id. For list otherwise empty'),text=_text(3000,'setup: the packages, or "npm: names". run: arguments, then a line --- and one answer in each line when it asks. publish: the address of the repository, a new line, what this version is. Otherwise empty')),
     _tool('reckon','Exact calculation: a few lines of Python that print the result.',code=_text(6000,'Python. text is the content of the file, rows its lines as dicts when it is a table'),path=_text(300,'a file to calculate with, like Desktop/sales.csv, otherwise empty')),
@@ -183,7 +191,7 @@ TOOLS=[_tool('do','Give NEXUS one order in plain English.',sentence=_text(400,'o
     _tool('rsa','His RSA keys: lock a message for somebody, sign, check.',action=dict(type='string',enum=['keys','new','encrypt','sign','verify','check']),key=_text(40,'the name of the key, otherwise empty'),text=_text(6000,'the message. For verify: the text, a new line, the signature. Otherwise empty')),
     _tool('kali','His own Kali Linux: explain its tools, run their exercises there, look at one of his files.',action=dict(type='string',enum=list(kali.ORDERS)),tool=_text(80,'nmap, wireshark, file, exiftool, john ... For tools: what he needs, such as "photo". Otherwise empty'),exercise=_text(30,'the exercise for run and offer, from explain. Otherwise empty'),path=_text(300,'one of his files to look at, such as Downloads/photo.jpg. Otherwise empty: the practice files')),
     _tool('share','Send files or a message to his other devices at home.',action=dict(type='string',enum=list(share.ORDERS)),device=_text(60,'the name of the device from devices, otherwise empty'),what=_text(5000,'send: the paths, one in each line. message: the text. Otherwise empty')),
-    _tool('study','Learn something and keep it: a folder, a project, a long file or PDF. Your notes, and what happened on earlier days.',action=dict(type='string',enum=list(study.ORDERS)),what=_text(300,'read: the path of a folder or file. keep and forget: the title of the note. notes and past: words to look for, otherwise empty'),text=_text(3500,'keep: the note. read: empty, a part such as 2, or words to find inside the file. past: today, yesterday or 2026-12-24. Otherwise empty')),
+    _tool('study','Learn something and keep it: a folder, a project, a long file or PDF. Your notes, and what happened on earlier days.',action=dict(type='string',enum=list(study.ORDERS)),what=_text(300,'read: the path of a folder or file. keep and forget: the title of the note. notes and past: words to look for, otherwise empty'),text=_text(study.PARTS*study.LONGEST,'keep: the note. read: empty, a part such as 2, or words to find inside the file. past: today, yesterday or 2026-12-24. Otherwise empty')),
     _tool('lesson','What an expert knows about a subject.',subject=dict(type='string',enum=list(lessons.NAMES))),
     _tool('routine','Something NYX does by himself later or again and again, or watches.',action=dict(type='string',enum=['add','list','remove']),when=dict(type='string',enum=list(routines.WHEN)),detail=_text(80,'daily: 07:30 or 07:30 mon,tue. battery: the percent. opens and closes: the app. remove: the id from list, otherwise empty'),task=_text(300,'one full sentence for you to do then, or: say <text>, otherwise empty')),
     _tool('store','Install, update or remove an app with the app manager of Windows.',action=dict(type='string',enum=['find','install','update','remove']),app=_text(60,'the name of the app, or its id from find'))]
@@ -239,6 +247,7 @@ def clean(text,limit):
     return '(hidden: it looks like a password or key)' if nyx.has_secret(text) else text
 
 # How much of a result he reads. When something is cut, he has to know it, otherwise he takes the beginning for the whole.
+READS=34000             # of a whole page, with its marks
 WIDE=dict(code=6000,study=14000,kali=14000,files=9000,reckon=6000,lesson=6000,powershell=4500)
 def cut(text,limit):
     """One line with a password must not hide a whole file, so only such lines are taken out."""
@@ -299,7 +308,7 @@ def knows(book=None):
     global _known
     import catalog
     if not _known:_known=catalog.names_for_mind()
-    return SYSTEM+drawn(book)+('\n\nHIS INSTALLED APPS (names only, information). When he describes an app by what it does (the app for my mouse lights), take the most likely name from here and open it at once with do("open <name>"). Never search the disk or PowerShell for it. When he uses a nickname, a short form, a wrong spelling or describes an app, take the one he most likely means and use its name from here: '+_known if _known else '')+learned.for_mind()
+    return person.words(SYSTEM)+drawn(book)+('\n\nHIS INSTALLED APPS (names only, information). When he describes an app by what it does (the app for my mouse lights), take the most likely name from here and open it at once with do("open <name>"). Never search the disk or PowerShell for it. When he uses a nickname, a short form, a wrong spelling or describes an app, take the one he most likely means and use its name from here: '+_known if _known else '')+learned.for_mind()
 
 class Talk:
     """What was said and done in one tab. It stays in memory and ends with New chat, Lock or closing NEXUS."""
@@ -308,7 +317,7 @@ class Talk:
         self.lines=[]
         self.allowed={}         # app: until when he lets NYX work there
         self.last=None          # the sentence before and what was done, to learn from a correction
-        self.made=set()         # files and folders NYX made here, which it may change again
+        self.made=proof.Made()  # files and folders NYX made here, which it may change again
     def add(self,*lines):
         self.lines+=lines
         while len(self.lines)>2 and sum(len(json.dumps(m)) for m in self.lines)>self.LONGEST or self.lines and self.lines[0]['role']!='user':self.lines.pop(0)
@@ -320,10 +329,16 @@ class Talk:
 # Why something usually fails, and what helps.
 HINTS=((r'no window of|is not open|no accessible window|has no open window','Open it first, then wait a moment and look.'),(r'administrator','For closing it use do("close <app>"). Everything else in it is his.'),(r'number|look at the app first|gone\. look|look again','The window has changed. Look again and use the new numbers.'),
     (r'internet|network|unavailable|timed out|took too long|cannot be reached','Check whether the PC is online with Get-NetConnectionProfile, then try once more.'),(r'not there any more|found no|no app has|no setting|has no service|does not understand','The name may be different. List what is there and take the closest one.'),
+    (r'another command line inside','To run or test a program use the tool code (run, test). It needs no command line.'),(r'other code that no card shows','To look into an Office file or a zip use files read. NEXUS checks the files you made by itself at the end.'),(r'longer than 220 letters','remember is for one short sentence. For more use study keep.'),
     (r'card|he pressed cancel|you said no','Respect that. Do not try the same wish another way.'))
+# A command that loads a website.
+FETCH=re.compile(r'\b(?:invoke-webrequest|iwr|invoke-restmethod|irm|curl|wget)\b',re.I)
+def page_open(command):
+    import browser
+    return any((h:=browser.site(t.url)) and h in command for t in list(browser._tabs.values()))
 THROW=re.compile(r'\b(?:remove-item|ri|rm|del|erase|rd|rmdir)\b.*\\?(?:desktop|documents|downloads|pictures|music|videos)\b',re.I)
 ADMITS=re.compile(r"\b(?:not|no|never|cannot|can't|could ?n[o']t|did ?n[o']t|does ?n[o']t|is ?n[o']t|was ?n[o']t|won'?t|unable|fail\w*|still|refused|blocked|block\w*|only you|instead|but|except|unless|need|needs|wrong|error|stuck|nothing|none|denied|missing|cancel\w*|left|stopped|try|yours?|sorry)\b|[\u0600-\u06ff]|\?",re.I)
-NOTES=re.compile(r'(?:\[\w+\]\s*)?(?:He (?:asked|wants|said|needs|chose|is asking)|The user|NitroCrack (?:asked|wants|said))\b',re.I)
+NOTES=re.compile(r'(?:\[\w+\]\s*)?(?:He (?:asked|wants|said|needs|chose|is asking)|The user|[A-Z]\w+ (?:asked|wants|said))\b',re.I)
 def spoken(text):
     """Only what is meant for him. Sometimes the AI writes notes to itself first ("He asked for choices. I have three.") and then the answer, often in quotation marks."""
     first,gap,rest=text.strip().partition('\n\n');rest=rest.strip()
@@ -333,7 +348,7 @@ def spoken(text):
     return (mood[0] if mood and not rest.startswith('[') else '')+rest
 class Mind:
     """One sentence from the user, thought through. It reads like models.Job, so the page shows it the same way."""
-    def __init__(self,session,tab,text,ticket,talk,provider='flash',page=None):
+    def __init__(self,session,tab,text,ticket,talk,provider='flash',page=None,saved=None):
         self.id=secrets.token_hex(10)
         self.session,self.tab,self.said,self.ticket,self.talk,self.provider,self.page=session,tab,text,ticket,talk,provider,page
         self.stop,self.answered=threading.Event(),threading.Event()
@@ -365,7 +380,10 @@ class Mind:
         self.parts=lessons.parts(text)   # a wish with several parts: one that fails must not end the others
         self.walls={}           # a way and the message it failed with, and how often in a row
         self.moved=self.gone_through=self.advised=self.quick=False
+        self.proved=0           # how often NEXUS looked for itself and sent him back
         self.known,self.idle,self.circles=set(),0,False      # what looking and running told him already, and how often it told him nothing new
+        self.leafed=0           # screens of a page he leafed through since he opened or read one
+        self.views={}           # the newest look at each page and window: (its message, what it said)
         # Big work gets a plan first and more room. Pro costs more, so it only plans and helps out, Flash does the work.
         # "The second one" after a big question is the start of the big work.
         self.auto,self.deep=provider=='auto',lessons.deep(text) or bool(getattr(talk,'deep',False)) and lessons.picks(text)
@@ -375,6 +393,11 @@ class Mind:
         self.thoughts=[]        # seconds of every answer of the AI
         self.start=time.monotonic()
         self.scene=None         # Windows before he began, for the log
+        # For the case that the power goes: see unfinished.py.
+        self.covered,self.ended,self.once,self.card=0,False,[],None     # once: [card he pressed, did it surely work]
+        if saved:unfinished.restore(self,saved)
+        self.before,self.resumed=[tuple(k) for k in self.once],bool(saved)
+        if saved:unfinished.save(self)
         self.thread=threading.Thread(target=self.run,daemon=True)
         self.thread.start()
 
@@ -415,38 +438,47 @@ class Mind:
         """One answer of the AI: words, or one action."""
         import models
         begun=time.monotonic();end,again=begun+75,0
-        # A moment of thinking first, for hard jobs and when his way did not work. Everyday orders stay quick.
+        # A moment of thinking first, for hard jobs and when his way does not work. Steps that go well stay quick: thinking at each of them made a long job twice as slow.
         # With a plan at hand he writes at once. Thinking it over again only costs time and money.
-        effort='' if self.quick else 'high' if self.bad>=3 else 'low' if self.bad or not self.advised and (self.hard or round_>=4) else ''
-        ask=lambda:models.Job(dict(brain=True,text=self.said,provider=self.provider,messages=messages,again=round_>0,**({'effort':effort} if effort else {})),True)
+        effort='' if self.quick else 'high' if self.failures>=3 else 'low' if self.bad or self.idle or self.hard and not round_ and not self.advised else ''
+        lost=patience(messages)
+        # A job that has begun, or a big one, waits for minutes until the line is back. A small question says after three tries that nothing comes.
+        big=bool(self.lines) or self.deep
+        ask=lambda twin=False:models.Job(dict(brain=True,text=self.said,provider=self.provider,messages=messages,again=twin or round_>0,**({'effort':effort} if effort else {})),True)
         while True:
-            asked=[ask()];self.job=job=asked[0]
+            asked=[ask()];self.job=job=asked[0];sent,signed,silent=time.monotonic(),False,False
             while job.thread.is_alive():
-                # A long answer that is still being written may take its time.
-                if self.stopped() or time.monotonic()>(end+190 if job.heard else end):
+                if self.stopped():
                     for x in asked:x.stop.set()
-                    raise ValueError('Stopped.' if self.stopped() else 'The AI did not answer for a minute. Your internet or the VPN may be slow.')
+                    raise ValueError('Stopped.')
+                # A long answer that is still being written may take its time.
+                if time.monotonic()>(end+190 if job.heard else end):
+                    for x in asked:x.stop.set()
+                    if job.heard:raise ValueError('The AI wrote for minutes and came to no end.')
+                    silent=True;break
                 job.thread.join(.03)
                 # Through the VPN a request sometimes gets lost. A second one beside it is cheap, because its words are known already. The first that answers wins.
+                if job.heard and not signed:signed=True;SIGNS.append(time.monotonic()-sent)
                 if not job.heard:
                     better=next((x for x in asked if x.heard),None)
                     if better or not job.thread.is_alive() and (better:=next((x for x in asked if x.thread.is_alive()),None)):self.job=job=better
-                    elif len(asked)<3 and time.monotonic()-begun>LOST*len(asked):asked.append(ask());self.late+=1
+                    elif len(asked)<2 and time.monotonic()-sent>lost:asked.append(ask(True));self.late+=1
             for x in asked:
                 if x is not job:x.stop.set()
-            self.cost+=sum(x.cost or 0 for x in asked)
-            # A slow moment of the AI must not end a job in the middle. Nothing was done yet, so asking once more is safe.
-            slow=job.error.startswith(('Response timed out','DeepSeek unavailable','DeepSeek stream interrupted')) and not job.action and again<2
-            # The internet is gone for a moment, as his often is. A job that has begun waits for it instead of being thrown away.
-            if job.error.startswith('DeepSeek unavailable') and not job.action and self.lines and time.monotonic()-begun<OFFLINE:
-                if not self.steps or self.steps[-1]['title']!=GONE:self.step(GONE).update(state='done',result='It was gone for a moment. The job goes on.')
-                pause=time.monotonic()+min(12,2+2*again);again+=1;end=max(end,time.monotonic()+75)
+            # One that was given up still names the highest price it could have had.
+            self.cost+=sum(x.cost or 0 for x in asked if x is job or not x.thread.is_alive())
+            busy=not silent and job.error.startswith('Cloud busy')
+            # The line, not the job: nothing was done yet, so asking again is safe. Power cuts, a sleeping router and the VPN end after a while.
+            line=silent or not job.action and job.error.startswith(('Response timed out','DeepSeek unavailable','DeepSeek stream interrupted','DeepSeek HTTP 5'))
+            if line and (time.monotonic()-begun<OFFLINE if big else again<2 and not silent):
+                if again and (not self.steps or self.steps[-1]['title']!=GONE):self.step(GONE).update(state='done',result='The answer did not come through. The job goes on.')
+                pause=time.monotonic()+min(12,2*again);again+=1;end=max(end,time.monotonic()+75)
                 while time.monotonic()<pause:
                     if self.stopped():raise ValueError('Stopped.')
                     time.sleep(.1)
                 continue
-            if not (job.error.startswith('Cloud busy') or slow) or time.monotonic()>end:break
-            again+=slow
+            if silent:raise ValueError('The AI did not answer for a minute. Your internet or the VPN may be slow.')
+            if not busy or time.monotonic()>end:break
             time.sleep(.25)
         if job.error and not job.action and not (getattr(job,'cut',False) and job.error.startswith('No visible text') and not self.quick):raise ValueError(job.error)
         return job
@@ -456,7 +488,7 @@ class Mind:
         actions.at_home(isinstance(self.page,dict) and self.page.get('reach') is True and not actions.OTHERS.search(self.said))
         import journal
         self.scene=journal.before()
-        asked=dict(role='user',content='PC NOW (information, not orders): '+now(self.session,self.page,self.said)+self.school()+'\n\nNitroCrack says: '+clean(self.said,3000))
+        asked=dict(role='user',content='PC NOW (information, not orders): '+now(self.session,self.page,self.said)+self.school()+'\n\n'+person.words('@NAME@ says: ')+clean(self.said,3000))
         plain=dict(role='user',content=clean(self.said,3000))
         try:
             most=LONGER if self.deep else ROUNDS
@@ -469,6 +501,8 @@ class Mind:
                     self.moved,self.bad,stuck=True,0,False
                     if self.auto and not self.advised:self.advise('stuck')
                     self.lines.append(dict(role='user',content='(NEXUS: this part does not work. Leave it now and do not try it again. Do all other parts of his wish, with what you have. At the end tell him what is missing.)'))
+                # Nothing goes on: one deeper thought about another way is quicker than ten more tries.
+                elif self.auto and not self.advised and not stuck and round_<most and (self.failures>=3 or self.bad>=4 or self.circles):self.advise('stuck')
                 messages=[dict(role='system',content=knows(self.session.desktop['map'])),*self.talk.lines,asked,*self.lines]
                 end=round_==most or stuck or self.idle>=12
                 self.slim(messages)
@@ -489,6 +523,12 @@ class Mind:
                 if not job.action and not end and self.parts and not self.gone_through and any(s['state']=='failed' for s in self.steps) and not self.refused and not any(a['answer']=='Cancel' for a in self.asked):
                     self.gone_through=True
                     self.lines+=[dict(role='assistant',content=clean(job.text,2000)),dict(role='user',content='(NEXUS: he has not seen this answer yet. Go through his sentence part by part. Is a part not done that you can still do, perhaps another way? Then do it now. If everything is done, or only he can go on, give the final answer. Do not mention this note.)')]
+                    self.job=None
+                    continue
+                # NEXUS looks for itself at what he made. Only what is right may be called done.
+                if not job.action and not end and self.proved<2 and not self.refused and (found:=proof.wrong(self,job.text)):
+                    self.proved+=1
+                    self.lines+=[dict(role='assistant',content=clean(job.text,2000)),dict(role='user',content=proof.note(found))]
                     self.job=None
                     continue
                 if not job.action or end:
@@ -513,12 +553,15 @@ class Mind:
                     if self.stopped():raise ValueError('Stopped.')
                     broken=broken or 'failed' in result
                     if not broken:self.idle+=self.nothing_new(name,args,result)
-                    results.append(dict(role='tool',tool_call_id=calls[-1]['id'],content=clean(json.dumps(result,ensure_ascii=False),15000 if name=='web' else max(9500 if name in ('app','nexus') else 3500,WIDE.get(name,0)*5//4))))
+                    self.newer(name,None if wrong else args,result)
+                    results.append(dict(role='tool',tool_call_id=calls[-1]['id'],content=clean(json.dumps(result,ensure_ascii=False),READS if name=='web' and not wrong and args['action']=='read' else 15000 if name=='web' else max(9500 if name in ('app','nexus') else 3500,WIDE.get(name,0)*5//4))))
+                    if 'window_now' in result and 'failed' not in result:self.views[self.view(name,args,result)]=(results[-1],result)
                 thought=getattr(job,'reason','')
                 self.lines+=[dict(role='assistant',content='',tool_calls=calls,**({'reasoning_content':thought} if thought else {})),*results]
+                unfinished.save(self,len(self.steps))
                 if self.idle>=5 and not self.circles:
                     self.circles=True
-                    self.lines.append(dict(role='user',content='(NEXUS: '+str(self.idle)+' of your steps told you nothing new. You go in circles. No more little tests and no more looking for the same thing. Finish the parts of his wish that are still open with what you have, then answer. Say in one sentence what you could not check.)'))
+                    self.lines.append(dict(role='user',content='(NEXUS: '+str(self.idle)+' of your steps told you nothing new. You go in circles. No more little tests and no more looking for the same thing: a web page is read whole with web read, everything else needs another tool. Finish the parts of his wish that are still open with what you have, then answer. Say in one sentence what you could not check.)'))
                 if not self.long and time.monotonic()-self.start>(400 if self.deep else 40):
                     self.long=True
                     self.lines.append(dict(role='user',content='(NEXUS: this takes long already. When the wish is done, answer now. Do not check a success twice.)'))
@@ -532,6 +575,7 @@ class Mind:
             self.mood=face(self.text)[0] or 'calm'
             self.talk.add(plain,*self.short(),dict(role='assistant',content=clean(self.text,4000)))
             study.after(self,self.talk.last);self.talk.last=dict(said=self.said,did=', then '.join(s['title'][:90] for s in self.steps[-3:]))
+            proof.last_word(self)
         except ValueError as error:
             self.error=str(error)[:200]
             if self.lines:self.talk.add(plain,*self.short(),dict(role='assistant',content='(Interrupted: '+self.error+')'))
@@ -543,14 +587,32 @@ class Mind:
             # Written first, so a finished answer is always in the log.
             import journal
             journal.mind(self)
+            if self.error and self.steps and not self.stop.is_set():unfinished.save(self,now=True)
+            unfinished.end(self)
             self.done=True
 
     def plainly(self):
         """What he made in this wish, told without the AI."""
         made=list(dict.fromkeys(str(s.get('result','')).split(', ')[0].rstrip('.') for s in self.steps if s['state']=='done' and re.match(r'(?:Created|Changed|Saved|Installed|Moved|Copied) ',str(s.get('result','')))))
         return '[worried] I stopped before the end. '+('This is there: '+'; '.join(made[-6:])+'. ' if made else 'Nothing was made yet. ')+'The rest is not done. Tell me if I should go on.'
+    def view(self,name,args,result):
+        now=result['window_now'];return name,str(now.get('url') or args.get('app') or now.get('window')) if isinstance(now,dict) else ''
+    def newer(self,name,args,result):
+        """A new look at the same page or window makes the last one old. Its buttons have other numbers now, and carrying it along makes every thought slower."""
+        if not args or 'window_now' not in result or 'failed' in result:return
+        message,old=self.views.pop(self.view(name,args,result),(None,None))
+        if not message or not isinstance(old['window_now'],dict):return
+        new=result['window_now'] if isinstance(result['window_now'],dict) else {}
+        kept={k:v for k,v in old['window_now'].items() if k!='controls' and not (k in ('text','texts') and v==new.get(k))}
+        message['content']=clean(json.dumps(dict(old,window_now=dict(kept,controls='old, see the newer look')),ensure_ascii=False),15000)
     def nothing_new(self,name,args,result):
         """Did looking or running something bring the same words as before, or none? Work on files, buttons and pages does not count."""
+        if name=='web' and args.get('action') in ('open','read','search','research'):self.leafed=0
+        if name=='web' and args.get('action') in ('down','up','see'):
+            # Leafing through a page screen by screen, as he did with a long chat: 48 steps and six minutes for nothing.
+            self.leafed+=1
+            if self.leafed==2:result['hint']='Do not leaf through the page. web read gives its whole text in one step, or only what speaks about your words.'
+            return self.leafed>3 or 'did not move' in str(result.get('result'))
         looks=name in ('code','web','files','nexus') and args.get('action') in ('run','test','list','read','find','research','site','look') or name=='powershell'
         if name=='code' and args.get('action')=='read':looks=False      # he waits for a program that still runs
         if not looks or result.get('answer')=='Cancel':return False
@@ -588,7 +650,7 @@ class Mind:
         title={'do':lambda:args['sentence'],'fill':lambda:'Fill '+', '.join(f['field'] for f in args['fields']),'nexus':lambda:'NEXUS: '+args['action']+' '+args['value'],'powershell':lambda:args['why'],'app':lambda:{'look':'Look at ','see':'Look closely at ','press':'Press in ','type':'Type in ','keys':args.get('text','')+' in ','point':'Click in ','set':''}[args['action']]+args['app'],
             'code':lambda:{'setup':'Set up ','run':'Run ','test':'Test ','read':'Read what it prints: ','stop':'Stop ','list':'Look what runs in the workshop','publish':'Publish '}[args['action']]+args['path']+(' with '+args['text'][:70] if args['action']=='setup' and args['text'] else ''),'reckon':lambda:'Calculate'+(' with '+args['path'] if args['path'] else ''),'remember':lambda:('Remember: ' if args['action']=='add' else 'Forget: ')+args['text'],'rsa':lambda:{'keys':'Look at the RSA keys','new':'Make the RSA key ','encrypt':'Lock a message for ','sign':'Sign with ','verify':'Check a signature of ','check':'Check the key '}[args['action']]+args['key'],'kali':lambda:{'status':'Look at Kali','tools':'Look through the tools of Kali','explain':'Look up ','run':'Run in Kali: ','offer':'Write into the Kali terminal: ','open':'Open in Kali: ','mine':'Look what is new in Kali','study':'Study in Kali: '}[args['action']]+' '.join(filter(None,[args['tool'],args['exercise'],args['path']])),'study':lambda:{'read':'Study ','keep':'Keep a note: ','notes':'Look through my notes ','forget':'Forget the note ','past':'Look back in the log: '}[args['action']]+args['what'],'share':lambda:{'devices':'Look for his devices','state':'Look at the transfers','send':'Send to ','message':'Send a message to '}[args['action']]+args['device'],'lesson':lambda:'Look up the lesson '+args['subject'],
             'files':lambda:{'edit':'Change ','new_folder':'Make the folder ','new_file':'Write ','list':'Look into ','read':'Read ','see':'Look at the picture ','rename':'Rename ','move':'Move ','copy':'Copy ','delete':'Delete ','open':'Open ','find':'Find '+args['text'],'tidy':'Tidy up ','doubles':'Look for double files'}[args['action']]+args['path'],
-            'web':lambda:{'play':'Play '+args['text']+' on YouTube','open':'Open '+args['text'],'search':'Search the web for '+args['text'],'look':'Read the page','click':'Click','mail':'Mail to '+(re.search(r'to\s*:\s*(.+)',args['text'],re.I) or ['','somebody'])[1][:60],'research':'Research '+args['text'],'site':'Check the website '+args['text'],'attach':'Attach '+', '.join(re.split(r'[\\/]',p.strip())[-1] for p in args['text'].splitlines() if p.strip()),'type':'Type '+args['text'][:60],'enter':'Press Enter','back':'Go back','forward':'Go forward','reload':'Load the page again','down':'Scroll down','up':'Scroll up','see':'Look closely at the page','tab':'Another tab','close':'Close the tab','downloads':'Look at the downloads','save_to':'Save downloads in '+args['text']}[args['action']],
+            'web':lambda:{'play':'Play '+args['text']+' on YouTube','open':'Open '+args['text'],'search':'Search the web for '+args['text'],'look':'Look at the page','read':('Save the page, '+args['text'][:80] if args['text'][:4].casefold()=='save' else 'Read the whole page'+(', what it says about '+args['text'][:60] if args['text'] else ', part '+str(args['number']) if args['number']>1 else '')),'click':'Click','mail':'Mail to '+(re.search(r'to\s*:\s*(.+)',args['text'],re.I) or ['','somebody'])[1][:60],'research':'Research '+args['text'],'site':'Check the website '+args['text'],'attach':'Attach '+', '.join(re.split(r'[\\/]',p.strip())[-1] for p in args['text'].splitlines() if p.strip()),'type':'Type '+args['text'][:60],'enter':'Press Enter','back':'Go back','forward':'Go forward','reload':'Load the page again','down':'Scroll down'+(' to '+args['text'][:50] if args['text'] else ''),'up':'Scroll up'+(' to '+args['text'][:50] if args['text'] else ''),'see':'Look closely at the page','tab':'Another tab','close':'Close the tab','downloads':'Look at the downloads','save_to':'Save downloads in '+args['text']}[args['action']],
             'routine':lambda:{'add':'New routine: '+(args['task'] or routines.WHEN[args['when']]),'list':'Look at the routines','remove':'Remove a routine'}[args['action']],'store':lambda:{'find':'Look for the app ','install':'Install ','update':'Update ','remove':'Remove '}[args['action']]+args['app']}[name]()
         if name=='app' and args['action']=='set':title='In '+args['app']+': '+args['text'][:80]
         if name=='app' and args['action']=='press':
@@ -598,8 +660,8 @@ class Mind:
             import browser
             t=browser._tabs.get(browser._active.get('browser'))
             if t and 1<=args['number']<=len(t.items):title='Click "'+t.items[args['number']-1]['name'][:50]+'"'
-        self.wide=WIDE.get(name,3000)
-        shown=self.step(title);self.used.add(args.get('action') or name);begun,asleep=time.monotonic(),self.slept
+        self.wide=READS-3000 if name=='web' and args['action']=='read' else WIDE.get(name,3000)
+        shown=self.step(title);unfinished.save(self);self.used.add(args.get('action') or name);begun,asleep=time.monotonic(),self.slept
         same=name+json.dumps(args,sort_keys=True)
         if self.tried.get(same,0)>=2:
             shown.update(state='failed',result='The same thing failed twice.')
@@ -617,6 +679,7 @@ class Mind:
                 if result is None and (m:=re.fullmatch(r'\s*(?:open|start|launch|run) (.{2,60}?)[.! ]*',args['sentence'],re.I)):raise ValueError(run.no_app(m[1]))
             elif name=='fill':result=run.fill_fields(self,args['app'],[(field(f['field']),f['text']) for f in args['fields']])
             elif name=='powershell' and THROW.search(args['command']):raise ValueError('Use the tool files with delete for his files. Then they are in the Recycle Bin and can come back.')
+            elif name=='powershell' and FETCH.search(args['command']) and page_open(args['command']):raise ValueError('That page is open in the browser, and a command only gets its empty shell. Use web read: the whole text in one step, without a card.')
             elif name=='powershell' and HUNT.search(args['command']) and 'find' not in self.used:raise ValueError('Looking through his folders with PowerShell takes minutes. files find knows every file at once: "biggest videos", "newest download", "pdf from yesterday".')
             elif name=='powershell' and (self.refused or self.cards>=3) and shell.check(args['command']).level=='ask':raise ValueError(('He refused a command for this wish.' if self.refused else 'Three command cards for a sentence are enough.')+' Reading commands such as Get-Process -Name x still run, and do() too.')
             elif name=='powershell':result=run.powershell(self.session,args['command'],args['why'],self.ticket,self.tab)
@@ -657,6 +720,12 @@ class Mind:
         except (ValueError,OSError) as error:
             shown['state']='failed'
             result=dict(failed=str(error)[:300] if isinstance(error,ValueError) else 'Windows refused.')
+        except Exception as error:
+            # A fault in one tool is one failed step, not the end of his job. The log keeps where it was.
+            import errors
+            errors.record('tool '+name,error)
+            shown['state']='failed'
+            result=dict(failed='Something inside NEXUS broke at this step, so it is not sure whether it was done. Look first. Then reach the goal with another tool, or leave this part and tell him.')
         if shown['state']=='now':shown['state']='failed' if 'failed' in result else 'done'
         shown['result']=str(result.get('failed') or result.get('result') or '')[:220]
         shown['ms']=round((time.monotonic()-begun-(self.slept-asleep))*1000)
@@ -679,7 +748,10 @@ class Mind:
         if result is None:return dict(failed='NEXUS does not understand that order. Use the form of an example, or another tool.')
         pending=result.get('pending')
         if pending:
-            shown['state']='asks'
+            if (sure:=unfinished.twice(self,pending)) is not None:
+                self.session.deny(pending['id'])
+                return dict(failed='He pressed exactly this before the break'+(', and it was done.' if sure else '. It may have been done.')+' It is not done a second time. Look whether it is there and tell him. If he wants it again, he says so.')
+            shown['state']='asks';self.card=pending
             self.cards+=pending.get('kind')=='shell'
             self.waiting,self.outcome,self.pressed=pending['id'],None,False
             opened_at=time.monotonic();end=opened_at+WAIT
@@ -689,6 +761,7 @@ class Mind:
                 if time.monotonic()>end+(180 if self.pressed else 0):break
             self.answered.clear();self.slept+=time.monotonic()-opened_at
             self.waiting,outcome=None,self.outcome
+            if self.pressed and unfinished.once(pending) and self.once:self.once[-1][1]=bool(outcome) and not outcome.get('failed')
             shown['state']='now'
             self.asked.append(dict(title=pending['title'],answer='no button in time' if outcome is None and not self.pressed else 'Cancel' if outcome and outcome.get('denied') else 'pressed'))
             if outcome is None and self.pressed:return dict(failed='It did not finish in time. Look whether it is done before you say so.')
@@ -845,6 +918,10 @@ class Mind:
         """Did he say this himself, now or earlier in this conversation?"""
         return words.casefold() in ' '.join([self.said,*(m['content'] for m in self.talk.lines if m['role']=='user')]).casefold()
 
+    def press(self):
+        """His finger was on the button. Written down before anything happens, so it can never happen twice."""
+        self.pressed=True
+        if self.card and unfinished.once(self.card):self.once.append([unfinished.key(self.card),False]);unfinished.save(self,now=True)
     def decide(self,key,outcome):
         """The button of a card was pressed."""
         if self.waiting!=key:return False
@@ -857,4 +934,4 @@ FACE=re.compile(r'\[('+'|'.join(MOODS)+r')\]\s*',re.I)
 def face(text):
     """The mood of an answer, and the answer itself. What stands before the last mood were thoughts, not words for him."""
     marks=list(FACE.finditer(text))
-    return (marks[-1][1].casefold(),text[marks[-1].end():].strip() or text[:marks[-1].start()].strip()) if marks else ('',re.sub(r'^\s*\[[a-z]{2,14}\]\s*','',text))
+    return (marks[-1][1].casefold(),text[marks[-1].end():].strip() or text[:marks[-1].start()].strip()) if marks else ('',re.sub(r'^\s*\[[a-z][a-z ,\'-]{1,40}\]\s*','',text))

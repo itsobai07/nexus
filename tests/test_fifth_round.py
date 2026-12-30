@@ -33,7 +33,7 @@ class Live(Base):
         self.assertTrue(r['failed']);self.assertIn('does not mean there is nothing',r['message'])
     def test_tables_are_written_as_files(self):
         r=self.say('hey make me a list of costs in excel',('files',dict(action='new_file',path='Desktop/Costs.xlsx',text='Item\tQty\tPrice\tCost\nServo\t4\t8.5\t=B{r}*C{r}\nTotal\t\t\t=SUM(D2:D2)')),('files',dict(action='read',path='Desktop/Costs.xlsx',text='')),'[calm] ok')
-        self.assertEqual([s['state'] for s in r['steps']],['done','done']);self.assertIn('D3 is 34',r['steps'][0]['result']);self.assertIn('=B{r}*C{r}',str(self.tool()))
+        self.assertEqual([s['state'] for s in r['steps']],['done','done','done']);self.assertIn('formulas (2 worked out again)',r['steps'][-1]['result']);self.assertIn('D3 is 34',r['steps'][0]['result']);self.assertIn('=B{r}*C{r}',str(self.tool()))
         with patch.object(hands,'find',return_value=dict(name='EXCEL',title='Book1',hw=1,id='1-1-1')),patch.object(hands,'front',side_effect=lambda r,s:r):
             with self.assertRaisesRegex(ValueError,'files new_file'):hands.write(SimpleNamespace(stopped=lambda:False,box=False),'excel',0,'a\tb\n1\t2')
     def test_no_empty_file_instead_of_an_answer(self):

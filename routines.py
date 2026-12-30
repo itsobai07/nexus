@@ -21,7 +21,7 @@ def checked(r):
     if when not in WHEN:raise ValueError('Choose when: '+', '.join(WHEN))
     if when=='daily':
         m=re.fullmatch(r'([01]?\d|2[0-3]):([0-5]\d)(?: ((?:'+'|'.join(DAYS)+r')(?:,(?:'+'|'.join(DAYS)+r'))*))?',detail.casefold().replace(', ',','))
-        if not m:raise ValueError('Give the time like 07:30, or 07:30 mon,tue for some days.')
+        if not m:raise ValueError('Give the time like 07:30, or 07:30 mon,tue for some days. For one single time use do("remind me tomorrow at 5 to call Sara") instead.')
         detail=f'{int(m[1]):02}:{m[2]}'+(' '+','.join(d for d in DAYS if d in m[3].split(',')) if m[3] else '')
     elif when=='battery':
         m=re.fullmatch(r'(\d{1,2}) ?%?',detail or '20')

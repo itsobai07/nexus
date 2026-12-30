@@ -8,7 +8,7 @@ SAMPLE=Path(__file__).resolve().parent/"test-sandbox"/"Downloads"
 
 DOCS={'.md','.pdf','.doc','.docx','.ppt','.pptx','.odt','.odp','.xlsx'}
 CODE={'.py','.cpp','.hpp','.java','.c','.cs','.rs','.go','.js','.ts','.tsx','.jsx','.ino'}
-STUDY=re.compile(r'\b(?:university|iust|lecture|lectures|math|mathematics|physics|discrete|calculus|cs2|coursework|homework|midterm|syllabus|محاضرات|فيزياء|رياضيات)\d*\b',re.I)
+STUDY=re.compile(r'\b(?:university|uni|lecture|lectures|math|mathematics|physics|discrete|calculus|cs2|coursework|homework|midterm|syllabus|محاضرات|فيزياء|رياضيات)\d*\b',re.I)
 PROJECT=re.compile(r'\b(?:source code|programming project|github|arduino|react project|python project)\b',re.I)
 
 MEDIA={

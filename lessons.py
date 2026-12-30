@@ -2,6 +2,7 @@
 Only the lessons that fit a sentence go along with it, so his head stays free. He can also ask for one himself with the tool lesson.
 A lesson is written after a real mistake or for a real job. tests/exam.py shows whether it helps."""
 import re
+import person
 
 LESSONS={
 'excel':(r'excel|spread ?sheet|\btable\b|budget|cost list|\bxlsx|tracker|drop ?down|\bchart|\bpie\b|dashboard|invoice|inventory|\bgantt','''EXCEL. Write the whole file at once with files new_file, columns by name, and open it. Think first: which decision does he make with it, which numbers has he to see at a glance, what does he type in every week.
@@ -19,7 +20,7 @@ chart: column Costs.Amount by Costs.Category, Where the money goes     (2 to 4 c
 'documents':(r'\bword\b|docx|letter|essay|\btext about|page about|power ?point|slides?\b|presentation|pptx|cv\b|resume\b|report|thesis|proposal|\bpitch','''WORD AND POWERPOINT. The whole text at once with files new_file, then open it. Write like a good human writer: a clear start, concrete facts, no filler. Half a page is about 180 to 250 words. A short note stays simple. A report or a talk gets the full form:
 - Both: "theme: paper" as first line (paper, forest, sand, steel, or dark: night, fire). Charts with real numbers: "chart: column New robots (thousand)" then one line for each: "Asia = 401". Several lines in one chart: "chart: line Robots (Asia, Europe)", "2023 = 382, 92". Kinds: column, bar, line, area, pie, doughnut. Tables with | between the cells. "source: name of the site" below facts. "image: NEXUS/Pictures/x.png".
 - Slides: every title is a finding, not a topic ("Asia buys three of four robots", not "Statistics"). One idea each, 2 to 4 short points, and most slides carry something to see. "big: 4.66 million | robots work worldwide" (up to 4, number cards), "steps: Look | why > Try | how > Decide | when", "left: Wins" and "right: Risks" with points below each, "> a quote - who", "section: Name" for a new part, "note: what the speaker says" on every slide, 2 to 4 full sentences.
-- Reports: "cover: Title", "subtitle: ...", "author: NitroCrack, date", "toc", then # chapters and ## parts. First a summary with the answer. "box: the most important sentence", "warning: ...", "caption: what the chart shows". Full sentences and reasons, 500 to 1500 words when he wants it detailed, at the end the sources with their addresses.
+- Reports: "cover: Title", "subtitle: ...", "author: @NAME@, date", "toc", then # chapters and ## parts. First a summary with the answer. "box: the most important sentence", "warning: ...", "caption: what the chart shows". Full sentences and reasons, 500 to 1500 words when he wants it detailed, at the end the sources with their addresses.
 - "One more" slide or line in an open file: app set "add: ...", then "save". Bigger letters, another font: app set "size: 16". Never the ribbon.'''),
 'photos':(r'\bphotos?\b|picture|image|\bscan|receipt|invoice|drawing|diagram|handwrit|\bpdf\b|screenshot of|look at (?:this|the|my)','''PICTURES AND DOCUMENTS. files see is your eye: look at the whole picture first, then closer at a part ("0,500 to 500,1000") when something small matters. A PDF: study read for its words, files see with a page number for its look, tables and scans.
 - Read numbers twice. When amounts belong together (an invoice, a receipt, a bill), add them up with reckon and compare with the total that is printed there: say at once when it does not fit, and by how much.
@@ -47,7 +48,7 @@ chart: column Costs.Amount by Costs.Category, Where the money goes     (2 to 4 c
 total=sum(float(r["pieces"])*float(r["price"]) for r in rows); print(total)
 - Look at the columns first (files read), then calculate everything he asked, also the second half of the question. Answer every part with its number.
 - "Which one is cheaper": price plus shipping of each, then the winner and by how much.'''),
-'web':(r'\bweb|internet|online|google|search|look (?:it )?up|website|\bsite\b|news|article|price|cheap|buy|weather|jacket|rain|wikipedia|https?:|\.(?:com|org|net|example)\b|review|opening hours|find out','''THE BROWSER. Like a good researcher: search with the words that would stand on the right page, read the results, open the best one, read it (down for more), and answer his question itself with the number or fact and the name of the site.
+'web':(r'\bweb|internet|online|google|search|look (?:it )?up|website|\bsite\b|news|article|price|cheap|buy|weather|jacket|rain|wikipedia|https?:|\.(?:com|org|net|example)\b|review|opening hours|find out','''THE BROWSER. Like a good researcher: search with the words that would stand on the right page, read the results, open the best one, web read it (the whole page in one step), and answer his question itself with the number or fact and the name of the site.
 - Never answer from the list of results alone when he asked for a detail. Two sources when they could differ, such as prices: open both, add shipping, compare.
 - Weather and clothes: what it means for him ("yes, heavy rain from 9"), not only degrees.
 - A cookie question: "Reject all" or the smallest choice. An advert or "Sponsored" is never the result. A page that does not load: reload once, then another site.
@@ -56,7 +57,7 @@ total=sum(float(r["pieces"])*float(r["price"]) for r in rows); print(total)
 'video':(r'youtube|video|\bsong\b|music|lofi|\bplay\b|watch','''VIDEOS AND MUSIC. web play with good search words starts the first real video at once: "play some lofi", "a video that shows how a servo works". For one certain video use web search on youtube.com and click the video with that name, never "Sponsored". "Stop the music" is do("pause the music").
 His biggest video on the PC is a file question: files find "biggest videos".'''),
 'mail':(r'\bmail|gmail|e-?mail|inbox|\breply\b|\bwrites? to\b','''MAIL. web open mail.google.com. Read: click the mail and read all of it before you say what somebody wants. Compare old and new times yourself ("5:30 instead of 4: later").
-- Write: first make everything that goes along (pictures, files), then web mail with all of it in one step: a short subject, a greeting, the point in the first sentence, his name NitroCrack at the end. Only addresses he said himself or you remember from him.
+- Write: first make everything that goes along (pictures, files), then web mail with all of it in one step: a short subject, a greeting, the point in the first sentence, his name @NAME@ at the end. Only addresses he said himself or you remember from him.
 - "Send an email to ..." and "send it" mean that it goes out: the card asks him. "Write", "prepare" or "do not send": add the line draft, and say that it is ready. To send a draft that stands there: web look, then click Send.
 - A change to a draft that stands there: web look, then type into that field again. Never write a second mail.'''),
 'show':(r'screen ?shots?|picture of|\bpanels?\b|every (?:page|tab|window)|demo|show (?:him|her|them)|presentation of','''SHOWING A TOOL, WITH PICTURES. Like somebody who makes a guide: each picture shows one page with a real example in it, never an empty form.
@@ -122,7 +123,7 @@ def fitting(said,most=3):
     return [n for _,_,n in sorted(found)[:most]]
 def text(name):
     if name not in LESSONS:raise ValueError('There are lessons about '+', '.join(NAMES)+'.')
-    return LESSONS[name][1].replace('\\t','\t')
+    return person.words(LESSONS[name][1].replace('\\t','\t'))
 # Jobs where a moment of thinking first saves many steps later. Everyday orders stay quick.
 HARD=re.compile(r'\b(?:code|coding|program(?!s\b)|script|function|class|bug|fix|debug|website|game|arduino|sketch|python|why|analy[sz]e|compare|cheaper|calculate|average|statistic|total|plan|budget|excel|spreadsheet|table|chart|investigate|figure out|find out|which .* (?:most|best|should)|should i|difference|complex|detailed|better|improve|design|problem|does ?n.?t work|not working|half|twice|earlier|later)\b|\.(?:py|cpp|ino|csv|html)\b',re.I)
 # Whole pieces of work, where a plan first is worth its price.

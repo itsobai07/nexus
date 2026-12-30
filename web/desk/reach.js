@@ -1,5 +1,5 @@
 /* NYX's eyes and hands inside NEXUS: he reads what a window shows, presses its buttons and changes every setting, and hears back what really happened.
-   Buttons that delete, close, leave, lock or allow something are not his. For those he uses his orders, so NitroCrack gets a card. */
+   Buttons that delete, close, leave, lock or allow something are not his. For those he uses his orders, so the owner gets a card. */
 const HIS=/\b(?:delete|remove|clear|empty|forget|close|end|force|quit|exit|leave|lock|pin|sign|login|allow|allowed|always|ask again|install|uninstall|send|buy|cut|undo|save|program|log|hold|restore|hello|stop|restart|paste|ask nyx)\b/i
 /* A field is called what stands beside it. */
 const FIELD='input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select',tick1=e=>e.matches('input[type=checkbox],input[type=radio]')

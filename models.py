@@ -1,4 +1,4 @@
-import nyx,errors
+import nyx,errors,person
 import os,json,math,time,threading,base64,re,http.client,secrets
 from datetime import datetime,timezone
 from email.utils import parsedate_to_datetime
@@ -73,7 +73,7 @@ def validate(v):
 class Gate:
     def __init__(self):
         self.lock=threading.Lock()
-        self.busy=False
+        self.busy=0             # questions on their way
         self.until=0
         self.nvidia_until=0
         self.image_until=0
@@ -88,8 +88,9 @@ class Gate:
                 raise ValueError(f'NVIDIA asked us to wait. Try again in {math.ceil(self.nvidia_until-now)} seconds.')
             self.calls=[s for s in self.calls if now-s<60]
             # The next thought about the same sentence does not have to wait.
-            if self.busy or now<self.until and not again or len(self.calls)>=30:raise ValueError('Cloud busy or cooling down. Try later.')
-            self.busy=True
+            # Also not the second question beside one that got lost. It was refused here, so a lost one cost up to a minute.
+            if (self.busy or now<self.until) and not again or len(self.calls)>=30:raise ValueError('Cloud busy or cooling down. Try later.')
+            self.busy+=1
             self.until=now+2
             self.calls.append(now)
             self.total+=1
@@ -109,7 +110,7 @@ class Gate:
     def image_ok(self):
         with self.lock:self.image_failures=self.image_until=0
     def exit(self):
-        with self.lock:self.busy=False
+        with self.lock:self.busy=max(0,self.busy-1)
 
 gate=Gate()
 def count():return gate.total
@@ -156,12 +157,12 @@ def stream(job):
         if not key:raise ValueError('NVIDIA key unavailable. Check the external file privately.')
         content=text
         if 'image' in v:content=[dict(type='text',text=text),dict(type='image_url',image_url={'url':v['image']})]
-        body=dict(model=CLOUD,messages=[dict(role='system',content=nyx.SYSTEM),*nyx.history_messages(v),dict(role='user',content=content)],stream=True,max_tokens=1536,chat_template_kwargs={'enable_thinking':False})
+        body=dict(model=CLOUD,messages=[dict(role='system',content=person.words(nyx.SYSTEM)),*nyx.history_messages(v),dict(role='user',content=content)],stream=True,max_tokens=1536,chat_template_kwargs={'enable_thinking':False})
         conn=http.client.HTTPSConnection('integrate.api.nvidia.com',timeout=20 if 'image' in v else 5)
         path='/v1/chat/completions'
         headers.update({'Authorization':'Bearer '+key,'Accept':'text/event-stream'})
     else:
-        msgs=[dict(role='system',content=nyx.SYSTEM)]
+        msgs=[dict(role='system',content=person.words(nyx.SYSTEM))]
         notes=nyx.memory({})
         if notes:msgs.append(dict(role='system',content='Local reference notes: '+json.dumps(notes,ensure_ascii=False)[:1600]))
         past=[] if job.cloud else nyx.conversation_history(v.get('history',[]),limit=8,budget=4800)
@@ -251,7 +252,8 @@ class Job:
         if self.stop.is_set():return
         if self.first is None and text.strip():
             self.first=time.monotonic()-self.start
-            if self.cloud and self.first>self.deadline:raise TimeoutError()
+            # What was thought through for long is not thrown away when its first word finally comes. The mind has its own patience.
+            if self.cloud and self.first>self.deadline and not (self.heard and self.value.get('brain')):raise TimeoutError()
         self.text+=text
         if len(self.text)>30000:raise ValueError('Reply too long.')
     def run(self):

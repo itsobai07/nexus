@@ -1,6 +1,6 @@
 """The browser of NEXUS: a Chrome of its own, apart from his personal one, with tabs and address bar drawn by NEXUS.
 NEXUS steers it over a private line that no other program can reach. Its windows stand inside the page and belong to it."""
-import ctypes as c,json,os,re,secrets,subprocess,threading,time,urllib.parse
+import ctypes as c,difflib,json,os,re,secrets,subprocess,threading,time,urllib.parse
 from pathlib import Path
 import actions,nyx,tasks
 
@@ -40,6 +40,7 @@ class Tab:
         self.key=key
         self.id,self.target,self.session,self.hw,self.url=secrets.token_hex(6),target,session,hw,url
         self.title,self.loading,self.items=site(url),True,[]
+        self.born=None          # when the page he looked at last began: a page that still leaves is not taken for the new one
         self.chooser=None       # the page waits for files: the element that wants them, and whether it takes several
     def read(self):return dict(id=self.id,title=self.title[:140] or site(self.url),url=self.url[:600],site=site(self.url),loading=self.loading)
 
@@ -422,11 +423,23 @@ def handle(b):
 
 # ---- NYX's eyes and hands in a page
 WORLD='nexus'
-LOOK=r'''(()=>{const seen=[],out=[],vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>3&&r.height>3&&s.visibility!=='hidden'&&s.display!=='none'&&+s.opacity>.05},
+SHOWS=6000              # letters of a page that go along with every look
+# BOX is what really scrolls: many pages (chats, mail, web apps) scroll a box inside, and the window itself never moves.
+HELP=r'''const DOC=document.scrollingElement||document.documentElement,GOES=e=>e.clientHeight>120&&e.scrollHeight>e.clientHeight+40&&/auto|scroll|overlay/.test(getComputedStyle(e).overflowY),
+BOX=()=>{const long=DOC.scrollHeight>DOC.clientHeight+40,fits=e=>e!==DOC&&!(long&&e===document.body)&&GOES(e)&&e.clientHeight*e.clientWidth>innerWidth*innerHeight*.2;for(let e=document.elementFromPoint(innerWidth/2,innerHeight/2);e;e=e.parentElement||e.getRootNode().host)if(fits(e))return e;if(long)return DOC;return[...document.querySelectorAll('*')].filter(fits).sort((a,b)=>b.clientHeight*b.clientWidth-a.clientHeight*a.clientWidth)[0]||DOC},
+TIDY=t=>t.replace(/[ \t\xa0]+/g,' ').replace(/\s*\n\s*/g,'\n').trim(),
+MAIN=()=>{const m=[...document.querySelectorAll('main,[role=main]')].sort((a,b)=>b.innerText.length-a.innerText.length)[0],one=document.querySelectorAll('article');for(const e of[m,one.length===1?one[0]:null])if(e&&e.innerText.length>300)return e;return document.body||document.documentElement},
+NODES=function*(){const w=document.createTreeWalker(MAIN(),4);for(let n;n=w.nextNode();)if(n.data.trim().length>5)yield n},
+PLACE=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect()},
+MOVE=(way,words)=>{const b=BOX(),was=b.scrollTop,high=b===DOC?innerHeight:b.clientHeight,to=y=>b.scrollTo({top:y,behavior:'instant'});let found=true;if(words){const want=TIDY(words).toLowerCase();let hit=null;for(const n of NODES())if(TIDY(n.data).toLowerCase().includes(want)&&PLACE(n).height){hit=n;break}found=!!hit;if(hit)hit.parentElement.scrollIntoView({block:'start',behavior:'instant'})}else to(way==='end'?b.scrollHeight:way==='top'?0:typeof way==='number'?way:was+(way==='down'?1:-1)*high*.85);
+return{was,at:b.scrollTop,moved:Math.round(b.scrollTop-was),end:b.scrollTop+high>=b.scrollHeight-4,flat:b.scrollHeight<=high+40,found}};'''
+LOOK='(()=>{'+HELP+r'''const seen=[],out=[],vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>3&&r.height>3&&s.visibility!=='hidden'&&s.display!=='none'&&+s.opacity>.05},
 near=e=>{const r=e.getBoundingClientRect();return r.bottom>-200&&r.top<innerHeight+900},name=e=>(e.getAttribute('aria-label')||e.labels?.[0]?.innerText||e.innerText||e.placeholder||e.title||e.alt||e.name||e.querySelector?.('img')?.alt||'').replace(/\s+/g,' ').trim().slice(0,90);
 const walk=root=>{for(const e of root.querySelectorAll('*')){if(e.shadowRoot)walk(e.shadowRoot);if(!e.matches('a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=option],[role=textbox],[contenteditable=true],[contenteditable=""],video'))continue;if(!vis(e)||!near(e)||seen.length>=140)continue;const t=e.tagName,type=(e.type||'').toLowerCase(),field=t==='TEXTAREA'||e.isContentEditable||e.getAttribute('role')==='textbox'||t==='INPUT'&&!['button','submit','reset','checkbox','radio','image','file','range','color'].includes(type),n=name(e);if(!n&&!field&&t!=='VIDEO')continue;const f=e.form||e.closest('form'),hidden=type==='password'||/^cc-|one-time-code|new-password|current-password/.test(e.autocomplete||'')||/card.?num|cvv|cvc|iban|passw|\botp\b/i.test((e.name||'')+' '+(e.id||'')+' '+n);
 seen.push(e);out.push({kind:field?'field':t==='A'?'link':t==='SELECT'?'list':t==='VIDEO'?'video':type==='checkbox'||e.getAttribute('role')==='checkbox'?'box'+(e.checked||e.getAttribute('aria-checked')==='true'?' (on)':''):'button',name:n||(t==='VIDEO'?'the video':field?'empty field':''),href:t==='A'?e.href.slice(0,300):'',secret:hidden,sends:!field&&t!=='A'&&!!f&&(type==='submit'||t==='BUTTON'&&type!=='button'&&type!=='reset'),search:!!f&&(f.getAttribute('role')==='search'||f.method==='get'&&/^(?:q|query|search|s|k|search_query|keyword)$/i.test((f.querySelector('input[type=text],input[type=search],input:not([type]),textarea')||{}).name||''))||type==='search'||!!e.closest('[role=search]'),full:field&&!!(e.value||e.isContentEditable&&e.innerText.trim())})}};walk(document);globalThis.__seen=seen;
-const main=document.querySelector('main,article,[role=main]'),text=((main&&main.innerText.length>300?main:document.body)||{innerText:''}).innerText.replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,'\n').trim();return{title:document.title.slice(0,200),url:location.href.slice(0,600),text:text.slice(0,6000),more:text.length>6000,items:out,at:Math.round(100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)),secret:out.some(o=>o.secret)}})()'''
+const box=BOX(),text=TIDY(MAIN().innerText),way=box.scrollTop/Math.max(1,box.scrollHeight-box.clientHeight);let from=0;
+if(box.scrollTop>40&&text.length>6000){const top=box===DOC?0:Math.max(0,box.getBoundingClientRect().top),low=text.toLowerCase(),about=way*text.length;let tries=0;from=-1;for(const n of NODES()){const r=PLACE(n);if(!r.height||r.bottom<top+8)continue;const w=TIDY(n.data).slice(0,70).toLowerCase();if(w.length<12)continue;let best=-1;for(let i=low.indexOf(w);i>=0;i=low.indexOf(w,i+1))if(best<0||Math.abs(i-about)<Math.abs(best-about))best=i;if(best>=0){from=low.lastIndexOf('\n',best)+1;break}if(++tries>40)break}if(from<0)from=Math.round(about)}
+return{title:document.title.slice(0,200),url:location.href.slice(0,600),text:text.slice(from,from+6000),from,all:text.length,born:performance.timeOrigin,items:out,at:Math.round(100*way),secret:out.some(o=>o.secret)}})()'''
 SPOT=r'''(n=>{const e=(globalThis.__seen||[])[n];if(!e||!e.isConnected)return null;e.scrollIntoView({block:'center',inline:'center'});const r=e.getBoundingClientRect(),x=Math.min(innerWidth-4,Math.max(4,r.left+r.width/2)),y=Math.min(innerHeight-4,Math.max(4,r.top+Math.min(r.height/2,240)));const d=document.createElement('div');d.style.cssText=`position:fixed;left:${x-17}px;top:${y-17}px;width:34px;height:34px;border-radius:50%;border:3px solid #ff8f4a;box-shadow:0 0 18px #ff8f4a;z-index:2147483647;pointer-events:none;transition:opacity .5s,transform .5s`;document.documentElement.append(d);setTimeout(()=>{d.style.opacity=0;d.style.transform='scale(1.8)'},260);setTimeout(()=>d.remove(),900);if(e.matches('input,textarea,[contenteditable],[role=textbox]'))e.focus();return{x,y}})'''
 def run(t,code,seconds=12):
     """Runs in a room of its own inside the page. The page can not see it or change it."""
@@ -440,14 +453,62 @@ def settle(t,seconds=9):
     """Wait until the page stands still."""
     end=time.monotonic()+seconds
     time.sleep(.45)
-    while t.loading and time.monotonic()<end:time.sleep(.1)
+    last=0
+    while t.loading and time.monotonic()<end:
+        time.sleep(.3)
+        # On his slow line adverts and pictures load for many seconds after the words. A new page whose words stand still is ready.
+        try:born,size=run(t,"[performance.timeOrigin,document.readyState==='loading'?0:(document.body||{innerText:''}).innerText.length]",3) or (0,0)
+        except (ValueError,TypeError):born,size=0,0
+        if born!=t.born and size>600 and size==last:break
+        last=size
     time.sleep(.25)
 def look(t):
     seen=run(t,LOOK) or {}
-    t.items=seen.get('items',[])
+    t.items=seen.get('items',[]);t.born=seen.get('born')
     if any(i['secret'] for i in t.items) and SIGN.search(seen.get('title','')+' '+seen.get('text','')[:1500]):return dict(page=seen['title'],url=seen['url'],note='This page is about signing in or paying. That part is his. Tell him to do it in the window.')
     lines=[f"{n} {i['kind']}: {nyx_clean(i['name'])}"+(' (has text)' if i['full'] else '')+(' (his, secret)' if i['secret'] else '') for n,i in enumerate(t.items,1)]
-    return dict(page=seen.get('title'),url=seen.get('url'),scrolled=str(seen.get('at',0))+'%',text=nyx_clean(seen.get('text','')),controls=lines)
+    first,text,all_=seen.get('from',0),seen.get('text',''),seen.get('all',0)
+    part={'text_is':f'only a part: letters {first} to {first+len(text)} of {all_}. For the rest do not scroll, "read" gives the whole page in one step.'} if all_>len(text) else {}
+    return dict(page=seen.get('title'),url=seen.get('url'),scrolled=str(seen.get('at',0))+'%',**part,text=nyx_clean(text),controls=lines)
+def joined(old,new):
+    """Two views of a page that only holds what is near the screen, as one text: what both have stands there once."""
+    a,b=old.split('\n'),new.split('\n');out=[]
+    for kind,i,j,k,l in difflib.SequenceMatcher(None,a,b,False).get_opcodes():out+=a[i:j]+(b[k:l] if kind!='equal' else [])
+    return '\n'.join(out)
+def whole(t,stopped=lambda:False,seconds=16):
+    """All words of a page, also of one that loads more while you scroll. The page stands where it was afterwards. (text, is it complete)"""
+    end=time.monotonic()+seconds
+    def go(way):
+        if stopped():raise ValueError('Stopped.')
+        return run(t,'(()=>{'+HELP+'return MOVE('+json.dumps(way)+')})()') or {}
+    words=lambda:run(t,'(()=>{'+HELP+'return TIDY(MAIN().innerText)})()') or ''
+    text=words()
+    # An empty shell first, the words come later.
+    while len(text)<200 and time.monotonic()<end-seconds+(2 if text else 6):
+        if stopped():raise ValueError('Stopped.')
+        time.sleep(.3);text=words()
+    first=go('end')
+    if first.get('flat'):return text,True
+    try:
+        time.sleep(.5);last=words();complete=True
+        if last!=text and last.startswith(text):
+            # It grows at the end, like a list of news.
+            still=0
+            while still<3:
+                if time.monotonic()>end or len(last)>MOST:complete=False;break
+                text=last;go('end');time.sleep(.4);last=words();still=0 if last!=text else still+1
+            text=last
+        elif last!=text:
+            go('top');time.sleep(.3);text=words()
+            while True:
+                at=go('down');time.sleep(.22);text=joined(text,words())
+                if at.get('end') or not at.get('moved'):break
+                if time.monotonic()>end or len(text)>MOST:complete=False;break
+    finally:
+        try:go(first.get('was',0))
+        except ValueError:pass
+    return text[:MOST],complete
+MOST=300000
 SIGN=re.compile(r'\b(?:sign in|log ?in|password|payment|checkout|card number|verify it.s you|two-factor)\b',re.I)
 def nyx_clean(text):return '\n'.join('(hidden: it looks like a password or key)' if nyx.has_secret(l) else l for l in text.split('\n'))
 
@@ -487,7 +548,14 @@ def write(t,number,text):
     tell(t,'Input.insertText',text=text)
 def enter(t):
     for kind in ('rawKeyDown','char','keyUp'):tell(t,'Input.dispatchKeyEvent',type=kind,key='Enter',code='Enter',windowsVirtualKeyCode=13,**(dict(text='\r') if kind=='char' else {}))
-def scroll(t,down):run(t,f'scrollBy({{top:{1 if down else -1}*innerHeight*.85,behavior:"instant"}})')
+def scroll(t,way,words=''):
+    """Scroll what really scrolls there, and say truly what happened."""
+    got=run(t,'(()=>{'+HELP+'return MOVE('+json.dumps(way)+','+json.dumps(words)+')})()') or {}
+    if words:return 'The page stands at these words now.' if got.get('found') else 'These words are not on the page, so it did not move.'
+    if got.get('flat'):return 'The whole page fits on the screen, there is nothing to scroll.'
+    time.sleep(.3)
+    if not got.get('moved'):return 'It did not move: this is the '+('beginning' if way in ('up','top') else 'end')+' of the page.'
+    return 'Scrolled '+{'end':'to the end','top':'to the beginning'}.get(way,way)+'.'+(' This is the end of the page.' if got.get('end') else '')
 FIRST="""(()=>{const a=[...document.querySelectorAll('ytd-video-renderer a#video-title')].find(a=>/[?&]v=/.test(a.href)&&!a.closest('ytd-ad-slot-renderer,ytd-promoted-sparkles-web-renderer'));return a?{url:a.href,name:(a.title||a.innerText).trim()}:location.host.startsWith('consent.')?{ask:true}:null})()"""
 RUNS="""(()=>{const v=document.querySelector('video.html5-main-video'),r=v?.getBoundingClientRect();return v?{on:!v.paused&&v.readyState>2,ad:!!document.querySelector('.ad-showing'),x:r.x+r.width/2,y:r.y+r.height/2,ready:v.readyState}:null})()"""
 def play(query,stopped=lambda:False,seconds=60):
@@ -518,4 +586,9 @@ def play(query,stopped=lambda:False,seconds=60):
             for kind in ('mouseMoved','mousePressed','mouseReleased'):tell(t,'Input.dispatchMouseEvent',type=kind,x=v['x'],y=v['y'],**({} if kind=='mouseMoved' else dict(button='left',clickCount=1)))
             time.sleep(1)
     return nyx_clean(found['name'])[:120]+' is open on YouTube. It still loads and does not play yet.'
-def picture(t):return 'data:image/jpeg;base64,'+tell(t,'Page.captureScreenshot',20,format='jpeg',quality=60)['data']
+def picture(t):
+    """Small enough for his slow line. The AI looks at no more than this anyway."""
+    m=tell(t,'Page.getLayoutMetrics').get('cssVisualViewport') or {};w=m.get('clientWidth',0)
+    clip=dict(clip=dict(x=m.get('pageX',0),y=m.get('pageY',0),width=w,height=m['clientHeight'],scale=min(1,WIDE/w))) if w and m.get('clientHeight') else {}
+    return 'data:image/jpeg;base64,'+tell(t,'Page.captureScreenshot',20,format='jpeg',quality=55,**clip)['data']
+WIDE=1000

@@ -2,12 +2,12 @@ import json,os,signal,sys,threading,secrets,time,subprocess,urllib.parse,re
 from dataclasses import replace
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-import actions,brain,browser,journal,learned,rsalab,kali,phone,share,desk,door,explorer,hands,routines,store,trust,taskman,terminal,icons,stage,livemap,earthview,tasks,nyx,catalog,operations,file_requests,intent,monitor,workspaces,diagnostics,panels,interaction,errors,commands,understand,run,timers,followup,spoken,control,making,goal,shell,workshop,pin,wifiguard
+import actions,brain,browser,journal,learned,rsalab,kali,phone,share,desk,door,explorer,hands,routines,store,trust,taskman,terminal,icons,stage,livemap,earthview,tasks,nyx,catalog,operations,file_requests,intent,monitor,workspaces,diagnostics,panels,interaction,errors,commands,understand,run,timers,followup,spoken,control,making,goal,shell,workshop,pin,wifiguard,unfinished,person,privacy
 
 ROOT=Path(__file__).resolve().parent
 WEB=ROOT/'web'
 ASSETS={'/':'index.html',**{'/'+name:name for name in ['style.css','app.js','state.js','globe.js','voice.js','controller.js','icons.js','format.js','speech.js','handsfree.js']},
-        '/desk':'desk/desk.html',**{'/desk/'+name:'desk/'+name for name in ['desk.css','tick.js','three.js','scene.js','hud.js','voice.js','nyx.js','door.js','desk.js','apps.js','files.js','lock.js','body.js','world.js','earth.js','hls.js','motion.js','cameras.js','guard.js','manager.js','rsa.js','kali.js','share.js','phone.js','terminal.js','reach.js']}}
+        '/desk':'desk/desk.html',**{'/desk/'+name:'desk/'+name for name in ['desk.css','tick.js','three.js','scene.js','hud.js','voice.js','nyx.js','door.js','desk.js','apps.js','files.js','lock.js','body.js','world.js','earth.js','hls.js','motion.js','cameras.js','guard.js','manager.js','rsa.js','kali.js','share.js','phone.js','first.js','terminal.js','reach.js']}}
 def allowed(headers,addr,token):
     return (headers.get('Host')==addr and headers.get('Origin')=='http://'+addr
         and secrets.compare_digest(headers.get('X-NX','').encode(),token.encode()))
@@ -37,7 +37,7 @@ def checked(p):
         'limit':lambda v:type(v)==int and 50<=v<=100,
         'drive':lambda v:isinstance(v,str) and len(v)<=1 and v in 'DEFGHIJKLMNOPQRSTUVWXYZ',
         'log':lambda v:type(v)==bool,
-        'cage':lambda v:type(v)==bool,'speak':lambda v:type(v)==bool,'mute':lambda v:type(v)==bool,
+        'name':person.valid,'cage':lambda v:type(v)==bool,'speak':lambda v:type(v)==bool,'mute':lambda v:type(v)==bool,
         'routine':lambda v:isinstance(v,list) and len(v)<=3 and len(set(v))==len(v)
           and all(n in ('Chrome','Files','Notepad','Downloads') for n in v)
     }
@@ -103,8 +103,9 @@ class Session:
         with self.lock:
             if isinstance(key,str) and self.pending and self.pending['id']==key:
                 self.approvals.clear()
-                title,self.pending,self.expired=self.pending.get('title'),None,None
+                title,kind,self.pending,self.expired=self.pending.get('title'),self.pending.get('kind'),None,None
                 self.back()
+                if kind=='resume':unfinished.forget()
                 if isinstance(self.job,brain.Mind) and self.job.decide(key,dict(denied=True)):return dict(job=self.job.id,version=self.version)
                 journal.add(how='card',card=title,answer='Cancel')
         return dict(message='Cancelled. Nothing was done.')
@@ -225,6 +226,8 @@ class Session:
     def preferences(self,b):
         with self.lock:
             checked(b)
+            # A page that does not know the name must not forget it.
+            if (kept:=person.name()) and 'name' not in b:b=dict(b,name=kept)
             if b:
                 PREFS.parent.mkdir(exist_ok=True,parents=True)
                 tmp=PREFS.with_suffix('.tmp')
@@ -328,7 +331,7 @@ class Session:
             if b.get('always') is True and self.trusting[0]==b['id'] and self.trusting[1]:trust.add(self.trusting[1])
         after,self.after=self.after,None
         mind=self.job if isinstance(self.job,brain.Mind) and self.job.waiting==b['id'] else None
-        if mind:mind.pressed=True
+        if mind:mind.press()
         try:result=run.carry_out(self,kind,v,ticket,self.plan_tab if kind=='plan' else b.get('tab'))
         except Exception as error:
             if not mind:raise
@@ -392,7 +395,7 @@ class Session:
         begun=time.monotonic();scene=journal.before() if b.get('mind') is True else None
         page=b.get('page')
         actions.at_home(isinstance(page,dict) and page.get('reach') is True and not actions.OTHERS.search(said))
-        try:result=run.own_window(said,b.get('page'),self.desktop['map']) or self.carry(turn,said)
+        try:result=(unfinished.said(self,turn,said) if run.thinks(turn) else None) or run.own_window(said,b.get('page'),self.desktop['map']) or self.carry(turn,said)
         except (ValueError,OSError) as error:
             journal.rules(said,dict(message=str(error),failed=True),time.monotonic()-begun,job=self.trial)
             raise
@@ -625,7 +628,7 @@ class Session:
         if kind=='term':return terminal.card(v if isinstance(v,tuple) else terminal.checked(v))
         if kind=='fans':return v,'Read the fans as administrator?',dict(scope='This PC',button='Read them',explanation='Only a program with administrator rights may ask your laptop for its fan speed. Windows asks you once more itself, for Windows PowerShell from Microsoft. Press Yes there. It only reads and changes nothing.')
         if kind in ('service','share'):return (share.card if kind=='share' else taskman.service_card)(v)
-        if kind=='routine':return routines.card(v)
+        if kind in ('routine','resume'):return routines.card(v) if kind=='routine' else unfinished.card(unfinished.wanted(self,v))
         if kind=='make':return making.card(v)
         if kind=='goal':
             said,key=v
@@ -700,6 +703,25 @@ def new_pin(s,b):
     """From the settings, so only for the owner who is in."""
     if b.get('do')=='set':return pin.choose(b.get('new'),b.get('old'),door.by_phone())
     return dict(set=pin.chosen(),free=door.by_phone())
+def setup(s,b):
+    """The first start: a name, an own PIN, the keys, and what this PC has. Without a login only as long as nobody ever used this NEXUS."""
+    import ready
+    do=b.get('do');first=door.starting()
+    if not door.full() and not first:return dict(first=False)
+    if do=='name':
+        if not person.valid(b.get('name')):raise ValueError('A name has 1 to 40 letters.')
+        s.preferences(dict(s.settings({}),name=b['name']))
+    elif do=='pin':
+        if not first:raise ValueError('Change the PIN in Settings, Login.')
+        pin.choose(b.get('new'))
+    elif do=='key':
+        nyx.keep_key(b.get('provider'),b.get('key'));nyx.forget_balance()
+    elif do=='enter':
+        if not first:raise ValueError('Open NEXUS with your PIN.')
+        door.first_enter();return dict(who=door.who)
+    elif do not in (None,'state'):raise ValueError('Unknown request.')
+    left=nyx.credit().get('left') if do=='key' and b.get('provider')=='deepseek' else None
+    return dict(first=first,name=person.name(),pin=pin.chosen(),keys=dict(deepseek=bool(nyx.key('deepseek')),fish=bool(nyx.key('fish'))),works=None if do!='key' or b.get('provider')!='deepseek' else left is not None,left=left,**(ready.report() if do in (None,'state') else {}))
 def leave(s,b):
     """Lock NEXUS. Cards and answers end, timers and alarms go on."""
     door.lock()
@@ -713,10 +735,10 @@ def leave(s,b):
     if kept:s.talks['phone']=kept
     return dict(who=door.who)
 OPERATIONS={
-    'door':lambda s,b:desk.door_facts(),'enter':lambda s,b:door.enter(b.get('profile'),b.get('pin')),'pin':new_pin,'wifi':lambda s,b:wifiguard.switch(b['on']) if type(b.get('on')) is bool else wifiguard.facts(),'leave':leave,'exit':lambda s,b:door.leave_nexus(),
+    'door':lambda s,b:desk.door_facts(),'setup':setup,'privacy':lambda s,b:privacy.handle(s,b),'enter':lambda s,b:door.enter(b.get('profile'),b.get('pin')),'pin':new_pin,'wifi':lambda s,b:wifiguard.switch(b['on']) if type(b.get('on')) is bool else wifiguard.facts(),'leave':leave,'exit':lambda s,b:door.leave_nexus(),
     'look':lambda s,b:desk.look(b.get('set')),'light':lambda s,b:dict(light=desk.control.brightness()),'guest':lambda s,b:desk.guest(b),
     'lines':lambda s,b:spoken.TOUCH,'icons':lambda s,b:icons.wanted(b),'world':lambda s,b:livemap.look(b),'web':lambda s,b:browser.handle(b),'files':explorer.handle,'trust':lambda s,b:trust.handle(b),'routines':lambda s,b:routines.handle(b),'stage':lambda s,b:panels.attention() or {} if b.get('call') is True else stage.setup(b.get('rect'),b.get('front')) or dict(floats=stage.floats()),
-    'command':Session.command,'confirm':Session.confirm,'deny':lambda s,b:s.deny(b.get('id')),'status':Session.status,
+    'command':Session.command,'unfinished':unfinished.handle,'confirm':Session.confirm,'deny':lambda s,b:s.deny(b.get('id')),'status':Session.status,
     'cancel':Session.interrupt,'voice':Session.hear,'resolve':Session.resolve,'settings':Session.settings,
     'preferences':Session.preferences,'revoke':Session.revoke,'watch':lambda s,b:s.ui.poll(b),'toggle':lambda s,b:door.toggle(),
     'features':lambda s,b:dict(actions=[dict(action=k,label=l,hint=h) for k,(l,h) in operations.REGISTRY.items()]),
@@ -852,6 +874,7 @@ def serve(dispatch):
         if '--desk' in sys.argv:
             import away
             door.who='locked';away.live=True
+            door.starting()         # decided now, before this start writes its first line anywhere
             url+='/desk'
             stage.tidy()
             nyx.sweep()

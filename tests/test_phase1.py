@@ -18,7 +18,7 @@ class PhaseOne(unittest.TestCase):
     def test_local_first(self):
         with patch('models.Job') as job:
             for t in ('Hello!', 'Hi NYX', 'What is my name?'):
-                self.assertIn('NitroCrack', self.s.dispatch('command',dict(value=t,route='flash'))['message'])
+                with patch('person.name',lambda:'Sam'):self.assertIn('Sam', self.s.dispatch('command',dict(value=t,route='flash'))['message'])
             for t in ('What time is it?', 'Memory usage', 'Stop'):
                 self.assertIn('message',self.s.dispatch('command',dict(value=t,route='flash')))
             job.assert_not_called()
@@ -54,13 +54,14 @@ class PhaseOne(unittest.TestCase):
             r.status=200
             r.readline.side_effect=[b'data: {"choices":[{"delta":{"content":"Hi"}}]}\n',
                     b'data: {"choices":[],"usage":{"prompt_tokens":45,"completion_tokens":2}}\n',b'data: [DONE]\n']
-            self.s.dispatch('command',{'route':'flash','value':'Tell me a joke'})
-            j=self.s.job
-            j.thread.join(2)
+            with patch('person.name',lambda:'Sam'):
+                self.s.dispatch('command',{'route':'flash','value':'Tell me a joke'})
+                j=self.s.job
+                j.thread.join(2)
             self.assertEqual(j.error,'')
             self.assertEqual(j.text,'Hi')
             body=json.loads(conn.return_value.request.call_args.args[2])
-            self.assertIn('NitroCrack',body['messages'][0]['content'])
+            self.assertIn('Address the user only as Sam.',body['messages'][0]['content'])
             self.assertEqual(body['thinking']['type'],'disabled')
             self.assertEqual(body['model'],'deepseek-flash')
             self.assertTrue(nyx.spending()['spent'])

@@ -6,6 +6,7 @@ from pathlib import Path
 import nyx
 
 MOST,LONGEST,PART=120,3500,9000
+PARTS=4                 # a longer note becomes up to so many, so nothing he studied is refused for its length
 SKIP={'node_modules','.git','.venv','venv','env','__pycache__','dist','build','.pio','.idea','.vs','.vscode','target','site-packages','.cache'}
 _lock=threading.RLock()
 STOP=set('a an the my your this that these those it its i me you he she we they him her to of on in at for from with and or but not is are was be been do does did can could would please just now then what which how why where when who show tell make give get put let want need open close go up down some any all one about into out more very nyx bro hey ok yes no'.split())
@@ -25,15 +26,23 @@ def _save(name,rows):
 
 # ---- His notes
 def notes():return [r for r in _load('library.json') if isinstance(r.get('title'),str) and isinstance(r.get('text'),str)]
+def pieces(text):
+    """A long note in parts, each ending at the end of a line where that is possible."""
+    out=[]
+    while len(text)>LONGEST:
+        cut=text.rfind('\n',LONGEST//2,LONGEST);cut=cut if cut>0 else text.rfind(' ',LONGEST//2,LONGEST);cut=cut if cut>0 else LONGEST
+        out.append(text[:cut].strip());text=text[cut:].strip()
+    return out+[text] if text else out
 def keep(title,text,source=''):
     title=' '.join(str(title).split())[:80];text=str(text).strip()
     if len(title)<2 or len(text)<20:raise ValueError('A note needs a title and a text in your own words.')
-    if len(text)>LONGEST:raise ValueError(f'That note is too long. At most {LONGEST} letters: what it is, how it works, what matters, what to watch out for.')
+    if len(text)>LONGEST*PARTS:raise ValueError(f'That note is too long. At most {LONGEST*PARTS} letters: what it is, how it works, what matters, what to watch out for.')
     if nyx.has_secret(title+'\n'+text):raise ValueError('That note holds a key or password. Write it without.')
     with _lock:
-        found=notes();old=[r for r in found if r['title'].casefold()!=title.casefold()]
-        old.append(dict(id=str(time.time_ns()),title=title,text=text,source=str(source)[:300],day=time.strftime('%Y-%m-%d')));_save('library.json',old[-MOST:])
-        return 'The note "'+title+'" is '+('new.' if len(old)>len(found) else 'renewed.')
+        found=notes();same=re.compile(re.escape(title)+r'(?: \(part \d\))?',re.I);old=[r for r in found if not same.fullmatch(r['title'])];new=len(old)==len(found);parts=pieces(text)
+        for n,part in enumerate(parts,1):old.append(dict(id=str(time.time_ns())+str(n),title=title+(f' (part {n})' if len(parts)>1 else ''),text=part,source=str(source)[:300],day=time.strftime('%Y-%m-%d')))
+        _save('library.json',old[-MOST:])
+        return 'The note "'+title+'" is '+('new' if new else 'renewed')+(f', in {len(parts)} parts because it is long.' if len(parts)>1 else '.')
 def forget(what):
     with _lock:
         found=notes();words=terms(what);gone=[r for r in found if r.get('id')==what or r['title'].casefold()==str(what).strip().casefold()] or [r for r in found if words and words<=terms(r['title'])]

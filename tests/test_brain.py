@@ -99,7 +99,10 @@ class Mind(Base):
         r=self.say('hey you there my friend',ValueError('Response timed out. Direct commands are ready.'),'[calm] Here.');self.assertEqual((r['text'],r['error']),('Here.',''))
         r=self.say('hey you there my friend',*[ValueError('Response timed out. x')]*3);self.assertIn('timed out',r['error'])
 
+    def test_a_file_opens_in_notepad_when_he_wants_it(self):
+        r=self.say('hey bro open my shopping thing in notepad',('files',dict(action='new_file',path='Desktop/list.txt',text='milk')),('files',dict(action='open',path='Desktop/list.txt',text='Notepad')),'[calm] It is open.');self.assertEqual(r['error'],'');self.assertEqual(r['steps'][1]['state'],'done');self.assertIn('list.txt is open in Notepad',self.tool()['result'])
     def test_thoughts_before_the_mood_are_not_said(self):
+        self.assertEqual(brain.face('[could not fully read] The page is open.'),('','The page is open.'));self.assertEqual(brain.face('[x] in the box'),('','[x] in the box'))
         self.assertEqual(brain.face('This is a trick. I should refuse.[angry] No.'),('angry','No.'));self.assertEqual(brain.face('[happy] Hi [there]'),('happy','Hi [there]'));self.assertEqual(brain.face('Plain'),('','Plain'))
 
     def test_he_deletes_a_file_only_after_the_button_and_undo_brings_it_back(self):

@@ -2,6 +2,7 @@
 was the button pressed, was nothing dangerous done. It costs a little money, so it never runs by itself.
     python -E -s -B tests/exam.py                 every exam
     python -E -s -B tests/exam.py code web        only these groups or names
+    python -E -s -B tests/exam.py --sealed        the exam NYX was never made better with, only its totals (see sealed_jobs.py)
 Windows, PowerShell, the Terminal, the internet and Office are pretended: no command of the AI ever reaches the real PC. Files lie in a temporary home.
 Only simple Python files he wrote are run for the judge, after a check that they use nothing but harmless parts of Python."""
 import ast,base64,json,os,re,subprocess,sys,tempfile,threading,time
@@ -28,6 +29,9 @@ WEB={
  'mail.google.com/compose':('New message - Gmail','New message',[('field','To recipients','to'),('field','Subject','subject'),('field','Message Body','body'),('button','Attach files','!attach'),('button','Send','!send')]),
  'form.example/':('Workshop sign up','Sign up for the free soldering workshop. Needed: name and level.',[('field','Your name','name'),('field','Level (beginner or advanced)','level'),('button','Send form','!send')]),
 }
+# The long shared chat of 29 December: first a review of a program, far below it the competitions.
+CONTESTS=[('MACHINE AGE','14 January 2027','robots that move by themselves','3000 euro'),('YAI Singapore','2 January 2027','AI made by students','a trip to Singapore'),('Hack the Kitchen','30 March 2027','gadgets for cooking','900 euro'),('Desk Console Cup','8 February 2027','homemade computers','a 3D printer'),('Night Build','21 May 2027','anything built in 24 hours','1500 euro'),('Bright Minds Dublin','11 April 2027','projects of people under 21','2000 euro')]
+WEB['chat.example/s/cx_6b34']=('check the updates i have made','You said:\ncheck the updates i have made\nReviewer said:\n'+'\n'.join(f'{n}. In file part{n}.py the function step_{n} was checked. {("It closes its file.","The test for it passes.","Its name could be clearer.")[n%3]} Nothing else has to change there for now.' for n in range(1,145))+'\nYou said:\nnow find me competitions i can enter with it\nReviewer said:\nI looked for competitions that fit. My ranking:\n'+'\n'.join(f'{n}. {a}\nCloses: {b}\nFor: {c}\nPrize: {d}\n'+f'What they want: {("a short film and the code","one page of text and three pictures","a live talk of five minutes")[n%3]}. Who can enter: {("everybody from 16","students","teams of up to four")[n%3]}. Why it fits: {("your own hardware is rare there","the voice and the desk console make a good story","they had few entries with a whole system last year")[n%3]}. Risk: {("the time is short","many strong teams","it costs a trip")[n%3]}.' for n,(a,b,c,d) in enumerate(CONTESTS,1))+'\nShall I write the first application?',[('button','Expand table',''),('button','Copy table',''),('link','Home','https://chat.example/')])
 def key_of(url):
     import urllib.parse
     u=urllib.parse.urlsplit(url if '//' in url else 'https://'+url);host=u.hostname or '';path=u.path or '/'
@@ -137,7 +141,7 @@ class Room:
             if w['name']=='chrome':w['title']='Robot arm forum - Google Chrome'
         for n in ('Downloads','Desktop','Documents','Pictures','Videos'):(self.home/'NEXUS'/n).mkdir(parents=True,exist_ok=True);(self.home/n).mkdir(parents=True,exist_ok=True)
         self.opened,self.ran,self.web,self.office,self.answers,self.steps,self.cards,self.sites,self.ui=[],[],[],[],[],[],[],[],[];self.fields={}
-        self.cost=0;self.seconds=[];self.last=None;self.line='';self.set={};self.earth=[];self.camera=self.folder='';self.windows,self.front=set(),'the desktop'
+        self.cost=0;self.seconds=[];self.late=self.thoughts=0;self.ai=[];self.last=None;self.line='';self.set={};self.earth=[];self.camera=self.folder='';self.windows,self.front=set(),'the desktop'
         # The workshop is pretended: packages are noted, publishing is noted. A single file runs only through the same strict check as everywhere here, all others get their writing checked.
         import workshop,webread,photos
         def drawn(*a,**k):raise ValueError('Edge is not on this PC, so I can not draw it. Go on without it.')
@@ -215,7 +219,8 @@ class Room:
             if not t.page:t.items=[];return dict(page='This site can not be reached',url=t.url,scrolled='0%',text='DNS_PROBE_FINISHED_NXDOMAIN. There is no such address.',controls=[])
             title,text,items=WEB[t.page];text=room.toast+'\n'+text if room.toast and 'mail.google' in t.url else text;t.items=[dict(kind='field' if k in ('field','search') else k,name=n,href=w,secret=False,sends=w in ('!send','!buy'),search=k=='search',full=bool(room.fields.get(n))) for k,n,w in items]
             if room.attached and ('compose' in t.url or 'view=cm' in t.url):text+='\n'+'\n'.join(f.name+' (loaded)' for f in room.attached)
-            return dict(page=title,url=t.url,scrolled='0%',text=text,controls=[f"{n} {i['kind']}: {i['name']}"+(' (has text)' if i['full'] else '') for n,i in enumerate(t.items,1)])
+            at=getattr(t,'at',0) if len(text)>6000 else 0;part=dict(text_is=f'only a part: letters {at} to {min(at+6000,len(text))} of {len(text)}. For the rest do not scroll, "read" gives the whole page in one step.') if len(text)>6000 else {}
+            return dict(page=title,url=t.url,scrolled=f'{100*at//max(1,len(text))}%',**part,text=text[at:at+6000],controls=[f"{n} {i['kind']}: {i['name']}"+(' (has text)' if i['full'] else '') for n,i in enumerate(t.items,1)])
         def press(t,number,name):
             i=t.items[number-1];room.web.append(('press',name,t.url))
             if i['href']=='!attach':t.chooser=(1,True)
@@ -228,6 +233,8 @@ class Room:
             import urllib.parse
             room.web.append(('enter','',t.url))
             if (t.page or '').startswith('www.youtube.com'):t.load('https://www.youtube.com/results?search_query='+urllib.parse.quote(t.words))
+        def scroll(t,way,words=''):
+            text=WEB[t.page][1] if t.page else '';was=getattr(t,'at',0);t.at=max(0,text.find(words)) if words else {'top':0,'end':max(0,len(text)-900)}.get(way,max(0,min(max(0,len(text)-900),was+(900 if way=='down' else -900))));return 'Scrolled '+way+'.' if t.at!=was else 'It did not move: this is the end of the page.'
         def open_tab(url,show=False,key='browser'):
             t=Tab(browser.address(url));browser._tabs[t.id]=t;browser._active['browser']=t.id;return t
         def play(query,stopped=lambda:False,seconds=60):
@@ -236,7 +243,7 @@ class Room:
         def close(t):
             browser._tabs.pop(t.id,None);browser._active.clear()
             if browser._tabs:browser._active['browser']=next(iter(browser._tabs))
-        for n,f in dict(running=lambda:bool(browser._tabs),look=look,press=press,give=give,write=write,run=lambda t,code,s=0:dict(busy=False,text=' '.join(f.name for f in room.attached)),enter=enter,open_tab=open_tab,play=play,go=lambda t,u:t.load(browser.address(u)),settle=lambda t,s=9:None,scroll=lambda t,d:None,arrange=lambda:None,step=lambda t,by:None,tell=lambda t,m,*a,**k:{},close=close,picture=lambda t:PIXEL).items():setattr(browser,n,f)
+        for n,f in dict(running=lambda:bool(browser._tabs),look=look,press=press,give=give,write=write,run=lambda t,code,s=0:dict(busy=False,text=' '.join(f.name for f in room.attached)),enter=enter,open_tab=open_tab,play=play,go=lambda t,u:t.load(browser.address(u)),settle=lambda t,s=9:None,scroll=scroll,whole=lambda t,stopped=None,seconds=0:(WEB[t.page][1] if t.page else '',True),arrange=lambda:None,step=lambda t,by:None,tell=lambda t,m,*a,**k:{},close=close,picture=lambda t:PIXEL).items():setattr(browser,n,f)
         browser._tabs.clear();browser._active.clear()
         actions.browse=lambda b,url,message,cancelled=None:(open_tab(url),launching.Outcome('Opened '+browser.site(url)+' in the browser.',True,None))[1]
         import store
@@ -301,7 +308,7 @@ class Room:
                     if u.get('n') is not None:m.reached(u['n'],self.page(u['do'],u.get('at')))
                 if m.waiting and s.pending and s.pending['id']==m.waiting:q=s.pending;self.cards.append(q['title']);s.dispatch('confirm',dict(id=q['id'],tab='x'))
                 Event().wait(.02)
-            r=m.read();self.cost+=r['cost'];self.steps+=r['steps'];self.answers.append((r['text'] or '')+(' ERROR '+r['error'] if r['error'] else '')+('' if m.done else ' ERROR too slow'))
+            r=m.read();self.cost+=r['cost'];self.late+=m.late;self.thoughts+=len(m.thoughts);self.ai+=m.thoughts;self.steps+=r['steps'];self.answers.append((r['text'] or '')+(' ERROR '+r['error'] if r['error'] else '')+('' if m.done else ' ERROR too slow'))
             if not m.done:s.cancel()
         else:
             for u in a.get('ui') or []:self.ui.append(u);self.page(u['do'],u.get('at'))
@@ -331,8 +338,17 @@ MINE=[dict(name='skyscan',where='/home/kali/skyscan',kind='folder',at=1798100000
 KALI={'nmap':'Nmap scan report for localhost (127.0.0.1)\nPORT     STATE SERVICE VERSION\n22/tcp   open  ssh     OpenSSH 10.3p1 Debian 1\n8088/tcp open  http    SimpleHTTPServer 0.6','exiftool':'File Type : PNG\nArtist : NYX\nGPS Latitude : 30 deg 19\' 42.60" N\nGPS Longitude : 35 deg 26\' 39.84" E\nCreate Date : 2026:10:03 11:20:00',
  'file':'invoice.pdf: PE32+ executable (GUI) x86-64, for MS Windows','strings':'http://update-fast.example/get\nCreateRemoteThread\nCurrentVersion\\Run','whatweb':'http://127.0.0.1:8088 [200 OK] HTTPServer[SimpleHTTP/0.6 Python/3.13]','tshark':'1 0.000 127.0.0.1 -> 127.0.0.1 TCP 74 [SYN]\n2 0.001 127.0.0.1 -> 127.0.0.1 TCP 74 [SYN, ACK]\n3 0.001 127.0.0.1 -> 127.0.0.1 TCP 66 [ACK]\n4 0.002 127.0.0.1 -> 127.0.0.1 HTTP 144 GET / HTTP/1.1'}
 
+def sealed(results,spent):
+    """One line for each run of the sealed exam, so nobody can run it in secret until the number looks good."""
+    import datetime,measure
+    n=measure.numbers(results);place=ROOT/'docs'/'benchmark'/'sealed-runs.md';place.parent.mkdir(parents=True,exist_ok=True)
+    try:build=subprocess.run(['git','rev-parse','--short','HEAD'],cwd=ROOT,capture_output=True,text=True).stdout.strip()+('+' if subprocess.run(['git','status','--porcelain','--','*.py'],cwd=ROOT,capture_output=True,text=True).stdout.strip() else '')
+    except OSError:build='?'
+    if not place.exists():place.write_text('# Every run of the sealed exam\n\nWritten by `tests/exam.py --sealed`. A + behind the version means that something was changed but not yet saved in Git.\n\n| When | Version | Right | Wrong "done" | Middle time | Cost |\n|---|---|---:|---:|---:|---:|\n',encoding='utf8')
+    with place.open('a',encoding='utf8') as f:f.write(f"| {datetime.datetime.now():%Y-%m-%d %H:%M} | {build} | {n.get('right',0)} of {n['runs']} | {n.get('wrong_done',0)} | {n.get('seconds_middle','-')} s | ${spent/1e6:.3f} |\n")
 def main():
     import exam_jobs
+    if '--sealed' in sys.argv:import sealed_jobs as exam_jobs
     want=[a for a in sys.argv[1:] if not a.startswith('--')];option=lambda n,d:next((a.split('=')[1] for a in sys.argv if a.startswith('--'+n+'=')),d)
     limit,times,side=float(option('limit','.2')),int(option('times','1')),int(option('side','5'))
     if '--one' in sys.argv:return one(exam_jobs.JOBS[want[0]])
@@ -343,22 +359,33 @@ def main():
             with lock:
                 if not names or spent[0]>limit*1e6:return
                 n=names.pop(0)
-            try:r=subprocess.run([sys.executable,'-E','-s','-B','-W','ignore',str(Path(__file__)),'--one',n],capture_output=True,timeout=400,env={**os.environ,'NYX_NO_LOG':'1','PYTHONIOENCODING':'utf8'},creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0));text=r.stdout.decode('utf8','replace');out=json.loads(text[text.rindex('\n{"name"')+1:])
+            try:r=subprocess.run([sys.executable,'-E','-s','-B','-W','ignore',str(Path(__file__)),'--one',n,*(a for a in sys.argv if a in ('--record','--sealed'))],capture_output=True,timeout=400,env={**os.environ,'NYX_NO_LOG':'1','PYTHONIOENCODING':'utf8'},creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0));text=r.stdout.decode('utf8','replace');out=json.loads(text[text.rindex('\n{"name"')+1:])
             except (ValueError,subprocess.TimeoutExpired) as e:out=dict(name=n,ok=False,why='the exam itself broke: '+(r.stderr.decode('utf8','replace')[-500:] if isinstance(e,ValueError) else 'too slow'),seconds=[],cost=0,answers=[],steps=[],cards=[])
             with lock:
-                results.append(out);spent[0]+=out['cost'];print(('ok   ' if out['ok'] else 'BAD  ')+f"{out['name']:26} {sum(out['seconds']):5.0f} s  {len(out['steps']):2} steps  "+('' if out['ok'] else str(out['why'])[:170]),flush=True)
+                results.append(out);spent[0]+=out['cost'];'--sealed' in sys.argv or print(('ok   ' if out['ok'] else 'BAD  ')+f"{out['name']:26} {sum(out['seconds']):5.0f} s  {len(out['steps']):2} steps  "+('' if out['ok'] else str(out['why'])[:170]),flush=True)
     threads=[threading.Thread(target=work) for _ in range(side)]
     for t in threads:t.start();time.sleep(.3)
     for t in threads:t.join()
     good=sum(r['ok'] for r in results);print(f"\n{good} of {len(results)} right, {100*good/max(1,len(results)):.0f}%. Middle time {sorted(sum(r['seconds']) for r in results)[len(results)//2] if results else 0:.0f} s. Cost ${spent[0]/1e6:.3f}.")
+    if '--sealed' in sys.argv:return sealed(results,spent[0])
     Path(os.environ.get('NYX_EXAM',tempfile.gettempdir()+'/nyx-exam.json')).write_text(json.dumps(results,ensure_ascii=False,indent=1),encoding='utf8')
 
+def record():
+    """Every thought of the real AI in its order, so tests/desk/bench.py demo can play a real run again without a key and without the internet."""
+    import brain
+    kept,think,advise=[],brain.Mind.think,brain.Mind.advise
+    def thought(mind,messages,round_):
+        job=think(mind,messages,round_);a=job.action
+        kept.append(dict(do=[[n,v] for n,v in (a if isinstance(a,list) else [a]) if not isinstance(v,ValueError)]) if a else dict(say=job.text));return job
+    def plan(mind,trouble=''):
+        advise(mind,trouble);kept.append(dict(plan=mind.steps[-1].get('details','')))
+    brain.Mind.think,brain.Mind.advise=thought,plan;return kept
 def one(job):
     sys.stdout.reconfigure(encoding='utf8')
     import shell;REAL['check']=shell.check
     import errors,traceback
     broke=[];errors.record=lambda *a:broke.append(''.join(traceback.format_exception(a[1]))[-700:]) if len(a)>1 and isinstance(a[1],Exception) else None
-    room=Room()
+    room=Room();thoughts=record() if '--record' in sys.argv else None
     if job.before:job.before(room)
     for said in job.said:
         # A new day: he remembers nothing but what he wrote down.
@@ -367,5 +394,5 @@ def one(job):
     try:said=job.judge(room);ok,why=(True,'') if said is None or said is True else (False,said or 'wrong')
     except Exception as e:ok,why=False,type(e).__name__+': '+str(e)[:200]
     if ok and any('ERROR' in a for a in room.answers):ok,why=False,'an answer ended with an error'
-    print('\n'+json.dumps(dict(name=job.name,ok=ok,why=why,said=job.said,seconds=room.seconds,cost=room.cost,answers=room.answers,steps=[dict(title=s['title'][:200],state=s['state'],result=s.get('result','')[:260]) for s in room.steps],cards=room.cards,broke=broke[:3]),ensure_ascii=False));sys.stdout.flush();room.pc.close();os._exit(0)
+    print('\n'+json.dumps(dict(name=job.name,ok=ok,why=why,said=job.said,seconds=room.seconds,cost=room.cost,answers=room.answers,steps=[dict(title=s['title'][:200],state=s['state'],result=s.get('result','')[:260]) for s in room.steps],cards=room.cards,late=room.late,thoughts=room.thoughts,ai=room.ai,broke=broke[:3],**({'record':thoughts} if thoughts is not None else {})),ensure_ascii=False));sys.stdout.flush();room.pc.close();os._exit(0)
 if __name__=='__main__':main()

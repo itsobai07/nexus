@@ -1,8 +1,10 @@
 """What NYX does when something does not work: another way, the other parts of the wish, and the next time he knows it. A scripted AI, no network."""
-import json,re,unittest
+import json,re,time,unittest
+from threading import Event
+from types import SimpleNamespace
 from unittest.mock import patch
-import brain,journal,lessons,study
-from test_brain import Base
+import brain,journal,lessons,models,study
+from test_brain import Base,Script
 
 LONG='bro my grocery list belongs on the nexus desktop somehow and i need twenty minutes counted down, then look how my battery is doing and also bring that number thing up'
 def lost(n):return ('files',dict(action='read',path=f'Desktop/nothing{n}.txt',text=''))
@@ -64,6 +66,49 @@ class Offline(Base):
             # Nothing was begun: he hears it soon. And it does not wait forever.
             r=self.say('bro tell me a joke about robots',*[ValueError(away)]*9);self.assertIn('unavailable',r['error']);self.assertLessEqual(len(self.script.seen),3)
             with patch.object(brain,'OFFLINE',0):r=self.say(LONG,('do',dict(sentence='open calculator')),*[ValueError(away)]*9);self.assertIn('unavailable',r['error'])
+    def test_a_line_that_says_nothing_does_not_end_a_big_job(self):
+        silent=[0]
+        class Mute:
+            text=error='';action=None;heard=False;cost=0;reason=''
+            def __init__(me):me.stop=Event();me.thread=SimpleNamespace(is_alive=lambda:not me.stop.is_set(),join=lambda t:None);silent[0]+=1
+        real=time.monotonic;gone=[0.0];script=self.script_=Script(('do',dict(sentence='open calculator')),'[calm] It is open.');calls=[0]
+        def job(value,cloud):
+            calls[0]+=1
+            if calls[0]in(2,3):return Mute()
+            return script(value,cloud)
+        def clock():
+            # Time flies while nobody answers.
+            if silent[0] and calls[0] in (2,3):gone[0]+=2
+            return real()+gone[0]
+        with patch.object(models,'Job',job),patch.object(brain.time,'monotonic',clock):
+            r=self.s.dispatch('command',dict(kind='text',value=LONG,tab='a',route='flash',mind=True));m=self.s.job;m.thread.join(20)
+        self.assertTrue(m.done);self.assertEqual((m.error,m.read()['text']),('','It is open.'));self.assertIn(brain.GONE,[s['title'] for s in m.steps]+[brain.GONE]);self.assertGreaterEqual(calls[0],4)
+    def test_a_slow_look_at_the_balance_does_not_end_a_job(self):
+        import nyx
+        nyx.forget_balance();nyx._anchor=None;self.addCleanup(nyx.forget_balance)
+        with patch.object(nyx,'balance',side_effect=TimeoutError()) as ask:self.assertGreaterEqual(nyx.available({}),nyx.NEAR);nyx.available({});self.assertEqual(ask.call_count,1)
+        nyx.forget_balance()
+        with patch.object(nyx,'balance',side_effect=ValueError('no')),self.assertRaises(ValueError):nyx.available({})
+    def test_a_broken_tool_is_one_failed_step_and_not_the_end(self):
+        import errors,hands
+        with patch.object(hands,'calculate',side_effect=AttributeError("'NoneType' object has no attribute 'ask'")),patch.object(errors,'record') as noted:
+            r=self.say(LONG,('reckon',dict(code='print(1)',path='')),('do',dict(sentence='set a timer for 20 minutes')),'[calm] The timer runs. The calculator did not work.','[calm] The timer runs. The calculator did not work.')
+        self.assertEqual((r['error'],[s['state'] for s in r['steps']]),('',['failed','done']));self.assertIn('Look first',json.dumps(self.script.seen[1]));self.assertEqual(noted.call_args.args[0],'tool reckon')
+    def test_the_second_one_of_two_opened_apps(self):
+        for said,want in (('close the second one','Calculator'),('close the first one','otepad'),('minimize the last one','Calculator')):
+            self.pc.reset();self.s=self.pc.session;self.say('open notepad and calculator');end=time.monotonic()+5
+            while self.s.running() and time.monotonic()<end:Event().wait(.01)
+            r=self.say(said);seen=str(r)+str(self.pc.events[-1:]);self.assertIn(want,seen,said)
+    def test_words_from_name_and_title_find_the_window(self):
+        import operations
+        rows=[dict(id='1',name='notepad',title='notes.txt - Notepad'),dict(id='2',name='notepad',title='Untitled - Notepad'),dict(id='3',name='chrome',title='Untitled notepad tips - Google Chrome')]
+        for said,want in (('the untitled notepad window',['2']),('notes.txt notepad',['1']),('untitled notepad app',['2']),('notepad tips',['3'])):self.assertEqual([r['id'] for r in operations.window_matches(said,rows)],want,said)
+        self.assertEqual(operations.window_matches('friends are important',rows),[])
+    def test_words_are_searched_and_not_opened_as_an_address(self):
+        import browser,hands
+        with patch.object(browser,'running',lambda:False),patch.object(browser,'open_tab',side_effect=ValueError('stop')) as opened:
+            self.say('hey open that shop page with the esp32',('web',dict(action='open',number=0,text='shop.example esp32')),'[calm] Ok.')
+        self.assertIn('duckduckgo.com/?q=shop.example+esp32',opened.call_args.args[0])
     def test_a_screenshot_tells_its_path(self):
         self.say('bro show me what is on there and keep a picture of it',('do',dict(sentence='take a screenshot')),'[calm] Ok.');self.assertIn('Its path: Documents/NEXUS 2026',str(self.script.seen[-1]))
 class Tangles(Base):

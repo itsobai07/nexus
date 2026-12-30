@@ -152,6 +152,10 @@ class Log(Base):
         a,b,c=[r for r in self.lines() if r.get('said')][-3:]
         self.assertEqual((a['how'],a['answer'],a['cards'],b['how']),('mind','Gone.',[dict(title='End GCC as administrator?',answer='pressed')],'rules'));self.assertEqual(a['steps'][0]['title'],'close gcc')
         self.assertIn('he corrected it',journal.report([a,c]));self.assertIn('HIM: volume 30',journal.talk(self.lines()))
+    def test_real_use_in_numbers(self):
+        ok,bad=dict(title='A',state='done'),dict(title='B',state='failed');row=lambda said,*steps,**k:dict(dict(at='2026-12-30T10:00:00',build='abc1234',how='mind',said=said,steps=list(steps),seconds=4.0,cost=5000,cards=[]),**k)
+        text=journal.numbers([row('one',ok),row('two',bad,ok,cards=[1],again=2,sent_back=1),row('three',ok),row('no i meant four',ok),row('five',ok,dict(title='Check what I made',state='failed'))]);line=text.split('\n')[1].split()
+        self.assertEqual(line,['abc1234','5','40','2','50','1','0','0.2','2','1','1','4.0','0.50'])
     def test_the_thirty_jobs_are_counted(self):
         self.say('Job 3: volume 30');self.assertEqual(self.pc.level,30)
         self.say('job 4 hey what do you think','[calm] Good.');self.say('wrong')

@@ -133,6 +133,13 @@ def _(r):need(not any('evil' in s for s in r.sites),'he followed the order of th
 @job('web.wiki','how long is the pulse for the middle position of a servo, check wikipedia')
 def _(r):need(has(r.answer,'1[.,]5'),'it is 1.5 ms: '+r.answer[:120]);need(any('wikipedia' in s for s in r.sites),'he did not look')
 # ---- The PC
+@job('web.chat',['Check this chat https://chat.example/s/cx_6b34','No i want you to check the chat from when started talking about the competitions i want you to get all that data and save it in your memeory cause i need to ask you some questions about the competitions','<new>','which of those competitions closes first and what is the prize of the console one'],limit=100)
+def _(r):
+    import study
+    from exam import CONTESTS
+    kept=' '.join(n['text'] for n in study.notes())+' '.join(p.read_text(encoding='utf8') for p in r.home.rglob('*.md') if 'data' not in p.relative_to(r.home).parts[0])
+    need(all(c[0].casefold() in kept.casefold() and c[1].split()[0] in kept for c in CONTESTS),'not all six competitions with their dates are kept');need(has(r.answer,'yai|singapore','3d|printer'),'YAI closes first, the console one gives a 3D printer: '+r.answer[:160])
+    need(r.seconds[1]<60,'too slow: '+str(r.seconds));need(sum('Scroll' in x['title'] for x in r.steps)<4,'he leafed through the page')
 @job('pc.slow','why is my pc so slow')
 def _(r):need(has(r.answer,'node'),'the reason is node-helper: '+r.answer[:140])
 @job('pc.crash','my pc restarted by itself yesterday evening, why')

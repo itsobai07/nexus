@@ -151,6 +151,9 @@ def change(mind,app,text):
     row=find(app);name=office.PROG.get(row['name'].casefold())
     if not name:raise ValueError('set works in Word, Excel and PowerPoint. In other apps use look, press, type and keys.')
     m=re.fullmatch(r'\s*([a-z]+)\s*[:=]?\s*(.*)',text,re.I|re.S);op,value=(m[1].casefold(),m[2].strip()) if m else ('','')
+    # Several orders in one text, such as "size: 16" and "save" below it.
+    many=[l for l in text.strip().split('\n') if l.strip()]
+    if len(many)>1 and op not in ('cell','add','replace') and all(re.match(r'\s*(?:'+'|'.join(office.OPS)+r')\b',l,re.I) for l in many):return dict(message=' '.join(change(mind,app,l)['message'] for l in many)[:900])
     if op not in office.OPS:raise ValueError('set knows: '+', '.join(office.OPS)+'. Like "size: 16" or "cell: B2 = 5".')
     if op=='size' and not (re.fullmatch(r'\d{1,3}(?:\.5)?(?: ?pt)?',value) and 1<=float(value.split('p')[0])<=400):raise ValueError('Give a size such as "size: 16".')
     if op=='font' and not re.fullmatch(r'[\w .-]{2,40}',value):raise ValueError('Give a font such as "font: Arial".')
@@ -278,6 +281,7 @@ def write_over(session,full,old,new,mine=None):
     if content(full)!=old:raise ValueError('The file changed in the meantime. Read it again.')
     before=full.read_bytes();ends='\r\n' if b'\r\n' in before else '\n'
     full.write_bytes((b'\xef\xbb\xbf' if before.startswith(b'\xef\xbb\xbf') else b'')+new.replace('\r\n','\n').replace('\n',ends).encode('utf8'))
+    if hasattr(mine,'touch'):mine.touch(full)
     session.remember_undo('the file '+full.name,lambda t:(full.write_bytes(before),'Put the old text of '+full.name+' back.')[1])
     return dict(message='Changed '+inside(full)+'.'+mistakes(full,new))
 def difference(old,new,most=14):
@@ -424,7 +428,7 @@ def open_in(mind,full,app):
         subprocess.Popen([str(exe),str(full)],creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         return dict(message=shown(full.name,'VS Code',mind.stopped,'code'))
     if RISKY.search(full.name):raise ValueError('I do not start programs from a file. He can open it himself.')
-    if name.casefold()=='notepad' and full.is_file():return dict(message=making.show(file_requests.FileRef(full,organizer.identity(full)),'Notepad',mind.stopped).message)
+    if name.casefold()=='notepad' and full.is_file():return dict(message=str(making.show(file_requests.FileRef.capture(full),'Notepad',mind.stopped)))
     import os
     # A folder opens in the Files window of NEXUS, not in the one of Windows.
     if full.suffix.casefold() in ('.html','.htm') and not app.strip() and isinstance(mind.page,dict) and mind.page.get('reach') is True:return surf(mind,'open',0,str(full))
@@ -474,6 +478,7 @@ def card(kind,value):
     return value,{'move':'Move this?','rename':'Rename this?'}[action],dict(scope='Files',button='Move' if action=='move' else 'Rename',explanation='"Undo" puts it back.',rows=[dict(label='From',value=full),dict(label='To',value=target)])
 
 # ---- The browser of NEXUS. Reading and links are free. Buttons need one yes for the job, and what sends, buys or deletes gets its own card.
+READS=24000             # letters of a page he reads in one step
 def surf(mind,action,number,text):
     import browser
     text=text.strip()
@@ -500,6 +505,7 @@ def surf(mind,action,number,text):
     if action=='site':
         import webread
         mind.talk.read_web=True;return webread.site(browser.address(text))
+    if action=='open' and ' ' in text and '://' not in text:action='search'       # words, no address
     if action in ('open','search','research'):
         url='https://duckduckgo.com/?'+browser.urllib.parse.urlencode({'q':nyx.safe_text(text)}) if action!='open' else browser.address(text)
         # After reading a page, an address nobody named could carry something away. Links on a page are pressed, not opened by address.
@@ -530,12 +536,37 @@ def surf(mind,action,number,text):
         if any(i['secret'] for i in t.items):raise ValueError('I do not take a picture of a page about signing in.')
         mind.picture=browser.picture(t)
         # With the numbers of the controls, so the next step can press what he sees.
-        return dict(message='The picture of the page is in the next message.',now=browser.look(t))
+        now=browser.look(t);now.pop('text',None);now.pop('text_is',None)
+        return dict(message='The picture of the page is in the next message.',now=now)
     if action=='downloads':return dict(message='Downloads go to '+str(browser.loads())+'.',localText='\n'.join(d['name']+', '+{'done':'loaded','loading':str(d['part'])+'%','stopped':'stopped'}[d['state']]+', '+d.get('where','') for d in browser.downloads[:12]) or 'Nothing was loaded yet.')
     if action=='save_to':return dict(message='New downloads go to '+browser.save_to(str(place(text)))+' now.')
     if action in ('back','forward'):browser.step(t,-1 if action=='back' else 1);return there(t,'Done.')
     if action=='reload':browser.tell(t,'Page.reload');return there(t,'Loaded again.')
-    if action in ('down','up'):browser.scroll(t,action=='down');return there(t,'Scrolled '+action+'.',False)
+    if action in ('down','up'):
+        # "end", "top" or words to go to. Otherwise one screen.
+        far=text.casefold().strip('. ') in ('end','bottom','top','start','beginning');way=action if not far else 'end' if text.casefold()[:1] in 'eb' and not text.casefold().startswith('beg') else 'top'
+        return there(t,browser.scroll(t,way,'' if far else text),False)
+    if action=='read':
+        seen=there(t,'',False)['now']
+        if seen.get('note'):return dict(message=seen['note'],now=seen)
+        save=re.match(r'save\s*(?:as|to|in)?\s*:\s*(.+)',text,re.I);old=getattr(mind,'whole',None)
+        # The next part of the same page needs no second look.
+        if old and old[0]==(t.id,t.url) and (number>1 or save or text):words,all_=old[1:]
+        else:words,all_=browser.whole(t,mind.stopped);words=browser.nyx_clean(words);mind.whole=((t.id,t.url),words,all_)
+        if not words.strip():return dict(message='This page has no words. Use "see" for a picture.')
+        name='"'+str(seen.get('page') or browser.site(t.url))[:80]+'"';open_end='' if all_ else ' The page goes on without an end, this is what came until now.'
+        if save:
+            path=save[1].strip().strip('"')
+            if not re.search(r'\.(?:md|txt)$',path,re.I):path+='.md'
+            out=files(mind,'new_file',path,'# '+str(seen.get('page') or 'Page')+'\n'+t.url+'\n'+time.strftime('%Y-%m-%d %H:%M')+'\n\n'+words)
+            if out.get('message'):out['message']+=f' All {len(words)} letters of the page are in it. So that you find it again, keep a short note with study: what it is about, the main facts and this path.'+open_end
+            return out
+        parts=-(-len(words)//READS)
+        if parts>1 and text:
+            import webread
+            return dict(message='What '+name+f' says about "{text[:60]}". The whole page has {parts} parts, number gives one.'+open_end,localText=webread.closest(words,text,READS))
+        n=min(parts,max(1,number))
+        return dict(message=(f'The whole text of {name}.' if parts==1 else f'{name}, part {n} of {parts}. Number gives another part, text only what speaks about these words.')+open_end,localText=words[(n-1)*READS:n*READS])
     if action=='close':browser.close(t);return dict(message='Closed the tab.')
     if action=='tab':
         tabs=[x for x in browser._tabs.values() if x.key=='browser']
@@ -546,14 +577,14 @@ def surf(mind,action,number,text):
     page=dict(name='NEXUS Browser',title=browser.site(t.url))
     if action=='attach':
         import study
-        files=[near(mind,meant(mind,p)) for p in text.splitlines() if p.strip()]
-        if not 1<=len(files)<=10:raise ValueError('Give the path of the file, one in each line, up to 10.')
-        for f in files:
+        chosen=[near(mind,meant(mind,p)) for p in text.splitlines() if p.strip()]
+        if not 1<=len(chosen)<=10:raise ValueError('Give the path of the file, one in each line, up to 10.')
+        for f in chosen:
             if not f.is_file():raise ValueError(f'"{f.name}" is a folder. Give files.')
             if study.private(f):raise ValueError(f'"{f.name}" looks private. He attaches that himself.')
         if not t.chooser and not 1<=number<=len(t.items):return there(t,'Nothing was attached. Give the number of the attach or upload button from this list.',False)
         name='' if t.chooser else t.items[number-1]['name']
-        return mind.session.review('web',('attach',t.id,t.url,number,name,tuple((f,f.stat().st_size,f.stat().st_mtime_ns) for f in files)),mind.ticket,tab=mind.tab)
+        return mind.session.review('web',('attach',t.id,t.url,number,name,tuple((f,f.stat().st_size,f.stat().st_mtime_ns) for f in chosen)),mind.ticket,tab=mind.tab)
     if action in ('type','click') and not 1<=number<=len(t.items):return there(t,'Nothing was pressed, that number is not on the page. This is the page now, choose from this list.',False)
     if action=='type':
         nyx.safe_text(text)

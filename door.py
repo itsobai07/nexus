@@ -15,14 +15,32 @@ visited=False
 _turn=0
 
 # What works before anyone is known, and for a guest. Everything else is refused, also when it is new.
-LOCKED={'door','enter','status','toggle','exit','look'}
-GUEST=LOCKED|{'leave','guest'}
+LOCKED={'door','setup','enter','status','toggle','exit','look'}
+GUEST=LOCKED-{'setup'}|{'leave','guest'}
 SAY={'canceled':'You cancelled it. Choose your card to try again.','retries':'Too many tries. Wait a moment, then try again.','busy':'Windows Hello is busy. Try again in a moment.',
      'unset':'Windows Hello is not set up on this PC. Add a PIN or your face in Windows Settings first.','blocked':'Windows does not allow the check on this PC.',
      'missing':'Windows Hello is not available on this PC.','timeout':'Nobody answered. Choose your card to try again.'}
 
 def full():return who in ('open','owner')
 def allows(op):return full() or op in (GUEST if who=='guest' else LOCKED)
+
+_first=None
+def starting():
+    """Is this the very first start? Decided once, before anything is written down, and over as soon as somebody came in."""
+    global _first
+    if who!='locked':return False
+    if _first is None:
+        import person
+        _first=person.fresh()
+    return _first
+def first_enter():
+    """The first start is done. From now on only the PIN opens NEXUS."""
+    global who,visited,_first
+    import person
+    if not pin.chosen() or not person.name():raise ValueError('Choose your name and your PIN first.')
+    with _lock:
+        if not starting():raise ValueError('Open NEXUS with your PIN.')
+        who,visited,_first='owner',False,False
 
 def program():
     global _temp

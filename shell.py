@@ -1,6 +1,7 @@
 """PowerShell for NYX. Windows' own parser takes a command apart. Known reading commands run at once, everything else asks,
 and a few kinds never run. The output stays on this PC."""
 import base64,json,os,re,subprocess,threading,time
+import nyx
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -78,7 +79,7 @@ $c=[Console]::In.ReadToEnd();try{& ([scriptblock]::Create($c)) 2>&1|Out-String -
 def start(script):
     exe=Path(os.environ.get('SystemRoot','C:/Windows'))/'System32'/'WindowsPowerShell'/'v1.0'/'powershell.exe'
     return subprocess.Popen([str(exe),'-NoProfile','-NonInteractive','-NoLogo','-ExecutionPolicy','Restricted','-EncodedCommand',base64.b64encode(script.encode('utf-16-le')).decode()],
-                            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,cwd=str(Path.home()),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,cwd=str(Path.home()),env=nyx.plain_env(),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 
 def parse(command):
     """What PowerShell itself sees in this text. Nothing runs."""

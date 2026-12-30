@@ -316,8 +316,9 @@ if win:
     return
    time.sleep(.15)
  def openapp(origin):
-  edge=Path(os.environ.get('ProgramFiles(x86)','C:/Program Files (x86)'))/'Microsoft/Edge/Application/msedge.exe'
-  if edge.is_file():subprocess.Popen([str(edge),'--app='+origin,'--start-maximized'])
+  import ready
+  own=ready.edge() or ready.chrome()
+  if own:subprocess.Popen([str(own),'--app='+origin,'--start-maximized'])
   else:os.startfile(origin)
 else:
  def name_of(pid):return None

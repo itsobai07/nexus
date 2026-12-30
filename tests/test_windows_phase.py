@@ -85,7 +85,7 @@ class Windows(unittest.TestCase):
 
     def test_question_keeps_which_window_it_means(self):
         self.ask('focus Downloads')
-        self.assertIn('NitroCrack',self.ask('who am i')['message'])
+        self.assertIn('not told me your name',self.ask('who am i')['message'])
         self.ask('minimize it')
         tasks.act.assert_called_with(self.rows[1]['id'],'minimize',2)
 

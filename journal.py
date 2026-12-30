@@ -1,7 +1,7 @@
 """The log of what NitroCrack says and what NYX does. It stays on this PC, one file for each day, so mistakes can be found and progress measured.
 Passwords and keys are hidden, and long texts from pages or files are left out. 
 For every sentence it keeps three things apart: what NYX said, where the time went (AI, steps, card, voice), and what Windows itself showed afterwards.
-`python journal.py` prints the report, `--last 30` the newest lines, `--slow` the slowest sentences, `--jobs` the result of the thirty jobs."""
+`python journal.py` prints the report, `--last 30` the newest lines, `--slow` the slowest sentences, `--jobs` the result of the thirty jobs, `--numbers` how good each version was in real use."""
 from datetime import datetime,timedelta
 from pathlib import Path
 import json,os,re,statistics,sys,threading,time
@@ -108,8 +108,8 @@ def before():
 def mind(m):
     """A sentence NYX thought about."""
     import brain
-    add(how='mind',via='phone' if m.tab=='phone' else None,job=m.trial,said=m.said,answer=brain.face(m.text)[1],mood=m.mood,error=m.error,steps=[{k:s[k] for k in ('title','state','result','ms') if s.get(k)} for s in m.steps],
-        cards=m.asked,seconds=round(time.monotonic()-m.start,1),ai=m.thoughts,again=m.late or None,card_wait=round(m.slept,1) or None,cost=m.cost,model=m.model)
+    add(how='mind',via='phone' if m.tab=='phone' else None,resumed=m.resumed or None,job=m.trial,said=m.said,answer=brain.face(m.text)[1],mood=m.mood,error=m.error,steps=[{k:s[k] for k in ('title','state','result','ms') if s.get(k)} for s in m.steps],
+        cards=m.asked,seconds=round(time.monotonic()-m.start,1),ai=m.thoughts,again=m.late or None,sent_back=m.proved or None,card_wait=round(m.slept,1) or None,cost=m.cost,model=m.model)
     after(m.scene,m.said)
 def rules(said,result,seconds,running=None,job=None,scene=None):
     """A sentence the rules did alone. A task is written down when it has ended."""
@@ -169,6 +169,18 @@ def report(found):
         if said:out.append(f"{day}  {build or '-':7}  {len(said):9}  {round(100*(len(said)-len(bad))/len(said)):3}%  {sum('he corrected' in t for _,t in bad):9}  {sum('error' in r for r in said):6}  {middle(time_(False)):>8}  {middle(time_(True)):>7}  ${sum(r.get('cost',0) for r in said)/1e6:.4f}")
     if wrong:out+=['','Trouble:']+[r['at'][5:16].replace('T',' ')+'  "'+r['said'][:90]+'"  ->  '+t for r,t in wrong[-40:]]
     return '\n'.join(out)
+def numbers(found):
+    """REAL use in numbers, for each version: the same things the exam measures on the pretend PC (tests/measure.py). Corrections by him count as wrong, whatever NYX said."""
+    out=['version  sentences  fine %  stumbled  of these well %  corrected  errors  cards each  asked twice  sent back  check failed  middle s  cents each'];groups={}
+    said=[r for r in found if r.get('said')]
+    for r,n in zip(said,said[1:]+[None]):groups.setdefault(r.get('build') or '-',[]).append((r,trouble(r,n)))
+    for build,rows_ in groups.items():
+        minds=[(r,t) for r,t in rows_ if r['how']=='mind']
+        if not minds:continue
+        n=len(rows_);bad=lambda s:s.get('state')=='failed';stumbled=[(r,t) for r,t in minds if any(map(bad,r.get('steps',())))]
+        well=[1 for r,t in stumbled if not r.get('error') and not t.startswith('he corrected') and not bad(r['steps'][-1])]
+        out.append(f"{build:7}  {n:9}  {100*sum(not t for _,t in rows_)//n:6}  {len(stumbled):8}  {100*len(well)//len(stumbled) if stumbled else 0:15}  {sum(t.startswith('he corrected') for _,t in rows_):9}  {sum(bool(r.get('error')) for r,_ in rows_):6}  {sum(len(r.get('cards',())) for r,_ in minds)/len(minds):10.1f}  {sum(r.get('again',0) for r,_ in minds):11}  {sum(r.get('sent_back',0) for r,_ in minds):9}  {sum(1 for r,_ in minds for s in r.get('steps',())[-1:] if s.get('title','').startswith('Check what I') and bad(s)):12}  {statistics.median(r.get('seconds',0) for r,_ in minds):8.1f}  {sum(r.get('cost',0) for r,_ in minds)/1e4/len(minds):10.2f}")
+    return '\n'.join(out)
 def jobs(found):
     """The result of the test: every job with its tries. NYX finding another way after a failed step is fine, a last step that failed is not."""
     tries={}
@@ -221,4 +233,4 @@ def talk(found):
 if __name__=='__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     found=rows()
-    print(jobs(found) if sys.argv[1:2]==['--jobs'] else slow(found) if sys.argv[1:2]==['--slow'] else talk(found[-int(sys.argv[2]):]) if sys.argv[1:2]==['--last'] else report(found) if found else 'The log is empty.')
+    print(jobs(found) if sys.argv[1:2]==['--jobs'] else numbers(found) if sys.argv[1:2]==['--numbers'] else slow(found) if sys.argv[1:2]==['--slow'] else talk(found[-int(sys.argv[2]):]) if sys.argv[1:2]==['--last'] else report(found) if found else 'The log is empty.')

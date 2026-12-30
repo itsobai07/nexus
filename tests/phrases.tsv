@@ -521,15 +521,15 @@ what was my last question	say	I found no matching exchange in this chat on the s
 remember to buy milk	do:task	Saved in local memory.
 remind me to buy milk at 5	say	I will remind you to buy milk at 5:00 PM tomorrow. NYX has to be open then, and the PC awake.
 # conversation
-hi	say	Hello, NitroCrack. I’m listening.
-hey	say	Hello, NitroCrack. I’m listening.
-hello	say	Hello, NitroCrack. I’m listening.
+hi	say	Hello. I’m listening.
+hey	say	Hello. I’m listening.
+hello	say	Hello. I’m listening.
 how are you	chat	tools
 hi how are you	chat	tools
 who are you	chat	tools
 what can you do	say	Here is what I can do. Things marked * ask you first. Apps: "open spotify", "close notepad"*, "end task spotify"*, "close all windows"* Web: "go to ex
-thanks	say	Anytime, NitroCrack.
-thank you	say	Anytime, NitroCrack.
+thanks	say	Anytime.
+thank you	say	Anytime.
 thx	chat	tools
 tell me a joke	chat	tools
 hit me with a joke	chat	tools
@@ -1024,7 +1024,7 @@ note this is important	chat	tools
 remember when we met	chat	tools
 remember the time we talked	chat	tools
 remember the song	chat	tools
-where is damascus	chat	tools
+where is lisbon	chat	tools
 where is my mind	chat	tools
 look for love	chat	tools
 quit smoking tips	chat	tools

@@ -36,7 +36,7 @@ class Work(Base):
         self.assertTrue((self.f/'note.txt').is_file())
     def test_he_writes_runs_reads_the_error_and_puts_it_right(self):
         self.free();r=self.say('bro make me something small that adds numbers',('files',dict(action='new_file',path='NEXUS/Desktop/Adder/main.py',text='import sys\nprint(sum(map(int,sys.argv[1:]))+x)\n')),code('run','NEXUS/Desktop/Adder/main.py','2 3'),('files',dict(action='edit',path='NEXUS/Desktop/Adder/main.py',text='print(sum(map(int,sys.argv[1:]))+x)\n=>\nprint(sum(map(int,sys.argv[1:])))')),code('run','NEXUS/Desktop/Adder/main.py','2 3'),'[happy] It says 5.')
-        self.assertEqual(([s['state'] for s in r['steps']],self.cards),(['done','failed','done','done'],[]));said=[m['content'] for m in self.script.seen[-1] if m['role']=='tool'];self.assertIn('NameError',said[1]);self.assertIn('5',json.loads(said[3])['details'])
+        self.assertEqual(([s['state'] for s in r['steps']],self.cards),(['done','failed','done','done','done'],[]));said=[m['content'] for m in self.script.seen[-1] if m['role']=='tool'];self.assertIn('NameError',said[1]);self.assertIn('5',json.loads(said[3])['details'])
     def test_what_can_do_harm_shows_a_card_whatever_he_chose(self):
         self.free()
         for text,why in (('import shutil;shutil.rmtree("x")','delete files'),('import subprocess\nsubprocess.run(["cmd"])','other programs'),('open("../deepseek-api.env")','private things'),('import winreg','deep into Windows')):

@@ -83,7 +83,11 @@ How to set it up: [NEXUS on the iPhone](docs/phone.md).
 
 Only a press of the button counts, never a typed "yes". Keys and passwords are taken out before anything goes to the AI. The money left in your account is always in view. Everything he did stands in a log on your PC, and only there.
 
-**How good is he?** `tests/exam.py` gives him jobs on a pretend PC and judges the result, not his words. On 25 December 2026 he got 66 of 69 everyday jobs and 21 of 21 hard ones right. Since 28 December there are whole projects too, such as "research, give me choices, build it, test it, publish it": many failed at first, and after the fixes each one passed at least once, not every time. That is one PC and one judge, so try it yourself.
+**He does not judge himself.** When he is done, NEXUS opens every file he made, counts, calculates the sums again and compares the result with your wish and with his answer. That part uses no AI. What is wrong goes back to him, and what stays wrong is told to you.
+
+**A power cut does not cost you the job.** It is written down at every step. After the next login a card offers to go on, and nothing you approved before is sent or deleted a second time.
+
+**How good is he?** Look at the [measured numbers, and what does not work](docs/baseline.md). `tests/exam.py` gives him jobs on a pretend PC with the real AI and judges the result, not his words.
 
 ## Quick start
 
@@ -95,19 +99,15 @@ cd nexus
 .\Start-Desktop.cmd
 ```
 
-NEXUS runs on Python's own library. No install step, no build.
+NEXUS runs on Python's own library. No install step, no build. At the first start NYX asks for your name, your own NEXUS PIN and a [DeepSeek key](https://platform.deepseek.com/api_keys), and shows what your PC has and what is missing. Without a key he understands the simple orders only.
 
-**For the mind**, put a [DeepSeek key](https://platform.deepseek.com/api_keys) in the folder **above** this one. Without it NYX understands the simple orders only.
-
-```powershell
-Set-Content ..\deepseek-api.env "DEEPSEEK_API_KEY=your-key"
-```
+You can also check it before: `python -E -s ready.py`. Prefer files? Put `DEEPSEEK_API_KEY=your-key` into `deepseek-api.env` in the folder **above** this one.
 
 **Optional**
 
 | For | You need |
 |---|---|
-| His voice | `fish-audio-api.env` with `FISH_AUDIO_API_KEY=...`, one folder above |
+| His voice | A free [Fish Audio](https://fish.audio) key, typed in at the first start or in Settings, This PC. The free voice is slow, and some days it does not answer |
 | Talking to him | The whisper.cpp runtime and a model, see [`restore_runtime.py`](restore_runtime.py) |
 | RSA and Send | `pip install cryptography` |
 | Your iPhone | `pip install cryptography`, then follow [the guide](docs/phone.md) |
@@ -115,16 +115,23 @@ Set-Content ..\deepseek-api.env "DEEPSEEK_API_KEY=your-key"
 | The Earth | [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view) next to this folder |
 
 > [!NOTE]
-> The phone page is new. It is tested with a virtual key on an iPhone 12 screen, and not yet on many real phones. NEXUS was made for one laptop and one person, and it shows: NYX calls you NitroCrack until you change that in `brain.py`. It is a personal project in development, not a product. Read what a card says before you press it.
+> NEXUS was made for one laptop and one person, and it runs on other PCs only since December 2026. An automatic test starts it as on an empty PC, but nobody has used it for long on a second one yet. The phone page was tried on one iPhone 12. Read what a card says before you press it, and tell me what breaks.
 
 ## Look around without touching your PC
 
 ```powershell
-python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://127.0.0.1:8437/desk
+.\Demo.cmd
+```
+
+The demo needs no key and no login. The files, the websites and the mailbox are invented, and NYX plays real runs of the AI again: he repairs a program, finds the mistake in an invoice, compares prices, sees through a hidden order in a file, writes a mail and builds a study plan. Every step really happens on the pretend PC, with cards and checks. Everything it writes is deleted at the end.
+
+```powershell
 .\Verify.cmd                           # all tests, no internet, no real files
 ```
 
-1,058 Python and 104 page tests run on a pretend PC. Another check opens every window at three screen sizes and looks for text that does not fit.
+1,132 Python and 104 page tests run on a pretend PC. Another check opens every window and looks for text that does not fit.
+
+How it is built: [architecture](docs/architecture.md). What leaves your PC: [privacy](docs/privacy.md).
 
 <details><summary><b>Where is what</b></summary>
 
@@ -134,6 +141,8 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 | `commands.py` | The one list of everything NYX can do, with its approval level |
 | `understand.py`, `run.py` | Turn a sentence into a request, and carry it out |
 | `brain.py`, `lessons.py`, `study.py` | The mind, his lessons, and how he learns |
+| `proof.py`, `unfinished.py` | The check of finished work, and the job that survives a power cut |
+| `person.py`, `ready.py`, `privacy.py` | Whose NEXUS this is, what the PC has, and what leaves it |
 | `hands.py`, `browser.py`, `webread.py` | His hands in apps and the web, and how he reads many pages at once |
 | `office.py`, `deck.py`, `paper.py` | Excel, PowerPoint and Word, written complete |
 | `workshop.py`, `photos.py` | Where he builds and runs programs, and his eyes for pictures |
@@ -150,4 +159,4 @@ python -E -s -B tests/desk/bench.py    # the real page on a pretend PC, http://1
 
 [three.js](https://threejs.org), [hls.js](https://github.com/video-dev/hls.js), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [LocalSend](https://localsend.org) and [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view). Their licenses are in [THIRD-PARTY.md](THIRD-PARTY.md).
 
-Made by **NitroCrack**. [MIT License](LICENSE).
+Made by **NitroCrack**, with a lot of help from AI: [what that means](docs/ai-help.md). [MIT License](LICENSE).

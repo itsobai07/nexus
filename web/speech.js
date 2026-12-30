@@ -12,7 +12,7 @@ function previewVoice(){
  if(activeJob||approval||held)return voiceStatus('Finish the current turn before the preview.')
  if(prefs.offline)return voiceStatus('Select Flash to enable Fish Audio.')
  unlockSound();stopAudio()
- queueReply('Hello, NitroCrack. How can I help?',true,performance.now())
+ queueReply('Hello. How can I help?',true,performance.now())
 }
 function unlockSound(){
  if(!window.AudioContext)return
